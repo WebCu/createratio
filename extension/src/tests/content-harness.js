@@ -7,6 +7,15 @@ const integrations = require('../../sites/index.js');
 const { accessState } = require('./ui-harness.js');
 const { Element, xFixture, linkedinFixture } = require('../../sites/test-support.js');
 
+function catalogWithIntegration(catalog, integration) {
+  return {
+    ...catalog,
+    get: id => (integration?.id === id ? integration : catalog.get(id)),
+    validVettedSiteId: id => (catalog.validSiteId(id) && integration?.id === id) || catalog.validVettedSiteId(id),
+    forURL: raw => integration || catalog.forURL(raw)
+  };
+}
+
 async function tracker(browser = 'chrome', options = {}) {
   let now = 0,
     focused = true,
@@ -57,11 +66,7 @@ async function tracker(browser = 'chrome', options = {}) {
       trackingEnabled: (id, settings) =>
         C.trackingEnabled(id, settings) || (options.integration?.id === id && settings.trackedSites?.includes(id))
     },
-    Sites: {
-      ...integrations,
-      get: id => (options.integration?.id === id ? options.integration : integrations.get(id)),
-      forURL: raw => options.integration || integrations.forURL(raw)
-    },
+    Sites: catalogWithIntegration(integrations, options.integration),
     URL,
     ScrollFriction: require('../content/scroll-friction.js'),
     PageQueries: require('../content/dom.js'),
@@ -230,4 +235,4 @@ async function tracker(browser = 'chrome', options = {}) {
     }
   };
 }
-module.exports = { tracker };
+module.exports = { tracker, catalogWithIntegration };

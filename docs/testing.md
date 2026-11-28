@@ -546,11 +546,17 @@ Core's defaults and `ACCESS_LIMITS` are the only casts. A converted or tagged
 `sessionMinutes` as `Minutes`, because content scripts check replies without
 Core. A `SiteId` matches the stable site ID format; raw values get it only
 through `Sites.validSiteId`, which also checks catalog IDs as they load. A
-`VettedSiteId` is a `SiteId` for a vetted site: `Sites.sites` casts it once, and
-no guard creates it. Saved intentions and recorded history keep `SiteId`,
+`VettedSiteId` is a `SiteId` for a vetted site. The catalog casts each checked
+site module to `SiteIntegration` once, so `Sites.sites`, `Sites.get`,
+`Sites.forURL` and `Sites.forAccessURL` give vetted IDs. `Core.siteForURL` uses
+the same typed catalog. Raw values get it only
+through `Sites.validVettedSiteId`, which accepts only IDs in the catalog. Saved
+intentions and recorded history keep `SiteId`,
 because a removed integration keeps its history; access statuses and gate URLs
 need `VettedSiteId`. Runtime messages and stored `trackedSites` stay plain
-strings until their receivers check them.
+strings. `MessageContracts` checks each incoming `site` field with
+`Sites.validVettedSiteId`, so a test that adds a site to a fake catalog must
+also add it to that guard.
 A `WebsiteDomain` is the hostname that website time records: a normalized URL
 hostname, with one leading `www.` removed by `WebTime.domainForURL`. Raw values
 get it only through `WebTime.validWebsiteDomain`, which `domainForURL` also uses.
@@ -580,12 +586,23 @@ totals stay untyped. Only
 only that type. A `DailyTarget` is a number from 0.1 to 100 in steps of 0.1.
 Raw values get it only through `Core.validDailyTarget`, and the default setting
 is the only cast. `Core.aboveDailyTarget` is the only place that compares a
-score with the target. Stored days stay unchecked raw values until Core reads
-them. `StoredSettings` is a record of `unknown` values. `Preferences` is the
-checked value: only `Core.settingsSnapshot` and `Core.siteSettings` create it,
-and each field and site override has its checked type. `Core.updatePreferences`
-returns `StoredSettings`: it keeps the saved values unchanged, in their order,
-and adds only the checked change.
+score with the target. A `ScrollFrictionStrength` is a whole number from 50 to
+95 in steps of 5. Raw values get it only through
+`Core.validScrollFrictionStrength`, and the default setting is the only cast.
+Snapshot replies carry it after the reply check. Scroll friction commands keep a
+raw number until the worker checks it. Stored days stay unchecked raw values
+until Core reads them. `StoredSettings` is a record of `unknown` values.
+`Preferences` is the checked value: only `Core.settingsSnapshot` and
+`Core.siteSettings` create it, and each field and site override has its checked
+type. `Core.updatePreferences` returns `StoredSettings`: it keeps the saved
+values unchanged, in their order, and adds only the checked change.
+A `DeliveryPacket` is an ingest message that passed the packet checks: its ID,
+site, time segments and actions. Only `deliveryPacketFromMessage` in
+`message-contracts.js` creates it, and history records only a `DeliveryPacket`.
+`inHistoryGeneration` decides whether a message belongs to the current history
+generation; a missing generation and `null` mean the same. The worker drops a
+packet from another generation, or for a site that is not tracked, before it
+checks the packet, and still replies with a snapshot.
 Points in time use two clocks:
 `EpochTime` for `Date.now()` values and `PageTime` for `performance.now()`
 values. Code reads a clock at the call site and tags the reading with

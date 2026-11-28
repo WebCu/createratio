@@ -15,7 +15,8 @@
     'quotes',
     'reposts'
   ]);
-  const { sites: SITES, validSiteId } = /** @type {typeof Sites} */ (integrations);
+  const catalog = /** @type {typeof Sites} */ (integrations);
+  const { sites: SITES, validSiteId } = catalog;
   const ACCESS_LIMITS = {
     minMinutes: /** @type {AccessMinutes} */ (1),
     maxMinutes: /** @type {AccessMinutes} */ (240)
@@ -117,6 +118,7 @@
   function epochTimeFromPageTime(pageTime, pageOrigin) {
     return asEpochTime(pageOrigin + pageTime);
   }
+  /** @returns {value is ScrollFrictionStrength} */
   function validScrollFrictionStrength(value) {
     return (
       Number.isInteger(value) &&
@@ -136,7 +138,7 @@
     allowAboveGoal: false,
     intentionHistoryEnabled: false,
     scrollFrictionEnabled: true,
-    scrollFrictionStrength: 50,
+    scrollFrictionStrength: /** @type {ScrollFrictionStrength} */ (50),
     trackedSites: /** @type {string[]} */ (SITES.filter(site => site.defaultEnabled).map(site => site.id))
   };
   /**
@@ -166,10 +168,11 @@
   }
   /**
    * @param {unknown} value
-   * @param {number} fallback
+   * @param {ScrollFrictionStrength} fallback
+   * @returns {ScrollFrictionStrength}
    */
   function scrollFrictionStrengthFromStored(value, fallback) {
-    return typeof value === 'number' && validScrollFrictionStrength(value) ? value : fallback;
+    return validScrollFrictionStrength(value) ? value : fallback;
   }
   /**
    * @param {Record<string, unknown>} stored
@@ -358,10 +361,10 @@
     });
   }
   function siteForURL(raw) {
-    return integrations.forURL(raw)?.id || null;
+    return catalog.forURL(raw)?.id || null;
   }
   function classifyPage(state) {
-    return integrations.forURL(state.url)?.classifyPage(state) || 'neutral';
+    return catalog.forURL(state.url)?.classifyPage(state) || 'neutral';
   }
   /** @param {{ start: PageTime, end: PageTime, lastInput: PageTime | null, visible: boolean, focused: boolean, mode: string }} sample */
   function activeMilliseconds({ start, end, lastInput, visible, focused, mode }) {
