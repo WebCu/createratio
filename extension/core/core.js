@@ -194,7 +194,13 @@
     for (const [site, entry] of Object.entries(isRecord(stored) ? stored : {})) {
       if (!isRecord(entry)) continue;
       const override = siteOverrideFromStored(entry);
-      if (Object.keys(override).length) overrides[site] = override;
+      if (Object.keys(override).length)
+        Object.defineProperty(overrides, site, {
+          value: override,
+          writable: true,
+          enumerable: true,
+          configurable: true
+        });
     }
     return overrides;
   }

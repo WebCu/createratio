@@ -871,3 +871,14 @@ test('preferences parsed from saved settings keep their reply order, overrides a
     })
   );
 });
+
+test('restored prototype-named site overrides stay own entries', () => {
+  const saved = JSON.parse('{"siteOverrides":{"__proto__":{"accessMinutes":30,"unknown":"keep"}}}');
+  const snapshot = C.settingsSnapshot(saved);
+  assert.equal(Object.getPrototypeOf(snapshot.siteOverrides), Object.prototype);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(snapshot.siteOverrides, '__proto__')?.value, {
+    accessMinutes: 30,
+    unknown: 'keep'
+  });
+  assert.equal(C.siteSettings('__proto__', saved).accessMinutes, 30);
+});
