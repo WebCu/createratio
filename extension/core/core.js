@@ -210,28 +210,28 @@
    */
   function settingsSnapshot(settings = {}) {
     const stored = isRecord(settings) ? settings : {};
+    const merged = /** @type {Record<string, unknown>} */ ({ ...DEFAULT_SETTINGS, ...stored });
     /** @type {Preferences} */
     const preferences = {
-      ...DEFAULT_SETTINGS,
-      ...stored,
-      accessMinutes: accessMinutesFromStored(stored.accessMinutes, DEFAULT_SETTINGS.accessMinutes),
-      waitMinutes: accessMinutesFromStored(stored.waitMinutes, DEFAULT_SETTINGS.waitMinutes),
+      ...merged,
+      accessMinutes: accessMinutesFromStored(merged.accessMinutes, DEFAULT_SETTINGS.accessMinutes),
+      waitMinutes: accessMinutesFromStored(merged.waitMinutes, DEFAULT_SETTINGS.waitMinutes),
       dailyTarget: dailyTarget(stored),
-      allowAboveGoal: choiceFromStored(stored.allowAboveGoal, DEFAULT_SETTINGS.allowAboveGoal),
+      allowAboveGoal: choiceFromStored(merged.allowAboveGoal, DEFAULT_SETTINGS.allowAboveGoal),
       intentionHistoryEnabled: choiceFromStored(
-        stored.intentionHistoryEnabled,
+        merged.intentionHistoryEnabled,
         DEFAULT_SETTINGS.intentionHistoryEnabled
       ),
       scrollFrictionEnabled:
-        stored.scrollFrictionStrength !== 0 &&
-        choiceFromStored(stored.scrollFrictionEnabled, DEFAULT_SETTINGS.scrollFrictionEnabled),
+        merged.scrollFrictionStrength !== 0 &&
+        choiceFromStored(merged.scrollFrictionEnabled, DEFAULT_SETTINGS.scrollFrictionEnabled),
       scrollFrictionStrength: scrollFrictionStrengthFromStored(
-        stored.scrollFrictionStrength,
+        merged.scrollFrictionStrength,
         DEFAULT_SETTINGS.scrollFrictionStrength
       ),
       trackedSites: trackingSelection(stored).filter(site => typeof site === 'string'),
-      ...(Object.hasOwn(stored, 'siteOverrides')
-        ? { siteOverrides: siteOverridesFromStored(stored.siteOverrides) }
+      ...(Object.hasOwn(merged, 'siteOverrides')
+        ? { siteOverrides: siteOverridesFromStored(merged.siteOverrides) }
         : {})
     };
     for (const key of RETIRED_PREFERENCES) delete preferences[key];

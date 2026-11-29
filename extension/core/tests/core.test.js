@@ -389,6 +389,42 @@ test('restored boolean preferences accept only booleans and default missing or m
   }
 });
 
+test('inherited and non-enumerable restored preferences stay outside snapshot parsing', () => {
+  const source = {
+    accessMinutes: 30,
+    waitMinutes: 20,
+    allowAboveGoal: true,
+    intentionHistoryEnabled: true,
+    scrollFrictionEnabled: false,
+    scrollFrictionStrength: 75,
+    dailyTarget: 2.5,
+    trackedSites: ['linkedin'],
+    siteOverrides: { x: { accessMinutes: 30 } }
+  };
+  const nonEnumerable = {};
+  for (const [key, value] of Object.entries(source)) Object.defineProperty(nonEnumerable, key, { value });
+  for (const saved of [Object.create(source), nonEnumerable]) {
+    const snapshot = C.settingsSnapshot(saved);
+    assert.equal(snapshot.accessMinutes, 5);
+    assert.equal(snapshot.waitMinutes, 5);
+    assert.equal(snapshot.allowAboveGoal, false);
+    assert.equal(snapshot.intentionHistoryEnabled, false);
+    assert.equal(snapshot.scrollFrictionEnabled, true);
+    assert.equal(snapshot.scrollFrictionStrength, 50);
+    assert.equal(snapshot.dailyTarget, 2.5);
+    assert.deepEqual(snapshot.trackedSites, ['linkedin']);
+    assert.equal(snapshot.siteOverrides, undefined);
+    assert.equal(C.settingsSnapshot(C.updatePreferences(saved, { waitMinutes: 10 })).accessMinutes, 5);
+  }
+  const zeroNonEnumerable = {};
+  Object.defineProperty(zeroNonEnumerable, 'scrollFrictionStrength', { value: 0 });
+  for (const saved of [Object.create({ scrollFrictionStrength: 0 }), zeroNonEnumerable]) {
+    const snapshot = C.settingsSnapshot(saved);
+    assert.equal(snapshot.scrollFrictionEnabled, true);
+    assert.equal(snapshot.scrollFrictionStrength, 50);
+  }
+});
+
 test('settings snapshots and daily target resolve the same restored target', () => {
   for (const dailyTarget of [undefined, null, '2', true, 0, -1, 0.05, 2.55, 101, NaN, Infinity]) {
     const saved = { dailyTarget };
