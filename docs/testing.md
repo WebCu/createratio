@@ -590,8 +590,12 @@ score with the target. A `ScrollFrictionStrength` is a whole number from 50 to
 95 in steps of 5. Raw values get it only through
 `Core.validScrollFrictionStrength`, and the default setting is the only cast.
 Snapshot replies carry it after the reply check. Scroll friction commands keep a
-raw number until the worker checks it. Stored settings and days stay unchecked
-raw values until Core reads them.
+raw number until the worker checks it. Stored days stay unchecked raw values
+until Core reads them. `StoredSettings` is a record of `unknown` values.
+`Preferences` is the checked value: only `Core.settingsSnapshot` and
+`Core.siteSettings` create it, and each field and site override has its checked
+type. `Core.updatePreferences` returns `StoredSettings`: it keeps the saved
+values unchanged, in their order, and adds only the checked change.
 A `DeliveryPacket` is an ingest message that passed the packet checks: its ID,
 site, time segments and actions. Only `deliveryPacketFromMessage` in
 `message-contracts.js` creates it, and history records only a `DeliveryPacket`.
