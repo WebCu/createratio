@@ -475,6 +475,34 @@ test('website domains enter only through the guard and stay apart from site IDs'
     );
 });
 
+test('website time accepts only Core and a history that records website domains', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      'const history = ActivityHistory.create(chrome.storage.local, Core);',
+      'WebTime.create(chrome, task => task(), Core, history);',
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      'const history = ActivityHistory.create(chrome.storage.local, Core);',
+      'const notCore = { DELIVERY_LIMITS: { receiptLimit: 512 } };',
+      'WebTime.create(chrome, task => task(), notCore, history);',
+      '/** @param {number} domain */',
+      'async function recordNumber(domain) {}',
+      'WebTime.create(chrome, task => task(), Core, { recordWebsiteTime: recordNumber });',
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, pattern] of [
+    [3, "Argument of type '\\{ DELIVERY_LIMITS: \\{ receiptLimit: number; \\}; \\}' is not assignable to parameter"],
+    [6, "Type '\\(domain: number\\) => Promise<void>' is not assignable to type '\\(domain: WebsiteDomain,"]
+  ])
+    assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*${pattern}`));
+});
+
 test('intentions enter only as trimmed text through Core', t => {
   const accepted = typeCheck(t, {
     'accepted.js': [
