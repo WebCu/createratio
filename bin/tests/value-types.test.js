@@ -346,6 +346,54 @@ test('vetted site IDs come from the catalog and other site IDs only through the 
     );
 });
 
+test('the vetted guard and catalog lookups return vetted site IDs and typed site integrations', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      '/** @param {unknown} value */',
+      'function guarded(value) {',
+      '  if (!Sites.validVettedSiteId(value)) return;',
+      '  /** @type {VettedSiteId} */',
+      '  const site = value;',
+      '}',
+      "const integration = Sites.forURL('https://x.com/');",
+      '/** @type {VettedSiteId[]} */',
+      "const located = [integration ? integration.id : Sites.sites[0].id, Sites.get('x')?.id ?? Sites.sites[0].id];",
+      '/** @type {string | undefined} */',
+      "const home = Sites.forAccessURL('https://x.com/')?.access?.home;",
+      '/** @type {VettedSiteId | null} */',
+      "const fromCore = Core.siteForURL('https://x.com/');",
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      '/** @type {number | undefined} */',
+      "const notNumber = Sites.get('x')?.id;",
+      '/** @type {number | undefined} */',
+      "const homeNotNumber = Sites.forAccessURL('https://x.com/')?.access?.home;",
+      "const missing = Sites.forURL('https://x.com/')?.missingField;",
+      '/** @param {string} value */',
+      'function unguarded(value) {',
+      '  /** @type {VettedSiteId} */',
+      '  const site = value;',
+      '}',
+      '/** @type {number | null} */',
+      "const coreNotNumber = Core.siteForURL('https://x.com/');",
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, pattern] of [
+    [2, "Type 'VettedSiteId' is not assignable to type 'number'"],
+    [4, "Type 'string' is not assignable to type 'number'"],
+    [5, "Property 'missingField' does not exist on type 'SiteIntegration'"],
+    [9, "Type 'string' is not assignable to type 'VettedSiteId'"],
+    [12, "Type 'VettedSiteId' is not assignable to type 'number'"]
+  ])
+    assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: ${pattern}`));
+});
+
 test('access records, saved intentions and gate URLs require branded site IDs', t => {
   const result = typeCheck(t, {
     'records.js': [
@@ -582,6 +630,149 @@ test('a creation day enters only through Core and credits only Seconds to known 
     [4, "Type '\"neutral\"' is not assignable to type 'SegmentMode'"],
     [6, "Type 'Seconds' is not assignable to type 'Milliseconds'"],
     [8, "is not assignable to type 'CreationDay'"]
+  ])
+    assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*${pattern}`));
+});
+
+test('delivery packets reach history and access narrowing only through the contract check', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      'const contracts = MessageContracts.create(Core, chrome.runtime, Sites);',
+      'const history = ActivityHistory.create(null, Core);',
+      '/** @param {IngestMessage} message */',
+      'async function checked(message) {',
+      '  /** @type {boolean} */',
+      '  const current = contracts.inHistoryGeneration(message, null);',
+      '  const packet = contracts.deliveryPacketFromMessage(message);',
+      '  /** @type {DeliveryPacket} */',
+      '  const narrowed = await SiteAccess.creationPacket(packet, {});',
+      '  await history.recordCreation(narrowed);',
+      '}',
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      'const contracts = MessageContracts.create(Core, chrome.runtime, Sites);',
+      'const history = ActivityHistory.create(null, Core);',
+      '/** @param {IngestMessage} message */',
+      'async function unchecked(message) {',
+      '  await history.recordCreation(message);',
+      '  await SiteAccess.creationPacket(message, {});',
+      '  /** @type {DeliveryPacket} */',
+      "  const raw = { id: 'packet', site: 'x', segments: [], actions: [] };",
+      '  /** @type {number} */',
+      '  const notNumber = contracts.deliveryPacketFromMessage(message);',
+      '}',
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, target] of [
+    [5, 'DeliveryPacket'],
+    [6, 'DeliveryPacket'],
+    [8, 'DeliveryPacket'],
+    [10, 'number']
+  ])
+    assert.match(
+      rejected.stdout,
+      new RegExp(
+        `rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*is not assignable to (parameter of )?type '${target}'`
+      )
+    );
+});
+
+test('scroll friction strengths enter only through the guard or the default setting', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      '/** @param {unknown} value */',
+      'function guarded(value) {',
+      '  if (!Core.validScrollFrictionStrength(value)) return;',
+      '  /** @type {ScrollFrictionStrength} */',
+      '  const strength = value;',
+      '  /** @type {number} */',
+      '  const plain = strength;',
+      '}',
+      '/** @type {ScrollFrictionStrength[]} */',
+      'const strengths = [Core.DEFAULT_SETTINGS.scrollFrictionStrength, Core.settingsSnapshot({}).scrollFrictionStrength];',
+      '/** @param {ReplySettings} settings */',
+      'function replied(settings) {',
+      '  /** @type {ScrollFrictionStrength | undefined} */',
+      '  const strength = settings.scrollFrictionStrength;',
+      '}',
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      '/** @type {ScrollFrictionStrength} */',
+      'const fromNumber = 50;',
+      '/** @type {ScrollFrictionStrength} */',
+      'const fromTarget = Core.DEFAULT_SETTINGS.dailyTarget;',
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, pattern] of [
+    [2, "Type 'number' is not assignable to type 'ScrollFrictionStrength'"],
+    [4, "Type 'DailyTarget' is not assignable to type 'ScrollFrictionStrength'"]
+  ])
+    assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*${pattern}`));
+});
+
+test('stored settings stay unchecked until Core parses them into preferences', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      '/** @param {StoredData} stored */',
+      'function read(stored) {',
+      '  /** @type {Preferences} */',
+      '  const preferences = Core.settingsSnapshot(stored.settings);',
+      '  /** @type {AccessMinutes[]} */',
+      "  const minutes = [preferences.accessMinutes, preferences.waitMinutes, Core.siteSettings('x', stored.settings).waitMinutes];",
+      '  /** @type {AccessMinutes | undefined} */',
+      '  const override = preferences.siteOverrides?.x?.accessMinutes;',
+      '  /** @type {DailyTarget} */',
+      '  const target = preferences.dailyTarget;',
+      '  /** @type {boolean[]} */',
+      '  const choices = [preferences.allowAboveGoal, preferences.intentionHistoryEnabled, preferences.scrollFrictionEnabled];',
+      '  /** @type {string[]} */',
+      '  const tracked = preferences.trackedSites;',
+      '  /** @type {StoredSettings} */',
+      '  const saved = Core.updatePreferences(stored.settings, { accessMinutes: preferences.accessMinutes });',
+      '}',
+      "Core.settingsSnapshot('unreadable');",
+      "Core.siteSettings('x', 12);",
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      '/** @param {StoredData} stored */',
+      'function raw(stored) {',
+      '  /** @type {AccessMinutes} */',
+      '  const minutes = stored.settings.accessMinutes;',
+      '  /** @type {DailyTarget} */',
+      '  const target = stored.settings.dailyTarget;',
+      '  /** @type {boolean} */',
+      '  const goal = stored.settings.allowAboveGoal;',
+      '  /** @type {Preferences} */',
+      '  const preferences = Core.updatePreferences(stored.settings, {});',
+      '  /** @type {Minutes} */',
+      '  const override = stored.settings.siteOverrides.x.accessMinutes;',
+      '}',
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, pattern] of [
+    [4, "Type 'unknown' is not assignable to type 'AccessMinutes'"],
+    [6, "Type 'unknown' is not assignable to type 'DailyTarget'"],
+    [8, "Type 'unknown' is not assignable to type 'boolean'"],
+    [10, "is not assignable to type 'Preferences'"],
+    [12, "Property 'x' does not exist on type 'unknown'"]
   ])
     assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*${pattern}`));
 });

@@ -7,6 +7,27 @@ declare global {
   type SiteId = string & { readonly __brand: 'SiteId' };
   type VettedSiteId = SiteId & { readonly __vetted: true };
   type WebsiteDomain = string & { readonly __brand: 'WebsiteDomain' };
+  type SiteMode = 'create' | 'consume' | 'neutral';
+  type SiteAction = { button: Element; action: string; submission: boolean };
+  type SiteAdapter = { mode(): SiteMode; action(event: Event): SiteAction | null };
+  type SiteAccessPolicy = {
+    domains: string[];
+    home: string;
+    redirectRuleId: number;
+    ruleIds: number[];
+    unrestrictedRules: chrome.declarativeNetRequest.Rule[];
+    sessionRules: chrome.declarativeNetRequest.Rule[];
+  };
+  type SiteIntegration = {
+    id: VettedSiteId;
+    name: string;
+    hosts: string[];
+    actions: string[];
+    defaultEnabled?: boolean;
+    access?: SiteAccessPolicy;
+    classifyPage(state: { url: string; [key: string]: unknown }): SiteMode;
+    create(context: { document: Document; location: Location; dom: ReturnType<typeof PageQueries> }): SiteAdapter;
+  };
   type Intention = string & { readonly __brand: 'Intention' };
   type CreationStatsField = (typeof Core.FIELDS)[number];
   type CreationStats = {
@@ -18,10 +39,14 @@ declare global {
   type CreationDay = { [site: string]: StoredCreationRow } & { readonly __brand: 'CreationDay' };
   type CreationScore = number & { readonly __brand: 'CreationScore' };
   type DailyTarget = number & { readonly __brand: 'DailyTarget' };
+  type ScrollFrictionStrength = number & { readonly __brand: 'ScrollFrictionStrength' };
   type EpochTime = number & { readonly __brand: 'EpochTime' };
   type PageTime = number & { readonly __brand: 'PageTime' };
-  type StoredSettings = Partial<typeof Core.DEFAULT_SETTINGS> & {
-    siteOverrides?: Record<string, Record<string, unknown>>;
+  type StoredSettings = { [key: string]: unknown };
+  type SiteOverride = { [Preference in AccessPreference]?: AccessMinutes } & { [key: string]: unknown };
+  type Preferences = typeof Core.DEFAULT_SETTINGS & {
+    siteOverrides?: Record<string, SiteOverride>;
+    [key: string]: unknown;
   };
   type StoredData = { settings?: StoredSettings; [key: string]: unknown };
   type AccessStatus = {
@@ -42,7 +67,7 @@ declare global {
     reconcile(closeAll?: boolean): Promise<Record<string, AccessStatus>>;
     siteForURL(raw: string): VettedSiteId | null;
     gateURL(site: VettedSiteId): string;
-    creationPacket(packet: IngestMessage, access: Record<string, Partial<AccessStatus>>): Promise<IngestMessage>;
+    creationPacket(packet: DeliveryPacket, access: Record<string, Partial<AccessStatus>>): Promise<DeliveryPacket>;
     setBeforeNavigate(handler: (tab: chrome.tabs.Tab) => Promise<void>): void;
   };
   type ContentOwner = { prepare(force: boolean): Promise<boolean>; resume(): void; stop(): void };
