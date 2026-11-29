@@ -62,6 +62,10 @@
     }
     return rows.join('\r\n') + '\r\n';
   }
+  /**
+   * @param {typeof Core} core
+   * @param {Pick<ReturnType<typeof ActivityHistory.create>, 'recordWebsiteTime'>} history
+   */
   function create(api, serialize, core, history) {
     const pendingLimit = Math.min(100, Math.floor(core.DELIVERY_LIMITS.receiptLimit / 4) - 1);
     let enabled = false,
@@ -88,6 +92,7 @@
     function schedule(task) {
       return serialize(task).catch(error => console.error('CreateRatio website time:', error));
     }
+    /** @param {EpochTime} now */
     async function accrue(now) {
       const hadPending = pending.length > 0;
       const old = previous;
@@ -114,6 +119,7 @@
         if (hadPending || pending.length) await checkpoint();
       }
     }
+    /** @param {EpochTime} now */
     async function sample(now) {
       if (checkpointFailed || pending.length >= pendingLimit) return;
       const window = await api.windows.getLastFocused();
@@ -132,7 +138,7 @@
         await api.alarms.clear('website-time');
         return;
       }
-      const now = Date.now();
+      const now = core.asEpochTime(Date.now());
       if (Number.isFinite(alarm.scheduledTime) && now - alarm.scheduledTime > 15000) previous = null;
       try {
         await accrue(now);
@@ -152,7 +158,7 @@
       }
       api.idle.setDetectionInterval(30);
       if (!(await api.alarms.get?.('website-time'))) await api.alarms.create('website-time', { periodInMinutes: 1 });
-      if (!previous) await sample(Date.now());
+      if (!previous) await sample(core.asEpochTime(Date.now()));
       await checkpoint();
     }
     async function start(reset = false) {
@@ -180,7 +186,7 @@
         throw Object.assign(new Error('Invalid website tracking setting'), { expected: true });
       if (value && !(await allowed()))
         throw Object.assign(new Error('Allow the browser permissions to track all websites.'), { expected: true });
-      if (enabled) await accrue(Date.now());
+      if (enabled) await accrue(core.asEpochTime(Date.now()));
       try {
         await api.storage.local.set({ _websiteTimeEnabled: value });
       } catch (error) {
