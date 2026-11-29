@@ -122,7 +122,7 @@ test('disabled listings, duplicates, higher versions and pending submissions can
 test('version history is checked across pages without following credential-bearing redirects', async () => {
   const api = store([addon, { results: [], next: 'https://untrusted.example/next' }, versions, validated, submitted]);
   assert.equal(await submitFirefoxRelease(configuration, api.fetch), 42);
-  assert.match(api.calls[2].url, /^https:\/\/addons.mozilla.org\/api\/v5\/addons\/addon\/.+page=2$/);
+  assert.match(api.calls[2].url, /^https:\/\/addons\.mozilla\.org\/api\/v5\/addons\/addon\/.+page=2$/);
   const large = store([addon, ...Array.from({ length: 20 }, () => ({ results: [], next: 'next' }))]);
   await assert.rejects(submitFirefoxRelease(configuration, large.fetch), /safety limit/);
   assert.equal(large.calls.length, 21);
