@@ -20,6 +20,14 @@ test('built extension keeps focused settings, narrow tasks and history readable'
   } = await import('./chromium.mjs');
   const browser = await launch(path.resolve(__dirname, '../../dist/chrome'));
   const inspect = (page, source) => evaluate(browser, page.session, source);
+  const checkVersion = async page => {
+    const version = await inspect(
+      page,
+      '(() => { const label = document.querySelector("#extension-version"); return { text: label.textContent, visible: label.checkVisibility(), manifest: chrome.runtime.getManifest().version }; })()'
+    );
+    assert.equal(version.text, 'v' + version.manifest);
+    assert.equal(version.visible, true);
+  };
   const pageAt = async (url, width) => {
     const page = await browser.page('about:blank');
     await browser.cdp.send(
@@ -104,6 +112,7 @@ test('built extension keeps focused settings, narrow tasks and history readable'
           () => inspect(page, 'document.querySelectorAll(".access-row").length === 7'),
           'popup populated'
         );
+        await checkVersion(page);
         assert.equal(
           await inspect(page, 'document.querySelectorAll("#access-sites input, #access-sites select").length'),
           0
@@ -129,6 +138,7 @@ test('built extension keeps focused settings, narrow tasks and history readable'
     await journey('unpacked Settings hides store feedback without hiding privacy and terms', async () => {
       const page = await pageAt('/settings.html', 320);
       await eventually(() => inspect(page, '!!document.querySelector("#track-x")'), 'Settings ready');
+      await checkVersion(page);
       assert.equal(
         await inspect(page, '(async () => (await chrome.management.getSelf()).installType)()'),
         'development'

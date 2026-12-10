@@ -680,4 +680,5 @@ extensionAPI.storage.onChanged.addListener((changes, area) => {
   if (RuntimeMessages.shouldRefresh(changes, area)) void refresh();
 });
 addEventListener('focus', refresh);
+$('extension-version').textContent = `v${extensionAPI.runtime.getManifest().version}`;
 void refresh();
