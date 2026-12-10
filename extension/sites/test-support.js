@@ -59,6 +59,26 @@ class Element {
   getBoundingClientRect() {
     return this.rect || { top: 0, left: 0, bottom: 20, right: 200 };
   }
+  get clientTop() {
+    return this.border || 0;
+  }
+  get clientLeft() {
+    return this.border || 0;
+  }
+  get clientHeight() {
+    const rect = this.getBoundingClientRect();
+    return this.viewportHeight ?? rect.bottom - rect.top - 2 * this.clientTop;
+  }
+  set clientHeight(value) {
+    this.viewportHeight = value;
+  }
+  get clientWidth() {
+    const rect = this.getBoundingClientRect();
+    return this.viewportWidth ?? rect.right - rect.left - 2 * this.clientLeft;
+  }
+  set clientWidth(value) {
+    this.viewportWidth = value;
+  }
   getAttribute(name) {
     return this.attributes[name] ?? null;
   }

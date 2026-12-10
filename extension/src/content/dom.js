@@ -48,14 +48,14 @@
       )
         continue;
       position = style.position;
-      const clip = ancestor.getBoundingClientRect();
+      const box = ancestor.getBoundingClientRect();
       if (style.overflowY !== 'visible') {
-        top = Math.max(top, clip.top);
-        bottom = Math.min(bottom, clip.bottom);
+        top = Math.max(top, box.top + ancestor.clientTop);
+        bottom = Math.min(bottom, box.top + ancestor.clientTop + ancestor.clientHeight);
       }
       if (style.overflowX !== 'visible') {
-        left = Math.max(left, clip.left);
-        right = Math.min(right, clip.right);
+        left = Math.max(left, box.left + ancestor.clientLeft);
+        right = Math.min(right, box.left + ancestor.clientLeft + ancestor.clientWidth);
       }
     }
     return bottom > top && right > left;

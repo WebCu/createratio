@@ -163,6 +163,11 @@ test('X stops creating when a focused composer is clipped by a scrolling panel',
   assert.equal(f.adapter.mode(), 'consume');
   f.editor.rect = { top: 350, left: 0, bottom: 450, right: 600 };
   assert.equal(f.adapter.mode(), 'create');
+  f.scope.border = 10;
+  f.editor.rect = { top: 250, left: 0, bottom: 305, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume', 'hidden under the panel border');
+  f.editor.rect = { top: 250, left: 0, bottom: 315, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'reaching into the scrollport');
 });
 test('X adapter counts only positive light actions and final repost confirmations', () => {
   const f = xFixture();
