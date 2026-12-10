@@ -133,6 +133,16 @@ test('X media dialogs with a reply box count creating only while that box is foc
   f.document.activeElement = f.editor;
   assert.equal(f.adapter.mode(), 'create');
 });
+test('X media dialogs whose reply box shares the dialog scope ignore focus on other dialog controls', () => {
+  const f = xFixture({ url: 'https://x.com/someone/status/123/photo/1', dialog: true });
+  const photo = new Element();
+  f.scope.children = [];
+  f.scope.append(photo, f.editor, f.button);
+  f.document.activeElement = photo;
+  assert.equal(f.adapter.mode(), 'consume');
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+});
 test('X stops creating when a focused composer is scrolled out of view', () => {
   const f = xFixture();
   f.document.activeElement = f.editor;

@@ -119,7 +119,8 @@
         dom.composerScope(editor, selectors.editor, selectors.submit) ||
         dialog;
       if (!writingScope) return null;
-      const writing = writingScope.contains(document.activeElement) && dom.onScreen(editor);
+      const focusScope = writingScope === dialog ? editor : writingScope;
+      const writing = focusScope.contains(document.activeElement) && dom.onScreen(editor);
       return { open: !!dialog || writing, writing };
     }
     function submission(target) {
