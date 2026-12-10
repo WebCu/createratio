@@ -161,7 +161,7 @@
           standalonePostEditor;
         return classifyPage({
           url: location.href,
-          linkedinEditorFocused: !!editor && dom.visible(editor) && dom.visible(focused),
+          linkedinEditorFocused: !!editor && dom.onScreen(editor) && dom.visible(focused),
           ownProfilePath: dom.ownProfilePath(selectors.ownProfileLink)
         });
       },

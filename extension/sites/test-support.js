@@ -55,6 +55,9 @@ class Element {
   getClientRects() {
     return this.isConnected ? [{}] : [];
   }
+  getBoundingClientRect() {
+    return this.rect || { top: 0, left: 0, bottom: 20, right: 200 };
+  }
   getAttribute(name) {
     return this.attributes[name] ?? null;
   }
@@ -78,6 +81,8 @@ class Element {
 function environment(url, listen = () => {}) {
   const html = new Element(),
     body = html.append(new Element());
+  html.clientWidth = 1280;
+  html.clientHeight = 800;
   const location = { href: url, pathname: new URL(url).pathname };
   const document = {
     body,
