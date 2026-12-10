@@ -128,6 +128,8 @@ function environment(url, listen = () => {}) {
     position: node.style.position || 'static',
     transform: node.style.transform || 'none',
     willChange: node.style.willChange || 'auto',
+    translate: node.style.translate || 'none',
+    contain: node.style.contain || 'none',
     overflowX: node.style.overflowX || 'visible',
     overflowY: node.style.overflowY || 'visible'
   });
