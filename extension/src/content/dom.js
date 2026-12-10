@@ -22,9 +22,27 @@
   }
   function onScreen(node) {
     if (!visible(node)) return false;
-    const rect = node.getBoundingClientRect();
     const viewport = document.documentElement;
-    return rect.bottom > 0 && rect.right > 0 && rect.top < viewport.clientHeight && rect.left < viewport.clientWidth;
+    let { top, left, bottom, right } = node.getBoundingClientRect();
+    top = Math.max(top, 0);
+    left = Math.max(left, 0);
+    bottom = Math.min(bottom, viewport.clientHeight);
+    right = Math.min(right, viewport.clientWidth);
+    let style = getComputedStyle(node);
+    for (
+      let ancestor = node.parentElement;
+      ancestor && ancestor !== document.body && style.position !== 'fixed';
+      ancestor = ancestor.parentElement
+    ) {
+      style = getComputedStyle(ancestor);
+      if (style.overflowY === 'visible' && style.overflowX === 'visible') continue;
+      const clip = ancestor.getBoundingClientRect();
+      top = Math.max(top, clip.top);
+      left = Math.max(left, clip.left);
+      bottom = Math.min(bottom, clip.bottom);
+      right = Math.min(right, clip.right);
+    }
+    return bottom > top && right > left;
   }
   function enabled(node) {
     return visible(node) && !node.disabled && node.getAttribute('aria-disabled') !== 'true';

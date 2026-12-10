@@ -97,7 +97,10 @@ function environment(url, listen = () => {}) {
   };
   const getComputedStyle = node => ({
     visibility: node.style.visibility || 'visible',
-    display: node.style.display || 'block'
+    display: node.style.display || 'block',
+    position: node.style.position || 'static',
+    overflowX: node.style.overflowX || 'visible',
+    overflowY: node.style.overflowY || 'visible'
   });
   const dom = createDOM({ document, location, Element, getComputedStyle });
   return { document, body, location, dom, Element, getComputedStyle };

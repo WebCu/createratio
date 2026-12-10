@@ -179,6 +179,23 @@ test('LinkedIn stops creating when a focused comment box is scrolled out of view
   f.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
   assert.equal(f.adapter.mode(), 'create');
 });
+test('LinkedIn stops creating when a focused editor is clipped by a scrolling panel', () => {
+  const f = linkedinFixture();
+  f.document.activeElement = f.editor;
+  const panel = f.editor.parentElement;
+  panel.style.overflowY = 'auto';
+  panel.rect = { top: 300, left: 0, bottom: 500, right: 600 };
+  f.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume', 'scrolled above the panel');
+  f.editor.rect = { top: 450, left: 0, bottom: 550, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'partly inside the panel');
+  panel.style.overflowY = 'visible';
+  f.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'non-clipping ancestor');
+  panel.style.overflowY = 'hidden';
+  f.editor.style.position = 'fixed';
+  assert.equal(f.adapter.mode(), 'create', 'fixed editor escapes ancestor clipping');
+});
 test('message selectors require editable, visible, focused message fields', () => {
   const f = linkedinFixture({ url: 'https://www.linkedin.com/messaging/thread/synthetic-thread/', message: true });
   f.document.activeElement = f.editor;
