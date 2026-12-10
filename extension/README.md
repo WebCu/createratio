@@ -287,7 +287,7 @@ Old Twitter URLs must redirect to X first.
 
 | Site | Consuming | Creating |
 | --- | --- | --- |
-| X | Home, Explore, Search, other profiles and status pages | Post/reply/quote editors and a focused home composer |
+| X | Home, Explore, Search, other profiles and status pages | Focused post, reply, or quote editors |
 | LinkedIn | Feed and other personal/company/school profiles | Focused post, comment, or direct-message editors |
 | TikTok | For You, Following, Explore, Search, tags, music, profiles, videos and photos | Focused comment, upload-caption, or message editors |
 | Instagram | Feed, Explore, Search, Reels, tagged feeds, posts, stories and profiles | Focused comment, dialog-caption, or message editors |
@@ -297,7 +297,8 @@ Old Twitter URLs must redirect to X first.
 
 Known own profiles and unsupported routes are neutral. If the own-profile link
 cannot be identified, profiles default to consuming. Editors take precedence;
-a blank, unfocused composer does not turn the feed into creating time.
+a blank, unfocused composer does not turn the feed into creating time. On X and LinkedIn, an
+editor stops counting as creating once it is scrolled out of view, even if it keeps focus.
 LinkedIn's standalone post editor at `/sharing/compose` also counts as creating
 while focused. Generic rich-text fields on other routes do not count as post
 writing. This editor support measures writing time; it does not add submission
