@@ -40,6 +40,7 @@
         set(style.transform) ||
         set(style.filter) ||
         set(style.perspective) ||
+        /transform|filter|perspective/.test(style.willChange || '') ||
         /paint|layout|strict|content/.test(style.contain || '');
       if (
         position === 'fixed'
@@ -50,12 +51,14 @@
       position = style.position;
       const box = ancestor.getBoundingClientRect();
       if (style.overflowY !== 'visible') {
-        top = Math.max(top, box.top + ancestor.clientTop);
-        bottom = Math.min(bottom, box.top + ancestor.clientTop + ancestor.clientHeight);
+        const scale = ancestor.offsetHeight ? (box.bottom - box.top) / ancestor.offsetHeight : 1;
+        top = Math.max(top, box.top + ancestor.clientTop * scale);
+        bottom = Math.min(bottom, box.top + (ancestor.clientTop + ancestor.clientHeight) * scale);
       }
       if (style.overflowX !== 'visible') {
-        left = Math.max(left, box.left + ancestor.clientLeft);
-        right = Math.min(right, box.left + ancestor.clientLeft + ancestor.clientWidth);
+        const scale = ancestor.offsetWidth ? (box.right - box.left) / ancestor.offsetWidth : 1;
+        left = Math.max(left, box.left + ancestor.clientLeft * scale);
+        right = Math.min(right, box.left + (ancestor.clientLeft + ancestor.clientWidth) * scale);
       }
     }
     return bottom > top && right > left;

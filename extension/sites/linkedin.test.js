@@ -223,6 +223,9 @@ test('LinkedIn clipping follows shadow hosts, single-axis clips and containing b
   panel.style.position = 'relative';
   assert.equal(f.adapter.mode(), 'consume', 'absolute editor contained by the panel');
   panel.style.position = 'static';
+  panel.style.willChange = 'transform';
+  assert.equal(f.adapter.mode(), 'consume', 'absolute editor contained by a will-change panel');
+  panel.style.willChange = 'auto';
   f.editor.style.position = 'fixed';
   panel.style.transform = 'translateY(0px)';
   assert.equal(f.adapter.mode(), 'consume', 'fixed editor contained by a transformed panel');

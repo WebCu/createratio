@@ -65,16 +65,22 @@ class Element {
   get clientLeft() {
     return this.border || 0;
   }
+  get offsetHeight() {
+    return this.layoutHeight ?? this.clientHeight + 2 * this.clientTop;
+  }
+  get offsetWidth() {
+    return this.layoutWidth ?? this.clientWidth + 2 * this.clientLeft;
+  }
   get clientHeight() {
     const rect = this.getBoundingClientRect();
-    return this.viewportHeight ?? rect.bottom - rect.top - 2 * this.clientTop;
+    return this.viewportHeight ?? (this.layoutHeight ?? rect.bottom - rect.top) - 2 * this.clientTop;
   }
   set clientHeight(value) {
     this.viewportHeight = value;
   }
   get clientWidth() {
     const rect = this.getBoundingClientRect();
-    return this.viewportWidth ?? rect.right - rect.left - 2 * this.clientLeft;
+    return this.viewportWidth ?? (this.layoutWidth ?? rect.right - rect.left) - 2 * this.clientLeft;
   }
   set clientWidth(value) {
     this.viewportWidth = value;
@@ -121,6 +127,7 @@ function environment(url, listen = () => {}) {
     display: node.style.display || 'block',
     position: node.style.position || 'static',
     transform: node.style.transform || 'none',
+    willChange: node.style.willChange || 'auto',
     overflowX: node.style.overflowX || 'visible',
     overflowY: node.style.overflowY || 'visible'
   });
