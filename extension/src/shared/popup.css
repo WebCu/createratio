@@ -53,6 +53,12 @@ h1 {
   font-size: 12px;
   color: var(--muted);
 }
+.extension-version {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 main {
   padding: 18px 24px 0;
 }

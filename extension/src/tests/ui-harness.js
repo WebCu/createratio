@@ -153,6 +153,7 @@ function page(name, data = { [Core.localDate()]: { x: { consumeSec: 60 } } }, en
   state.redirects = [];
   const api = {
     runtime: {
+      getManifest: () => ({ version: '1.2.3' }),
       getURL: file => 'chrome-extension://test/' + file,
       async openOptionsPage() {
         state.optionsOpened++;
