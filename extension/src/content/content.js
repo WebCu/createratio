@@ -156,6 +156,7 @@
     lastInput = lastSample;
     wasVisible = document.visibilityState === 'visible';
     wasFocused = document.hasFocus();
+    if (event.type === 'wheel') scheduleRefresh();
   }
   function pauseIntegration(error) {
     failed = true;
