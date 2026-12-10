@@ -114,16 +114,14 @@
           ? focusedEditor
           : dom.find(document, selectors.editor);
       if (!editor) return null;
-      const scope =
-        dialog ||
+      const writingScope =
         dom.closest(editor, selectors.composer) ||
-        dom.composerScope(editor, selectors.editor, selectors.submit);
-      if (!scope) return null;
-      const isReply =
-        !!dom.find(scope, selectors.replyContext) ||
-        replyButton(scope) ||
-        (!dialog && location.pathname.includes('/status/'));
-      return { open: !!dialog || isReply || scope.contains(document.activeElement) };
+        dom.composerScope(editor, selectors.editor, selectors.submit) ||
+        dialog;
+      if (!writingScope) return null;
+      const focusScope = writingScope === dialog ? editor : writingScope;
+      const writing = focusScope.contains(document.activeElement) && dom.onScreen(editor);
+      return { open: !!dialog || writing, writing };
     }
     function submission(target) {
       const button = dom.closest(target, selectors.submit);
@@ -160,12 +158,14 @@
     }
     return {
       mode() {
-        const open = !!composer()?.open || /^\/compose\//.test(location.pathname);
+        const state = composer(),
+          composeRoute = /^\/compose\//.test(location.pathname);
+        const open = !!state?.open || composeRoute;
         if (previouslyOpen && !open) intent = null;
         previouslyOpen = open;
         return classifyPage({
           url: location.href,
-          xComposerOpen: open,
+          xComposerOpen: !!state?.writing || composeRoute,
           ownProfilePath: dom.ownProfilePath(selectors.ownProfileLink)
         });
       },

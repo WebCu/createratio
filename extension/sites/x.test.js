@@ -100,7 +100,10 @@ test('X adapter owns editor precedence, neutral pages, own profiles, and compose
   assert.equal(f.adapter.mode(), 'neutral');
   f.location.href = 'https://x.com/me/status/1';
   f.location.pathname = '/me/status/1';
-  assert.equal(f.adapter.mode(), 'create', 'inline status reply takes precedence');
+  assert.equal(f.adapter.mode(), 'consume', 'an unfocused inline status reply is not creating');
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create', 'a focused inline status reply takes precedence');
+  f.document.activeElement = f.body;
   f.scope.children = [];
   assert.equal(f.adapter.mode(), 'consume');
   for (const path of ['/messages', '/settings/profile', '/notifications', '/i/bookmarks']) {
@@ -108,6 +111,48 @@ test('X adapter owns editor precedence, neutral pages, own profiles, and compose
     f.location.pathname = path;
     assert.equal(f.adapter.mode(), 'neutral');
   }
+});
+test('X status pages keep reading as consuming beside an idle inline reply composer', () => {
+  const f = xFixture({ url: 'https://x.com/someone/status/123', action: 'replies' });
+  f.button.textContent = 'Reply';
+  f.scope.selectors.add('[data-testid="inline_reply_offscreen"]');
+  assert.equal(f.adapter.mode(), 'consume');
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+  assert.equal(submit(f).action, 'replies');
+});
+test('X media dialogs with a reply box count creating only while that box is focused', () => {
+  const f = xFixture({ url: 'https://x.com/someone/status/123/photo/1', dialog: true });
+  const photo = new Element(),
+    reply = new Element();
+  f.scope.children = [];
+  f.scope.append(photo, reply);
+  reply.append(f.editor, f.button);
+  f.document.activeElement = photo;
+  assert.equal(f.adapter.mode(), 'consume');
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+});
+test('X media dialogs whose reply box shares the dialog scope ignore focus on other dialog controls', () => {
+  const f = xFixture({ url: 'https://x.com/someone/status/123/photo/1', dialog: true });
+  const photo = new Element();
+  f.scope.children = [];
+  f.scope.append(photo, f.editor, f.button);
+  f.document.activeElement = photo;
+  assert.equal(f.adapter.mode(), 'consume');
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+});
+test('X stops creating when a focused composer is scrolled out of view', () => {
+  const f = xFixture();
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+  f.editor.rect = { top: -400, left: 0, bottom: -300, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume');
+  f.editor.rect = { top: 900, left: 0, bottom: 1000, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume');
+  f.editor.rect = { top: 780, left: 0, bottom: 880, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'a partly visible editor still counts');
 });
 test('X adapter counts only positive light actions and final repost confirmations', () => {
   const f = xFixture();
