@@ -139,6 +139,7 @@ async function refresh() {
     refreshing = false;
   }
 }
+$('extension-version').textContent = `v${extensionAPI.runtime.getManifest().version}`;
 $('settings').disabled = false;
 $('settings').addEventListener('click', async () => {
   try {
