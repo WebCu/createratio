@@ -28,19 +28,35 @@
     left = Math.max(left, 0);
     bottom = Math.min(bottom, viewport.clientHeight);
     right = Math.min(right, viewport.clientWidth);
-    let style = getComputedStyle(node);
+    const set = value => !!value && value !== 'none';
+    let position = getComputedStyle(node).position;
     for (
-      let ancestor = node.parentElement;
-      ancestor && ancestor !== document.body && style.position !== 'fixed';
-      ancestor = ancestor.parentElement
+      let ancestor = node.parentElement || node.parentNode?.host;
+      ancestor && ancestor !== document.body;
+      ancestor = ancestor.parentElement || ancestor.parentNode?.host
     ) {
-      style = getComputedStyle(ancestor);
-      if (style.overflowY === 'visible' && style.overflowX === 'visible') continue;
+      const style = getComputedStyle(ancestor);
+      const containsFixed =
+        set(style.transform) ||
+        set(style.filter) ||
+        set(style.perspective) ||
+        /paint|layout|strict|content/.test(style.contain || '');
+      if (
+        position === 'fixed'
+          ? !containsFixed
+          : position === 'absolute' && !containsFixed && (style.position || 'static') === 'static'
+      )
+        continue;
+      position = style.position;
       const clip = ancestor.getBoundingClientRect();
-      top = Math.max(top, clip.top);
-      left = Math.max(left, clip.left);
-      bottom = Math.min(bottom, clip.bottom);
-      right = Math.min(right, clip.right);
+      if (style.overflowY !== 'visible') {
+        top = Math.max(top, clip.top);
+        bottom = Math.min(bottom, clip.bottom);
+      }
+      if (style.overflowX !== 'visible') {
+        left = Math.max(left, clip.left);
+        right = Math.min(right, clip.right);
+      }
     }
     return bottom > top && right > left;
   }

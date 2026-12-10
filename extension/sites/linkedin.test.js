@@ -196,6 +196,37 @@ test('LinkedIn stops creating when a focused editor is clipped by a scrolling pa
   f.editor.style.position = 'fixed';
   assert.equal(f.adapter.mode(), 'create', 'fixed editor escapes ancestor clipping');
 });
+test('LinkedIn clipping follows shadow hosts, single-axis clips and containing blocks', () => {
+  const chat = linkedinFixture({ url: 'https://www.linkedin.com/feed/', message: true, shadow: true });
+  chat.document.activeElement = chat.host;
+  chat.shadowRoot.activeElement = chat.editor;
+  const overlay = chat.body.append(new Element());
+  overlay.append(chat.host);
+  overlay.style.overflowY = 'auto';
+  overlay.rect = { top: 300, left: 0, bottom: 500, right: 600 };
+  chat.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
+  assert.equal(chat.adapter.mode(), 'consume', 'shadow chat clipped outside its host');
+  chat.editor.rect = { top: 350, left: 0, bottom: 450, right: 600 };
+  assert.equal(chat.adapter.mode(), 'create', 'shadow chat inside the panel');
+
+  const f = linkedinFixture();
+  f.document.activeElement = f.editor;
+  const panel = f.editor.parentElement;
+  panel.rect = { top: 300, left: 0, bottom: 500, right: 600 };
+  f.editor.rect = { top: 520, left: 0, bottom: 600, right: 600 };
+  panel.style.overflowX = 'clip';
+  assert.equal(f.adapter.mode(), 'create', 'horizontal clip leaves vertical overflow visible');
+  panel.style.overflowX = 'visible';
+  panel.style.overflowY = 'auto';
+  f.editor.style.position = 'absolute';
+  assert.equal(f.adapter.mode(), 'create', 'absolute editor positioned outside a static panel');
+  panel.style.position = 'relative';
+  assert.equal(f.adapter.mode(), 'consume', 'absolute editor contained by the panel');
+  panel.style.position = 'static';
+  f.editor.style.position = 'fixed';
+  panel.style.transform = 'translateY(0px)';
+  assert.equal(f.adapter.mode(), 'consume', 'fixed editor contained by a transformed panel');
+});
 test('message selectors require editable, visible, focused message fields', () => {
   const f = linkedinFixture({ url: 'https://www.linkedin.com/messaging/thread/synthetic-thread/', message: true });
   f.document.activeElement = f.editor;

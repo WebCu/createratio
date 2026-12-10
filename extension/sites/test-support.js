@@ -14,7 +14,8 @@ class Element {
   append(...nodes) {
     for (const node of nodes) {
       this.children.push(node);
-      node.parentElement = this;
+      node.parentNode = this;
+      node.parentElement = this.host ? null : this;
     }
     return nodes[0];
   }
@@ -33,7 +34,7 @@ class Element {
     return null;
   }
   contains(target) {
-    for (let node = target; node; node = node.parentElement) if (node === this) return true;
+    for (let node = target; node; node = node.parentElement || node.parentNode) if (node === this) return true;
     return false;
   }
   querySelectorAll(selector) {
@@ -47,7 +48,7 @@ class Element {
   }
   compareDocumentPosition(node) {
     let root = this;
-    while (root.parentElement) root = root.parentElement;
+    while (root.parentElement || root.parentNode) root = root.parentElement || root.parentNode;
     const flatten = item => [item, ...item.children.flatMap(flatten)];
     const nodes = flatten(root);
     return nodes.indexOf(node) > nodes.indexOf(this) ? 4 : 2;
@@ -73,7 +74,7 @@ class Element {
     return this.shadowRoot;
   }
   remove() {
-    if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this);
+    if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(node => node !== this);
     this.isConnected = false;
     this.removed = true;
   }
@@ -99,6 +100,7 @@ function environment(url, listen = () => {}) {
     visibility: node.style.visibility || 'visible',
     display: node.style.display || 'block',
     position: node.style.position || 'static',
+    transform: node.style.transform || 'none',
     overflowX: node.style.overflowX || 'visible',
     overflowY: node.style.overflowY || 'visible'
   });
