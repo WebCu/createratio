@@ -1009,7 +1009,7 @@ test('X ignores plain/newline Enter, composition, repeated and unrelated shortcu
   assert.equal(t.packets.flatMap(p => p.actions).length, 0);
 });
 
-test('wheel scrolling reclassifies a focused editor that leaves the viewport without waiting for the poll', async () => {
+test('scrolling reclassifies a focused editor that leaves the viewport without waiting for the poll', async () => {
   const timers = [];
   const t = await tracker('chrome', { scheduleTimeout: fn => timers.push(fn) });
   t.route('https://x.com/home', true);
@@ -1018,7 +1018,9 @@ test('wheel scrolling reclassifies a focused editor that leaves the viewport wit
   t.setNow(2000);
   t.wheel(800, { target: t.editor });
   t.editor.rect = { top: -400, left: 0, bottom: -300, right: 600 };
-  assert.equal(timers.length, 1, 'wheel input schedules one debounced refresh');
+  t.event('scroll', { target: t.document });
+  t.event('scroll', { target: t.document });
+  assert.equal(timers.length, 1, 'scrolling schedules one debounced refresh');
   t.setNow(2150);
   timers.shift()();
   t.setNow(5000);
