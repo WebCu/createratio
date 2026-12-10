@@ -4,6 +4,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { page, Core, accessState } = require('../../tests/ui-harness.js');
+test('popup displays the installed version even with no activity or a failed snapshot', async () => {
+  const p = page('popup', {});
+  await p.ready();
+  assert.equal(p.nodes.score.textContent, '0.00');
+  assert.equal(p.nodes['extension-version']?.textContent, 'v1.2.3');
+  p.state.rejections.set('snapshot', new Error('Worker disconnected.'));
+  p.refresh();
+  await p.ready();
+  assert.equal(p.nodes.error.textContent, 'Worker disconnected.');
+  assert.equal(p.nodes['extension-version'].textContent, 'v1.2.3');
+});
 test('popup sharing loads only today on demand and recovers from history failure', async () => {
   const p = page('popup');
   await p.ready();

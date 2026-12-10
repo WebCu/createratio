@@ -20,6 +20,12 @@
     const style = getComputedStyle(node);
     return style.visibility !== 'hidden' && style.display !== 'none' && !node.closest('[hidden],[aria-hidden="true"]');
   }
+  function onScreen(node) {
+    if (!visible(node)) return false;
+    const rect = node.getBoundingClientRect();
+    const viewport = document.documentElement;
+    return rect.bottom > 0 && rect.right > 0 && rect.top < viewport.clientHeight && rect.left < viewport.clientWidth;
+  }
   function enabled(node) {
     return visible(node) && !node.disabled && node.getAttribute('aria-disabled') !== 'true';
   }
@@ -76,5 +82,17 @@
       !event.defaultPrevented
     );
   }
-  return { matches, closest, visible, enabled, find, label, composerScope, ownProfilePath, lightAction, submitKey };
+  return {
+    matches,
+    closest,
+    visible,
+    onScreen,
+    enabled,
+    find,
+    label,
+    composerScope,
+    ownProfilePath,
+    lightAction,
+    submitKey
+  };
 });

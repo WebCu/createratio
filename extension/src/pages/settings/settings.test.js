@@ -4,6 +4,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { page, Core } = require('../../tests/ui-harness.js');
+test('Settings displays the installed version even with no activity or a failed snapshot', async () => {
+  const p = page('settings', {});
+  await p.ready();
+  assert.equal(p.nodes['extension-version']?.textContent, 'v1.2.3');
+  p.state.rejections.set('snapshot', new Error('Worker disconnected.'));
+  p.refresh();
+  await p.ready();
+  assert.equal(p.nodes.error.textContent, 'Worker disconnected.');
+  assert.equal(p.nodes['extension-version'].textContent, 'v1.2.3');
+});
 for (const kind of ['ratio', 'websites']) {
   test(`settings ${kind} CSV rejection survives a reset refresh that finishes later`, async () => {
     const p = page('settings');

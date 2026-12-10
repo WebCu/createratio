@@ -168,6 +168,17 @@ test('floating message editors follow focus through open shadow roots without cr
     assert.equal(f.adapter.mode(), 'consume', 'unrelated shadow textbox');
   }
 });
+test('LinkedIn stops creating when a focused comment box is scrolled out of view', () => {
+  const f = linkedinFixture();
+  f.document.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create');
+  f.editor.rect = { top: -200, left: 0, bottom: -100, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume');
+  f.editor.rect = { top: 820, left: 0, bottom: 900, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume');
+  f.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
+  assert.equal(f.adapter.mode(), 'create');
+});
 test('message selectors require editable, visible, focused message fields', () => {
   const f = linkedinFixture({ url: 'https://www.linkedin.com/messaging/thread/synthetic-thread/', message: true });
   f.document.activeElement = f.editor;
