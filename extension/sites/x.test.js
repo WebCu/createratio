@@ -154,6 +154,27 @@ test('X stops creating when a focused composer is scrolled out of view', () => {
   f.editor.rect = { top: 780, left: 0, bottom: 880, right: 600 };
   assert.equal(f.adapter.mode(), 'create', 'a partly visible editor still counts');
 });
+test('X stops creating when a focused composer is clipped by a scrolling panel', () => {
+  const f = xFixture();
+  f.document.activeElement = f.editor;
+  f.scope.style.overflowY = 'auto';
+  f.scope.rect = { top: 300, left: 0, bottom: 500, right: 600 };
+  f.editor.rect = { top: 100, left: 0, bottom: 200, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume');
+  f.editor.rect = { top: 350, left: 0, bottom: 450, right: 600 };
+  assert.equal(f.adapter.mode(), 'create');
+  f.scope.border = 10;
+  f.editor.rect = { top: 250, left: 0, bottom: 305, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume', 'hidden under the panel border');
+  f.editor.rect = { top: 250, left: 0, bottom: 315, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'reaching into the scrollport');
+  f.scope.border = 20;
+  f.scope.layoutHeight = 400;
+  f.editor.rect = { top: 495, left: 0, bottom: 540, right: 600 };
+  assert.equal(f.adapter.mode(), 'consume', 'under the scaled bottom border of a half-size panel');
+  f.editor.rect = { top: 300, left: 0, bottom: 318, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'just inside the scaled top border of a half-size panel');
+});
 test('X adapter counts only positive light actions and final repost confirmations', () => {
   const f = xFixture();
   for (const [selector, action] of [

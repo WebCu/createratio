@@ -14,7 +14,8 @@ class Element {
   append(...nodes) {
     for (const node of nodes) {
       this.children.push(node);
-      node.parentElement = this;
+      node.parentNode = this;
+      node.parentElement = this.host ? null : this;
     }
     return nodes[0];
   }
@@ -33,7 +34,7 @@ class Element {
     return null;
   }
   contains(target) {
-    for (let node = target; node; node = node.parentElement) if (node === this) return true;
+    for (let node = target; node; node = node.parentElement || node.parentNode) if (node === this) return true;
     return false;
   }
   querySelectorAll(selector) {
@@ -47,7 +48,7 @@ class Element {
   }
   compareDocumentPosition(node) {
     let root = this;
-    while (root.parentElement) root = root.parentElement;
+    while (root.parentElement || root.parentNode) root = root.parentElement || root.parentNode;
     const flatten = item => [item, ...item.children.flatMap(flatten)];
     const nodes = flatten(root);
     return nodes.indexOf(node) > nodes.indexOf(this) ? 4 : 2;
@@ -57,6 +58,32 @@ class Element {
   }
   getBoundingClientRect() {
     return this.rect || { top: 0, left: 0, bottom: 20, right: 200 };
+  }
+  get clientTop() {
+    return this.border || 0;
+  }
+  get clientLeft() {
+    return this.border || 0;
+  }
+  get offsetHeight() {
+    return this.layoutHeight ?? this.clientHeight + 2 * this.clientTop;
+  }
+  get offsetWidth() {
+    return this.layoutWidth ?? this.clientWidth + 2 * this.clientLeft;
+  }
+  get clientHeight() {
+    const rect = this.getBoundingClientRect();
+    return this.viewportHeight ?? (this.layoutHeight ?? rect.bottom - rect.top) - 2 * this.clientTop;
+  }
+  set clientHeight(value) {
+    this.viewportHeight = value;
+  }
+  get clientWidth() {
+    const rect = this.getBoundingClientRect();
+    return this.viewportWidth ?? (this.layoutWidth ?? rect.right - rect.left) - 2 * this.clientLeft;
+  }
+  set clientWidth(value) {
+    this.viewportWidth = value;
   }
   getAttribute(name) {
     return this.attributes[name] ?? null;
@@ -73,7 +100,7 @@ class Element {
     return this.shadowRoot;
   }
   remove() {
-    if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(node => node !== this);
+    if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(node => node !== this);
     this.isConnected = false;
     this.removed = true;
   }
@@ -97,7 +124,15 @@ function environment(url, listen = () => {}) {
   };
   const getComputedStyle = node => ({
     visibility: node.style.visibility || 'visible',
-    display: node.style.display || 'block'
+    display: node.style.display || 'block',
+    position: node.style.position || 'static',
+    transform: node.style.transform || 'none',
+    willChange: node.style.willChange || 'auto',
+    backdropFilter: node.style.backdropFilter || 'none',
+    translate: node.style.translate || 'none',
+    contain: node.style.contain || 'none',
+    overflowX: node.style.overflowX || 'visible',
+    overflowY: node.style.overflowY || 'visible'
   });
   const dom = createDOM({ document, location, Element, getComputedStyle });
   return { document, body, location, dom, Element, getComputedStyle };
