@@ -92,12 +92,14 @@
       if (!visible(frame)) return false;
       const box = frame.getBoundingClientRect(),
         style = styleOf(frame);
-      const x = box.left + frame.clientLeft + (Number.parseFloat(style.paddingLeft) || 0),
-        y = box.top + frame.clientTop + (Number.parseFloat(style.paddingTop) || 0);
-      top += y;
-      bottom += y;
-      left += x;
-      right += x;
+      const scaleX = frame.offsetWidth ? (box.right - box.left) / frame.offsetWidth : 1,
+        scaleY = frame.offsetHeight ? (box.bottom - box.top) / frame.offsetHeight : 1;
+      const x = frame.clientLeft + (Number.parseFloat(style.paddingLeft) || 0),
+        y = frame.clientTop + (Number.parseFloat(style.paddingTop) || 0);
+      top = box.top + (y + top) * scaleY;
+      bottom = box.top + (y + bottom) * scaleY;
+      left = box.left + (x + left) * scaleX;
+      right = box.left + (x + right) * scaleX;
       node = frame;
       doc = frame.ownerDocument || document;
     }

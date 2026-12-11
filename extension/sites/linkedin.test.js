@@ -197,6 +197,17 @@ test('message editors in same-origin frames create only while focused and on scr
   assert.equal(f.adapter.mode(), 'neutral', 'frame offset moves the editor below the page viewport');
   f.frameElement.rect = { top: -200, left: 0, bottom: 600, right: 1280 };
   assert.equal(f.adapter.mode(), 'create', 'frame offset keeps the editor on screen');
+  f.frameElement.rect = { top: 0, left: 0, bottom: 1600, right: 2560 };
+  f.frameElement.layoutHeight = 800;
+  f.frameElement.layoutWidth = 1280;
+  f.editor.rect = { top: 450, left: 0, bottom: 500, right: 600 };
+  assert.equal(f.adapter.mode(), 'neutral', 'a scaled frame renders the editor below the page viewport');
+  f.editor.rect = { top: 300, left: 0, bottom: 350, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'a scaled frame keeps the editor on screen');
+  f.frameElement.rect = { top: -200, left: 0, bottom: 600, right: 1280 };
+  delete f.frameElement.layoutHeight;
+  delete f.frameElement.layoutWidth;
+  f.editor.rect = { top: 700, left: 0, bottom: 760, right: 600 };
   const panel = f.body.append(new Element());
   panel.append(f.frameElement);
   panel.style.overflowY = 'auto';
