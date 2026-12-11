@@ -45,6 +45,9 @@
     syncRetryDelay = 5000;
   const { maxPackets: MAX_PACKETS, maxItems: MAX_ITEMS, maxSeconds: MAX_SECONDS } = Core.DELIVERY_LIMITS;
   const clicks = new WeakMap();
+  const INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'];
+  /** @type {Document[]} */
+  let frameDocuments = [];
 
   function resetInput() {
     lastInput = null;
@@ -115,8 +118,32 @@
     if (Math.abs(Core.millisecondsBetween(Core.epochTimeFromPageTime(now, pageOrigin), epochNow)) > 2)
       pageOrigin = Core.pageOriginFromClocks(epochNow, now);
   }
+  /** @param {Document} frame
+   * @param {'addEventListener' | 'removeEventListener'} method */
+  function frameListeners(frame, method) {
+    for (const type of INPUT_EVENTS) frame[method](type, markInput, { capture: true, passive: true });
+    frame[method]('focusin', refresh, true);
+    frame[method]('focusout', scheduleRefresh, true);
+    frame[method]('scroll', scheduleRefresh, { capture: true, passive: true });
+  }
+  /** @param {Document[]} next */
+  function watchFrames(next) {
+    for (const frame of frameDocuments) if (!next.includes(frame)) frameListeners(frame, 'removeEventListener');
+    for (const frame of next) if (!frameDocuments.includes(frame)) frameListeners(frame, 'addEventListener');
+    frameDocuments = next;
+  }
+  function focusedFrames() {
+    const frames = [];
+    for (let node = document.activeElement; node; ) {
+      const frame = /** @type {HTMLIFrameElement} */ (node).contentDocument;
+      if (frame) frames.push(frame);
+      node = node.shadowRoot?.activeElement || frame?.activeElement;
+    }
+    return frames;
+  }
   function refresh() {
     if (stopped) return;
+    watchFrames(enabled ? focusedFrames() : []);
     settle();
     try {
       mode = enabled && !recordingPaused ? adapter.mode() : 'neutral';
@@ -160,6 +187,7 @@
   function pauseIntegration(error) {
     failed = true;
     enabled = false;
+    watchFrames([]);
     adapter = null;
     mode = 'neutral';
     scrollFriction.setSpeed(1);
@@ -296,8 +324,7 @@
     refresh();
     flush();
   }
-  for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'])
-    listen(document, type, markInput, { capture: true, passive: true });
+  for (const type of INPUT_EVENTS) listen(document, type, markInput, { capture: true, passive: true });
   listen(document, 'click', onInteraction, true);
   listen(document, 'keydown', onInteraction, true);
   listen(document, 'focusin', refresh, true);
@@ -354,6 +381,7 @@
     observer.disconnect();
     for (const [target, type, fn, options] of listeners) target.removeEventListener(type, fn, options);
     listeners.length = 0;
+    watchFrames([]);
     extensionAPI.runtime.onMessage.removeListener(receive);
   }
   function receive(message, sender, respond) {

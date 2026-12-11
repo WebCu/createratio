@@ -116,7 +116,7 @@
     }
     return 'neutral';
   }
-  function create({ document, location, dom }) {
+  function create({ location, dom }) {
     function submission(target) {
       const button = dom.closest(target, selectors.button);
       if (!dom.enabled(button)) return null;
@@ -141,17 +141,9 @@
       }
       return null;
     }
-    function focusedElement() {
-      let focused = document.activeElement;
-      while (focused?.shadowRoot?.activeElement) {
-        if (!dom.visible(focused)) return null;
-        focused = focused.shadowRoot.activeElement;
-      }
-      return focused;
-    }
     return {
       mode() {
-        const focused = focusedElement();
+        const focused = dom.focused();
         const standalonePostEditor = /^\/sharing\/compose\/?$/.test(location.pathname)
           ? dom.closest(focused, selectors.standalonePostEditor)
           : null;

@@ -284,3 +284,104 @@ for (const [route, shadow] of [
     }
   });
 }
+
+test('built LinkedIn integration records DM writing inside a full-page same-origin frame', async () => {
+  const { launch, evaluate, eventually, withFailureArtifacts } = await import('./chromium.mjs');
+  const { scrollFixture } = await import('./scrolling.mjs');
+  const browser = await launch(path.resolve(__dirname, '../../dist/chrome'));
+  const scrolling = scrollFixture(browser);
+  try {
+    await withFailureArtifacts(browser, 'LinkedIn framed direct-message creation time', async () => {
+      await evaluate(
+        browser,
+        browser.worker,
+        `chrome.storage.local.set({
+          settings: { ...Core.DEFAULT_SETTINGS, allowAboveGoal: false },
+          _access: { linkedin: { remainingMs: 300000, expiresAt: 0, date: Core.localDate() } }
+        })`
+      );
+      await browser.page(browser.origin + '/popup.html');
+      await eventually(
+        () =>
+          evaluate(
+            browser,
+            browser.worker,
+            'chrome.declarativeNetRequest.getSessionRules().then(rules => rules.some(rule => rule.id === 102))'
+          ),
+        'LinkedIn access rules allow the synthetic page'
+      );
+      const totals = () =>
+        evaluate(
+          browser,
+          browser.worker,
+          'chrome.storage.local.get(Core.localDate()).then(data => data[Core.localDate()]?.linkedin || {})'
+        );
+      const page = await browser.page('https://www.linkedin.com/feed/');
+      await eventually(
+        () =>
+          evaluate(
+            browser,
+            page.session,
+            'document.readyState === "complete" && !!document.querySelector("#synthetic-site") && document.hasFocus() && !document.hidden'
+          ),
+        'synthetic LinkedIn page is focused'
+      );
+      await eventually(() => scrolling.isEnabled(page), 'LinkedIn creation tracker has applied access preferences');
+      await evaluate(
+        browser,
+        page.session,
+        `new Promise(resolve => {
+          history.pushState({}, '', '/messaging/thread/synthetic-thread/');
+          document.body.style.margin = '0';
+          document.body.innerHTML = '<iframe id="preload" style="display:block;border:0;width:100vw;height:100vh"></iframe>';
+          const frame = document.querySelector('#preload');
+          frame.addEventListener('load', resolve, { once: true });
+          frame.srcdoc = '<body style="margin:0"><button id="read" type="button" style="display:block;width:200px;height:40px">Read thread</button><form class="msg-form"><div id="message" class="msg-form__contenteditable" contenteditable="true" role="textbox" aria-label="Write a message" style="min-height:80px;border:1px solid"></div><button id="send" type="button">Send</button></form></body>';
+        })`
+      );
+      const clickInFrame = async selector => {
+        const point = await evaluate(
+          browser,
+          page.session,
+          `(() => {
+            const frame = document.querySelector('#preload').getBoundingClientRect();
+            const rect = document.querySelector('#preload').contentDocument.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+            return { x: frame.x + rect.x + rect.width / 2, y: frame.y + rect.y + rect.height / 2 };
+          })()`
+        );
+        await browser.cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point }, page.session);
+        for (const type of ['mousePressed', 'mouseReleased'])
+          await browser.cdp.send(
+            'Input.dispatchMouseEvent',
+            { type, button: 'left', clickCount: 1, ...point },
+            page.session
+          );
+      };
+      const focusedId = () =>
+        evaluate(
+          browser,
+          page.session,
+          'document.activeElement?.id === "preload" ? document.querySelector("#preload").contentDocument.activeElement?.id : null'
+        );
+      await clickInFrame('#message');
+      await eventually(async () => (await focusedId()) === 'message', 'the framed DM editor holds focus');
+      await browser.cdp.send('Input.insertText', { text: 'Synthetic recruiter reply; never sent.' }, page.session);
+      await eventually(async () => (await totals()).createSec > 0, 'framed DM writing saves creation time');
+      await clickInFrame('#read');
+      await eventually(async () => (await focusedId()) === 'read', 'reading moves focus off the framed editor');
+      await new Promise(resolve => setTimeout(resolve, 5500));
+      const reading = await totals();
+      await new Promise(resolve => setTimeout(resolve, 5500));
+      assert.equal((await totals()).createSec, reading.createSec, 'reading does not keep accumulating creation');
+      await clickInFrame('#message');
+      await browser.cdp.send('Input.insertText', { text: ' More synthetic writing.' }, page.session);
+      await eventually(async () => (await totals()).createSec > reading.createSec, 'returning to the editor resumes');
+      const activity = await totals();
+      for (const action of ['posts', 'comments', 'replies'])
+        assert.equal(activity[action] || 0, 0, 'DMs do not earn submission bonuses');
+      assert.deepEqual(browser.errors, []);
+    });
+  } finally {
+    await browser.cleanup();
+  }
+});
