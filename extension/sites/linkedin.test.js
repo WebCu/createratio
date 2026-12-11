@@ -168,6 +168,44 @@ test('floating message editors follow focus through open shadow roots without cr
     assert.equal(f.adapter.mode(), 'consume', 'unrelated shadow textbox');
   }
 });
+test('message editors in same-origin frames create only while focused and on screen', () => {
+  const f = linkedinFixture({
+    url: 'https://www.linkedin.com/messaging/thread/synthetic/',
+    message: true,
+    frame: true
+  });
+  f.document.activeElement = f.frameElement;
+  assert.equal(f.adapter.mode(), 'neutral', 'reading in the frame');
+  f.frameDocument.activeElement = f.editor;
+  assert.equal(f.adapter.mode(), 'create', 'writing in the frame');
+  f.frameDocument.activeElement = f.editor.append(new Element());
+  assert.equal(f.adapter.mode(), 'create', 'nested editor focus');
+  f.frameDocument.activeElement = f.button;
+  assert.equal(f.adapter.mode(), 'neutral', 'other controls in the frame');
+  f.frameDocument.activeElement = f.editor;
+  f.document.activeElement = f.body;
+  assert.equal(f.adapter.mode(), 'neutral', 'focus outside the frame');
+  f.document.activeElement = f.frameElement;
+  f.frameElement.style.visibility = 'hidden';
+  assert.equal(f.adapter.mode(), 'neutral', 'hidden frame');
+  f.frameElement.style.visibility = 'visible';
+  f.editor.rect = { top: 900, left: 0, bottom: 960, right: 600 };
+  assert.equal(f.adapter.mode(), 'neutral', 'editor scrolled out of the frame viewport');
+  f.editor.rect = { top: 700, left: 0, bottom: 760, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'editor inside the frame viewport');
+  f.frameElement.rect = { top: 200, left: 0, bottom: 1000, right: 1280 };
+  assert.equal(f.adapter.mode(), 'neutral', 'frame offset moves the editor below the page viewport');
+  f.frameElement.rect = { top: -200, left: 0, bottom: 600, right: 1280 };
+  assert.equal(f.adapter.mode(), 'create', 'frame offset keeps the editor on screen');
+  const panel = f.body.append(new Element());
+  panel.append(f.frameElement);
+  panel.style.overflowY = 'auto';
+  panel.rect = { top: 0, left: 0, bottom: 400, right: 1280 };
+  assert.equal(f.adapter.mode(), 'neutral', 'a panel around the frame clips the editor');
+  panel.style.overflowY = 'visible';
+  f.frameElement.contentDocument = null;
+  assert.equal(f.adapter.mode(), 'neutral', 'cross-origin frames stay unreadable');
+});
 test('LinkedIn stops creating when a focused comment box is scrolled out of view', () => {
   const f = linkedinFixture();
   f.document.activeElement = f.editor;

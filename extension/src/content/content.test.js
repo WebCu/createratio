@@ -1096,6 +1096,54 @@ test('LinkedIn DM writing retains idle, trusted-input, focus, visibility and acc
   }
 });
 
+test('LinkedIn DM writing in a same-origin frame records frame input only while the frame holds focus', async () => {
+  let f;
+  const frameEvents = {};
+  const t = await tracker('chrome', {
+    url: 'https://www.linkedin.com/messaging/thread/synthetic-thread/',
+    fixture: options => {
+      f = linkedinFixture({ ...options, message: true, frame: true });
+      f.frameDocument.addEventListener = (type, fn) => (frameEvents[type] ||= []).push(fn);
+      f.frameDocument.removeEventListener = (type, fn) =>
+        (frameEvents[type] = (frameEvents[type] || []).filter(listener => listener !== fn));
+      return f;
+    }
+  });
+  const frameInput = (isTrusted = true) => {
+    for (const fn of frameEvents.keydown || []) fn({ type: 'keydown', isTrusted });
+  };
+  assert.deepEqual(frameEvents.keydown || [], [], 'unfocused frames are not watched');
+  f.document.activeElement = f.frameElement;
+  f.frameDocument.activeElement = f.editor;
+  t.focus(false);
+  t.focus(true);
+  assert.equal(frameEvents.keydown.length, 1, 'the focused frame is watched once');
+  frameInput(false);
+  t.setNow(5000);
+  await t.tick();
+  assert.equal(seconds(t, 'create'), 0, 'untrusted frame input');
+  frameInput();
+  t.setNow(10000);
+  await t.tick();
+  assert.equal(seconds(t, 'create'), 5, 'trusted typing in the frame editor');
+  f.frameDocument.activeElement = f.button;
+  for (const fn of frameEvents.focusin) fn({ type: 'focusin' });
+  frameInput();
+  t.setNow(15000);
+  await t.tick();
+  assert.equal(seconds(t, 'create'), 5, 'reading in the frame is not creation');
+  f.document.activeElement = f.body;
+  t.event('focusin', {});
+  for (const type of ['keydown', 'pointerdown', 'focusin', 'focusout', 'scroll'])
+    assert.equal(frameEvents[type].length, 0, `${type} listener released when focus leaves the frame`);
+  f.document.activeElement = f.frameElement;
+  f.frameDocument.activeElement = f.editor;
+  t.event('focusin', {});
+  assert.equal(frameEvents.keydown.length, 1);
+  t.setSnapshot({ day: {}, settings: { ...C.DEFAULT_SETTINGS, trackedSites: [] } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(frameEvents.keydown.length, 0, 'disabling tracking releases frame listeners');
+});
 test('LinkedIn shadow DM writing switches to reading, closes and resumes without submission credit', async () => {
   for (const browser of ['chrome', 'browser']) {
     for (const path of ['/feed/', '/in/another/']) {

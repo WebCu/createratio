@@ -153,12 +153,20 @@ function linkedinFixture({
   message = false,
   shadow = false,
   standalonePost = false,
+  frame = false,
   listen
 } = {}) {
   const env = environment(url, listen);
   const host = shadow ? env.body.append(new Element()) : null;
   const shadowRoot = host?.attachShadow();
-  const scope = (shadowRoot || env.body).append(
+  const frameElement = frame ? env.body.append(new Element()) : null;
+  const frameDocument = frame ? environment(url).document : null;
+  if (frameElement) {
+    frameElement.rect = { top: 0, left: 0, bottom: 800, right: 1280 };
+    frameElement.contentDocument = frameDocument;
+    frameDocument.defaultView = { frameElement, getComputedStyle: env.getComputedStyle };
+  }
+  const scope = (shadowRoot || frameDocument?.body || env.body).append(
     new Element(standalonePost ? [] : [message ? '.msg-form' : '.comments-comment-box'])
   );
   const editor = scope.append(
@@ -176,7 +184,18 @@ function linkedinFixture({
       message ? 'Send' : 'Comment'
     )
   );
-  return { ...env, scope, editor, button, host, shadowRoot, adapter: require('./linkedin.js').create(env) };
+  if (frameDocument) editor.ownerDocument = frameDocument;
+  return {
+    ...env,
+    scope,
+    editor,
+    button,
+    host,
+    shadowRoot,
+    frameElement,
+    frameDocument,
+    adapter: require('./linkedin.js').create(env)
+  };
 }
 function key(target, extra = {}) {
   return { type: 'keydown', key: 'Enter', target, ...extra };

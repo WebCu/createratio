@@ -8,68 +8,98 @@
     return !!node && selectors.some(selector => node.matches(selector));
   }
   function closest(node, selectors = []) {
-    if (!(node instanceof Element)) return null;
+    if (typeof node?.closest !== 'function') return null;
     for (const selector of selectors) {
       const found = node.closest(selector);
       if (found) return found;
     }
     return null;
   }
+  /** @param {Element} node */
+  function styleOf(node) {
+    const view = node.ownerDocument?.defaultView;
+    return view ? view.getComputedStyle(node) : getComputedStyle(node);
+  }
   function visible(node) {
     if (!node?.isConnected || !node.getClientRects().length) return false;
-    const style = getComputedStyle(node);
+    const style = styleOf(node);
     return style.visibility !== 'hidden' && style.display !== 'none' && !node.closest('[hidden],[aria-hidden="true"]');
+  }
+  function focused() {
+    let node = document.activeElement;
+    for (;;) {
+      const inner =
+        node?.shadowRoot?.activeElement || /** @type {HTMLIFrameElement} */ (node)?.contentDocument?.activeElement;
+      if (!inner) return node;
+      if (!visible(node)) return null;
+      node = inner;
+    }
   }
   function onScreen(node) {
     if (!visible(node)) return false;
-    const viewport = document.documentElement;
     let { top, left, bottom, right } = node.getBoundingClientRect();
-    top = Math.max(top, 0);
-    left = Math.max(left, 0);
-    bottom = Math.min(bottom, viewport.clientHeight);
-    right = Math.min(right, viewport.clientWidth);
     const set = value => !!value && value !== 'none';
-    let position = getComputedStyle(node).position;
-    for (
-      let ancestor = node.assignedSlot || node.parentElement || node.parentNode?.host;
-      ancestor && ancestor !== viewport;
-      ancestor = ancestor.assignedSlot || ancestor.parentElement || ancestor.parentNode?.host
-    ) {
-      const style = getComputedStyle(ancestor);
-      if (style.display === 'contents') continue;
-      if (ancestor === document.body) {
-        const root = getComputedStyle(viewport);
-        if (root.overflowX === 'visible' && root.overflowY === 'visible') continue;
+    for (let doc = node.ownerDocument || document; ; ) {
+      const viewport = doc.documentElement;
+      top = Math.max(top, 0);
+      left = Math.max(left, 0);
+      bottom = Math.min(bottom, viewport.clientHeight);
+      right = Math.min(right, viewport.clientWidth);
+      let position = styleOf(node).position;
+      for (
+        let ancestor = node.assignedSlot || node.parentElement || node.parentNode?.host;
+        ancestor && ancestor !== viewport;
+        ancestor = ancestor.assignedSlot || ancestor.parentElement || ancestor.parentNode?.host
+      ) {
+        const style = styleOf(ancestor);
+        if (style.display === 'contents') continue;
+        if (ancestor === doc.body) {
+          const root = styleOf(viewport);
+          if (root.overflowX === 'visible' && root.overflowY === 'visible') continue;
+        }
+        const containsFixed =
+          set(style.transform) ||
+          set(style.filter) ||
+          set(style.backdropFilter) ||
+          set(style.perspective) ||
+          set(style.translate) ||
+          set(style.rotate) ||
+          set(style.scale) ||
+          /transform|translate|rotate|scale|filter|perspective/.test(style.willChange || '') ||
+          /paint|layout|strict|content/.test(style.contain || '');
+        if (
+          position === 'fixed'
+            ? !containsFixed
+            : position === 'absolute' && !containsFixed && (style.position || 'static') === 'static'
+        )
+          continue;
+        position = style.position;
+        const box = ancestor.getBoundingClientRect();
+        const paintClip = /paint|strict|content/.test(style.contain || '');
+        if (paintClip || style.overflowY !== 'visible') {
+          const scale = ancestor.offsetHeight ? (box.bottom - box.top) / ancestor.offsetHeight : 1;
+          top = Math.max(top, box.top + ancestor.clientTop * scale);
+          bottom = Math.min(bottom, box.top + (ancestor.clientTop + ancestor.clientHeight) * scale);
+        }
+        if (paintClip || style.overflowX !== 'visible') {
+          const scale = ancestor.offsetWidth ? (box.right - box.left) / ancestor.offsetWidth : 1;
+          left = Math.max(left, box.left + ancestor.clientLeft * scale);
+          right = Math.min(right, box.left + (ancestor.clientLeft + ancestor.clientWidth) * scale);
+        }
       }
-      const containsFixed =
-        set(style.transform) ||
-        set(style.filter) ||
-        set(style.backdropFilter) ||
-        set(style.perspective) ||
-        set(style.translate) ||
-        set(style.rotate) ||
-        set(style.scale) ||
-        /transform|translate|rotate|scale|filter|perspective/.test(style.willChange || '') ||
-        /paint|layout|strict|content/.test(style.contain || '');
-      if (
-        position === 'fixed'
-          ? !containsFixed
-          : position === 'absolute' && !containsFixed && (style.position || 'static') === 'static'
-      )
-        continue;
-      position = style.position;
-      const box = ancestor.getBoundingClientRect();
-      const paintClip = /paint|strict|content/.test(style.contain || '');
-      if (paintClip || style.overflowY !== 'visible') {
-        const scale = ancestor.offsetHeight ? (box.bottom - box.top) / ancestor.offsetHeight : 1;
-        top = Math.max(top, box.top + ancestor.clientTop * scale);
-        bottom = Math.min(bottom, box.top + (ancestor.clientTop + ancestor.clientHeight) * scale);
-      }
-      if (paintClip || style.overflowX !== 'visible') {
-        const scale = ancestor.offsetWidth ? (box.right - box.left) / ancestor.offsetWidth : 1;
-        left = Math.max(left, box.left + ancestor.clientLeft * scale);
-        right = Math.min(right, box.left + (ancestor.clientLeft + ancestor.clientWidth) * scale);
-      }
+      const frame = doc.defaultView?.frameElement;
+      if (!frame) break;
+      if (!visible(frame)) return false;
+      const box = frame.getBoundingClientRect(),
+        style = styleOf(frame);
+      const x = box.left + frame.clientLeft + (Number.parseFloat(style.paddingLeft) || 0),
+        y = box.top + frame.clientTop + (Number.parseFloat(style.paddingTop) || 0);
+      top += y;
+      bottom += y;
+      left += x;
+      right += x;
+      node = frame;
+      doc = frame.ownerDocument || document;
     }
     return bottom > top && right > left;
   }
@@ -133,6 +163,7 @@
     matches,
     closest,
     visible,
+    focused,
     onScreen,
     enabled,
     find,
