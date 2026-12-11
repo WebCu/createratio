@@ -40,8 +40,8 @@
     "build:firefox": "node extension/build.js firefox"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@types/chrome": "0.3.7",
+    "@biomejs/biome": "2.6.10",
+    "@types/chrome": "0.3.10",
     "acorn": "8.19.0",
     "typescript": "6.0.3"
   }
