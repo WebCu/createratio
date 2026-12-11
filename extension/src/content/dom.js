@@ -31,9 +31,9 @@
     const set = value => !!value && value !== 'none';
     let position = getComputedStyle(node).position;
     for (
-      let ancestor = node.parentElement || node.parentNode?.host;
+      let ancestor = node.assignedSlot || node.parentElement || node.parentNode?.host;
       ancestor && ancestor !== viewport;
-      ancestor = ancestor.parentElement || ancestor.parentNode?.host
+      ancestor = ancestor.assignedSlot || ancestor.parentElement || ancestor.parentNode?.host
     ) {
       const style = getComputedStyle(ancestor);
       if (style.display === 'contents') continue;
