@@ -13,6 +13,10 @@ for (const surface of ['popup', 'dashboard'])
         const settings = await browser.page(browser.origin + '/settings.html');
         const page = await browser.page(browser.origin + '/' + surface + '.html');
         const inspect = source => evaluate(browser, page.session, source);
+        await eventually(
+          () => inspect('document.querySelector("#score")?.textContent === "0.00"'),
+          `empty ${surface} ready`
+        );
         await inspect(`(() => {
         globalThis.captionWrites = [];
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
