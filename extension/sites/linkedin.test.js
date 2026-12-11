@@ -237,6 +237,20 @@ test('LinkedIn clipping follows shadow hosts, single-axis clips and containing b
   panel.style.transform = 'none';
   panel.style.translate = '0px';
   assert.equal(f.adapter.mode(), 'consume', 'fixed editor contained by a translated panel');
+  panel.style.translate = 'none';
+  panel.style.backdropFilter = 'blur(2px)';
+  assert.equal(f.adapter.mode(), 'consume', 'fixed editor contained by a backdrop-filter panel');
+  panel.style.backdropFilter = 'none';
+  f.editor.style.position = 'static';
+  panel.style.display = 'contents';
+  assert.equal(f.adapter.mode(), 'create', 'a display: contents panel has no box to clip');
+  panel.style.display = 'block';
+  panel.style.overflowY = 'visible';
+  f.body.style.overflowY = 'auto';
+  f.body.rect = { top: 0, left: 0, bottom: 300, right: 600 };
+  assert.equal(f.adapter.mode(), 'create', 'body overflow propagates to the viewport');
+  f.document.documentElement.style.overflowY = 'hidden';
+  assert.equal(f.adapter.mode(), 'consume', 'an independent body scrollport clips the editor');
 });
 test('message selectors require editable, visible, focused message fields', () => {
   const f = linkedinFixture({ url: 'https://www.linkedin.com/messaging/thread/synthetic-thread/', message: true });

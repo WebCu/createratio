@@ -32,13 +32,19 @@
     let position = getComputedStyle(node).position;
     for (
       let ancestor = node.parentElement || node.parentNode?.host;
-      ancestor && ancestor !== document.body;
+      ancestor && ancestor !== viewport;
       ancestor = ancestor.parentElement || ancestor.parentNode?.host
     ) {
       const style = getComputedStyle(ancestor);
+      if (style.display === 'contents') continue;
+      if (ancestor === document.body) {
+        const root = getComputedStyle(viewport);
+        if (root.overflowX === 'visible' && root.overflowY === 'visible') continue;
+      }
       const containsFixed =
         set(style.transform) ||
         set(style.filter) ||
+        set(style.backdropFilter) ||
         set(style.perspective) ||
         set(style.translate) ||
         set(style.rotate) ||
