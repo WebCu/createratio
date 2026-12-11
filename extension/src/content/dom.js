@@ -43,8 +43,9 @@
       const viewport = doc.documentElement;
       top = Math.max(top, 0);
       left = Math.max(left, 0);
-      bottom = Math.min(bottom, viewport.clientHeight);
-      right = Math.min(right, viewport.clientWidth);
+      const scrollport = (doc.compatMode === 'BackCompat' && doc.body) || viewport;
+      bottom = Math.min(bottom, scrollport.clientHeight);
+      right = Math.min(right, scrollport.clientWidth);
       let position = styleOf(node).position;
       for (
         let ancestor = node.assignedSlot || node.parentElement || node.parentNode?.host;

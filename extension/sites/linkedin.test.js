@@ -197,6 +197,12 @@ test('message editors in same-origin frames create only while focused and on scr
   assert.equal(f.adapter.mode(), 'neutral', 'frame offset moves the editor below the page viewport');
   f.frameElement.rect = { top: -200, left: 0, bottom: 600, right: 1280 };
   assert.equal(f.adapter.mode(), 'create', 'frame offset keeps the editor on screen');
+  f.editor.rect = { top: 300, left: 0, bottom: 350, right: 600 };
+  f.frameDocument.body.viewportHeight = 200;
+  assert.equal(f.adapter.mode(), 'create', 'standards frames clip to the root element viewport');
+  f.frameDocument.compatMode = 'BackCompat';
+  assert.equal(f.adapter.mode(), 'neutral', 'quirks frames clip to the body viewport');
+  delete f.frameDocument.compatMode;
   f.frameElement.rect = { top: 0, left: 0, bottom: 1600, right: 2560 };
   f.frameElement.layoutHeight = 800;
   f.frameElement.layoutWidth = 1280;
