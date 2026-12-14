@@ -23,9 +23,10 @@ async function start(t, ...args) {
         response => {
           const chunks = [];
           response.on('data', chunk => chunks.push(chunk));
-          response.on('end', () =>
-            resolve({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks).toString() })
-          );
+          response.on('end', () => {
+            const buffer = Buffer.concat(chunks);
+            resolve({ status: response.statusCode, headers: response.headers, body: buffer.toString(), buffer });
+          });
           response.on('error', reject);
         }
       );
@@ -49,15 +50,18 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/browser-install.js', 'site/browser-install.js', 'text/javascript'],
     ['/analytics.js', 'site/analytics.js', 'text/javascript'],
     ['/favicon.svg', 'site/favicon.svg', 'image/svg+xml'],
+    ['/favicon-48.png', 'site/favicon-48.png', 'image/png'],
+    ['/apple-touch-icon.png', 'site/apple-touch-icon.png', 'image/png'],
+    ['/og-card.png', 'site/og-card.png', 'image/png'],
     ['/LICENSE', 'LICENSE', 'text/plain']
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);
-    const body = await readFile(path.join(root, file), 'utf8');
+    const bytes = await readFile(path.join(root, file));
     assert.equal(response.status, 200, url);
-    assert.equal(response.body, body, url);
+    assert.deepEqual(response.buffer, bytes, url);
     assert.ok(response.headers['content-type'].startsWith(type), url);
-    assert.equal(response.headers['content-length'], String(Buffer.byteLength(body)));
+    assert.equal(response.headers['content-length'], String(bytes.length));
     assert.equal(response.headers['cache-control'], 'no-store');
     assert.equal(response.headers['x-content-type-options'], 'nosniff');
   }

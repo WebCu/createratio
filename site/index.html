@@ -5,34 +5,104 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Create more on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit with intentional access, active-time limits and private local creation tracking.">
   <meta name="theme-color" content="#f9f9fc">
-  <title>CreateRatio - Create &gt; Consume</title>
+  <title>CreateRatio — Intentional Browsing &amp; Creation Score Extension</title>
   <link rel="canonical" href="https://createratio.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CreateRatio">
   <meta property="og:url" content="https://createratio.com/">
-  <meta property="og:title" content="CreateRatio - Create &gt; Consume">
+  <meta property="og:title" content="CreateRatio — Intentional Browsing &amp; Creation Score Extension">
   <meta property="og:description" content="Create more on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit with intentional access, active-time limits and private local creation tracking.">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="CreateRatio - Create &gt; Consume">
+  <meta property="og:image" content="https://createratio.com/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CreateRatio: Create more, consume less. Illustrative day with 48 minutes creating, 32 minutes consuming, and a daily score of 1.63.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CreateRatio — Intentional Browsing &amp; Creation Score Extension">
   <meta name="twitter:description" content="Create more on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit with intentional access, active-time limits and private local creation tracking.">
+  <meta name="twitter:image" content="https://createratio.com/og-card.png">
+  <meta name="twitter:image:alt" content="CreateRatio: Create more, consume less. Illustrative day with 48 minutes creating, 32 minutes consuming, and a daily score of 1.63.">
   <link rel="alternate" type="text/plain" href="llms.txt" title="CreateRatio AI and browser-agent guide">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "CreateRatio",
     "url": "https://createratio.com/",
+    "image": "https://createratio.com/og-card.png",
     "description": "A browser extension for intentional access to X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit and local creating-versus-consuming measurements. All seven start with Limit & track On for fresh installs; existing saved choices persist.",
     "applicationCategory": "ProductivityApplication",
     "applicationSubCategory": "Browser extension",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.0.8",
     "softwareRequirements": "Requires Chrome 111+, Firefox 140+, or an Edge source build.",
     "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
     "license": "https://github.com/WebCu/createratio/blob/main/LICENSE",
+    "codeRepository": "https://github.com/WebCu/createratio",
+    "publisher": {
+      "@type": "Organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
     "sameAs": "https://github.com/WebCu/createratio",
     "downloadUrl": [
       "https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk",
       "https://addons.mozilla.org/en-US/firefox/addon/createratio/"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which browsers and websites does CreateRatio support?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CreateRatio is available on the Chrome Web Store for Chrome 111+ and on Firefox Add-ons for Firefox 140+. Edge is available as a source build. Site integrations support timed access and creation tracking on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does the daily creation score work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Each day, CreateRatio calculates (createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1) across enabled sites—active creating time plus two minutes of credit for each post, reply, or comment, divided by active consuming time. The score is a local approximation, not proof of publication or creative quality."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does CreateRatio collect or upload my browsing data?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Extension activity, intentions, and preferences stay in your local browser profile with no account, analytics, telemetry, or post text collection. The public website separately uses cookie-free Plausible Analytics as described in the Privacy policy."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I customize limits, Slow scrolling, or turn a site off?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. In Settings → Websites, you can change session durations and intention waits or turn Limit & track off for any site without deleting saved history. In Settings → Browsing, you can adjust or disable Slow scrolling and enable optional Above-goal access."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why is CreateRatio free and open source?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CreateRatio is licensed under the MIT License with no forced accounts, subscriptions, or paid extension features. The full source code is public on GitHub so anyone can inspect, build, or contribute to it."
+        }
+      }
     ]
   }
   </script>
@@ -73,6 +143,7 @@
       <a class="brand" href="./" aria-label="CreateRatio home"><span class="brand-mark" aria-hidden="true">&gt;</span>CreateRatio</a>
       <nav aria-label="Main navigation">
         <a href="#how-it-works">How it works</a>
+        <a href="#faq">FAQ</a>
         <a href="https://github.com/WebCu/createratio">GitHub</a>
       </nav>
     </header>
@@ -119,6 +190,7 @@
 
       <section class="features" id="how-it-works" aria-label="How CreateRatio works">
         <article><h2>Notice your balance.</h2><p>Track active time writing posts, replies, and comments versus browsing. Idle time and background tabs don’t count.</p></article>
+        <article><h2>Slow down the feed.</h2><p>Slow scrolling adds wheel and trackpad resistance on consuming pages. It starts at 50% resistance and can be adjusted up to 95% or turned off in Settings.</p></article>
         <article><h2>Find your rhythm.</h2><p>See your daily score and seven-day chart. Optionally track focused time across all websites by domain. Export totals to CSV.</p></article>
         <article><h2>Keep it to yourself.</h2><p>Your extension activity stays in your browser. The extension has no account or analytics, collects no post text, and uploads no activity data.</p></article>
       </section>
@@ -164,6 +236,35 @@ pnpm build</code></pre>
             </ol>
             <p>The temporary Firefox source install is removed when Firefox restarts; use the Firefox Add-ons listing above for a permanent installation. Edge is available as a development build, not a store release.</p>
             <p><a href="https://github.com/WebCu/createratio/blob/main/extension/README.md">Read the full installation guide</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section class="faq" id="faq" aria-labelledby="faq-title">
+        <div class="faq-copy">
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <p>How CreateRatio measures activity, handles local data, and keeps you in control.</p>
+        </div>
+        <div class="faq-items">
+          <details>
+            <summary>Which browsers and websites does CreateRatio support?</summary>
+            <p>CreateRatio is available on the Chrome Web Store for Chrome 111+ and on Firefox Add-ons for Firefox 140+. Edge is available as a source build. Site integrations support timed access and creation tracking on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.</p>
+          </details>
+          <details>
+            <summary>How does the daily creation score work?</summary>
+            <p>Each day, CreateRatio calculates <code>(createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1)</code> across enabled sites—active creating time plus two minutes of credit for each post, reply, or comment, divided by active consuming time. The score is a local approximation, not proof of publication or creative quality.</p>
+          </details>
+          <details>
+            <summary>Does CreateRatio collect or upload my browsing data?</summary>
+            <p>No. Extension activity, intentions, and preferences stay in your local browser profile with no account, analytics, telemetry, or post text collection. The public website separately uses cookie-free Plausible Analytics as described in the <a href="privacy.html">Privacy policy</a>.</p>
+          </details>
+          <details>
+            <summary>Can I customize limits, Slow scrolling, or turn a site off?</summary>
+            <p>Yes. In <strong>Settings → Websites</strong>, you can change session durations and intention waits or turn <strong>Limit &amp; track</strong> off for any site without deleting saved history. In <strong>Settings → Browsing</strong>, you can adjust or disable <strong>Slow scrolling</strong> and enable optional <strong>Above-goal access</strong>.</p>
+          </details>
+          <details>
+            <summary>Why is CreateRatio free and open source?</summary>
+            <p>CreateRatio is licensed under the <a href="https://github.com/WebCu/createratio/blob/main/LICENSE">MIT License</a> with no forced accounts, subscriptions, or paid extension features. The full source code is public on <a href="https://github.com/WebCu/createratio">GitHub</a> so anyone can inspect, build, or contribute to it.</p>
           </details>
         </div>
       </section>

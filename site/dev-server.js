@@ -17,6 +17,9 @@ const assets = {
   '/browser-install.js': { filename: 'browser-install.js', contentType: 'text/javascript; charset=utf-8' },
   '/analytics.js': { filename: 'analytics.js', contentType: 'text/javascript; charset=utf-8' },
   '/favicon.svg': { filename: 'favicon.svg', contentType: 'image/svg+xml' },
+  '/favicon-48.png': { filename: 'favicon-48.png', contentType: 'image/png' },
+  '/apple-touch-icon.png': { filename: 'apple-touch-icon.png', contentType: 'image/png' },
+  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' },
   '/LICENSE': { filename: 'LICENSE', contentType: 'text/plain; charset=utf-8' }
 };
 
