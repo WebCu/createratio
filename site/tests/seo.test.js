@@ -113,7 +113,8 @@ test('every published HTML page has consistent social metadata, icons, and site 
   assert.equal(application.image, ogImage);
   assert.equal(application.softwareVersion, version);
   assert.equal(application.operatingSystem, 'Windows, macOS, Linux');
-  assert.equal(application.codeRepository, 'https://github.com/WebCu/createratio');
+  assert.equal(application.sameAs, 'https://github.com/WebCu/createratio');
+  assert.equal(application.codeRepository, undefined);
   assert.deepEqual(application.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
   assert.deepEqual(application.publisher, {
     '@type': 'Organization',
