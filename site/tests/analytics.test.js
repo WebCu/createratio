@@ -71,10 +71,13 @@ test('the website build ships only public assets and the licensed official track
     [
       'LICENSE',
       analytics,
+      'apple-touch-icon.png',
       'arrival.js',
       'browser-install.js',
+      'favicon-48.png',
       'favicon.svg',
       'index.html',
+      'og-card.png',
       'plausible-MIT.txt',
       tracker,
       'privacy.html',

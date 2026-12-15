@@ -80,6 +80,7 @@ nav {
 }
 nav a {
   text-decoration: none;
+  white-space: nowrap;
 }
 .release-note {
   display: grid;
@@ -119,7 +120,8 @@ nav a {
 }
 .hero-copy,
 .features article,
-.install-copy {
+.install-copy,
+.faq-copy {
   min-width: 0;
 }
 .intro {
@@ -293,7 +295,7 @@ figcaption {
 }
 .features {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 48px;
   padding: 64px 0 80px;
 }
@@ -304,13 +306,15 @@ h2 {
   margin: 0 0 14px;
 }
 .features p,
-.install-copy p {
+.install-copy p,
+.faq-copy p {
   color: var(--muted);
   font-size: 16px;
   line-height: 1.75;
   margin: 0;
 }
-.install {
+.install,
+.faq {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 64px;
@@ -318,7 +322,8 @@ h2 {
   border-top: 1px solid #dedbe6;
   scroll-margin-top: 32px;
 }
-.install h2 {
+.install h2,
+.faq h2 {
   font-size: 32px;
   letter-spacing: -1px;
   margin-bottom: 20px;
@@ -326,7 +331,8 @@ h2 {
 .install-copy p {
   margin-bottom: 24px;
 }
-.install-steps {
+.install-steps,
+.faq-items {
   min-width: 0;
 }
 pre {
@@ -750,7 +756,8 @@ footer div {
   .features {
     gap: 28px;
   }
-  .install {
+  .install,
+  .faq {
     gap: 40px;
   }
   .distractions span:nth-child(3),
@@ -770,7 +777,8 @@ footer div {
     max-width: 480px;
     justify-self: center;
   }
-  .install {
+  .install,
+  .faq {
     grid-template-columns: 1fr;
     gap: 32px;
   }
@@ -782,6 +790,8 @@ footer div {
   }
   .header {
     padding: 24px 0;
+    gap: 12px;
+    flex-wrap: wrap;
   }
   .arrival-header {
     top: 20px;
@@ -848,11 +858,8 @@ footer div {
     font-size: 19px;
   }
   nav {
-    gap: 16px;
+    gap: 12px;
     font-size: 12px;
-  }
-  nav a:first-child {
-    display: none;
   }
   .hero {
     gap: 40px;
@@ -876,11 +883,13 @@ footer div {
     gap: 36px;
     padding: 48px 0 56px;
   }
-  .install {
+  .install,
+  .faq {
     gap: 32px;
     padding: 48px 0 56px;
   }
-  .install h2 {
+  .install h2,
+  .faq h2 {
     font-size: 28px;
   }
   .privacy main {

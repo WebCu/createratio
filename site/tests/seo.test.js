@@ -64,26 +64,80 @@ test('every published HTML page has unique metadata and an indexable production 
   }
 });
 
-test('homepage social metadata and site identity agree with its search metadata', t => {
+test('every published HTML page has consistent social metadata, icons, and site identity', t => {
   const output = build(t);
+  const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'));
+  const ogImage = `${origin}/og-card.png`;
+  assert.ok(fs.existsSync(path.join(output, 'og-card.png')));
+  assert.ok(fs.existsSync(path.join(output, 'favicon-48.png')));
+  assert.ok(fs.existsSync(path.join(output, 'apple-touch-icon.png')));
+  for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(output, filename), 'utf8');
+    const title = html.match(/<title>([^<]+)<\/title>/)[1];
+    const description = metadata(html, 'name', 'description')[0];
+    assert.deepEqual(metadata(html, 'property', 'og:title'), [title], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:description'), [description], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:url'), [canonical(html)], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:type'), ['website'], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:site_name'), ['CreateRatio'], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:image'), [ogImage], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:image:width'), ['1200'], filename);
+    assert.deepEqual(metadata(html, 'property', 'og:image:height'), ['630'], filename);
+    assert.equal(metadata(html, 'property', 'og:image:alt').length, 1, filename);
+    assert.deepEqual(metadata(html, 'name', 'twitter:card'), ['summary_large_image'], filename);
+    assert.deepEqual(metadata(html, 'name', 'twitter:title'), [title], filename);
+    assert.deepEqual(metadata(html, 'name', 'twitter:description'), [description], filename);
+    assert.deepEqual(metadata(html, 'name', 'twitter:image'), [ogImage], filename);
+    assert.equal(metadata(html, 'name', 'twitter:image:alt').length, 1, filename);
+    const links = attributes(html, 'link');
+    assert.ok(
+      links.some(link => link.rel === 'icon' && link.href === 'favicon.svg'),
+      filename
+    );
+    assert.ok(
+      links.some(link => link.rel === 'icon' && link.href === 'favicon-48.png'),
+      filename
+    );
+    assert.ok(
+      links.some(link => link.rel === 'apple-touch-icon' && link.href === 'apple-touch-icon.png'),
+      filename
+    );
+  }
   const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
-  const title = html.match(/<title>([^<]+)<\/title>/)[1];
-  const description = metadata(html, 'name', 'description')[0];
-  assert.deepEqual(metadata(html, 'property', 'og:title'), [title]);
-  assert.deepEqual(metadata(html, 'property', 'og:description'), [description]);
-  assert.deepEqual(metadata(html, 'property', 'og:url'), [canonical(html)]);
-  assert.deepEqual(metadata(html, 'property', 'og:type'), ['website']);
-  assert.deepEqual(metadata(html, 'name', 'twitter:card'), ['summary']);
-  assert.deepEqual(metadata(html, 'name', 'twitter:title'), [title]);
-  assert.deepEqual(metadata(html, 'name', 'twitter:description'), [description]);
   const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 1, 'static structured data is available without JavaScript');
+  assert.equal(scripts.length, 2, 'static SoftwareApplication and FAQPage structured data are available without JS');
   const application = JSON.parse(scripts[0][1]);
   assert.equal(application['@context'], 'https://schema.org');
   assert.equal(application['@type'], 'SoftwareApplication');
   assert.equal(application.url, canonical(html));
+  assert.equal(application.image, ogImage);
+  assert.equal(application.softwareVersion, version);
+  assert.equal(application.operatingSystem, 'Windows, macOS, Linux');
+  assert.equal(application.sameAs, 'https://github.com/WebCu/createratio');
+  assert.equal(application.codeRepository, undefined);
+  assert.deepEqual(application.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
+  assert.deepEqual(application.publisher, {
+    '@type': 'Organization',
+    name: 'Sunset Atomic LLC',
+    url: `${origin}/`
+  });
   assert.deepEqual(metadata(html, 'property', 'og:site_name'), [application.name]);
   assert.ok(application.name.trim().length > 0);
+  const faq = JSON.parse(scripts[1][1]);
+  assert.equal(faq['@context'], 'https://schema.org');
+  assert.equal(faq['@type'], 'FAQPage');
+  const faqSection = html.split('<section class="faq"')[1].split('</section>')[0];
+  const visibleQuestions = [...faqSection.matchAll(/<summary>([^<]+)<\/summary>/g)].map(([, text]) => text.trim());
+  assert.ok(visibleQuestions.length >= 3);
+  assert.deepEqual(
+    faq.mainEntity.map(item => item.name),
+    visibleQuestions
+  );
+  for (const item of faq.mainEntity) {
+    assert.equal(item['@type'], 'Question');
+    assert.equal(item.acceptedAnswer['@type'], 'Answer');
+    assert.ok(item.acceptedAnswer.text.trim().length > 0);
+  }
 });
 
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {

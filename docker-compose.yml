@@ -26,6 +26,9 @@ services:
       - ./site/browser-install.js:/srv/www/browser-install.js:ro
       - ./site/analytics.js:/srv/www/analytics.js:ro
       - ./site/favicon.svg:/srv/www/favicon.svg:ro
+      - ./site/favicon-48.png:/srv/www/favicon-48.png:ro
+      - ./site/apple-touch-icon.png:/srv/www/apple-touch-icon.png:ro
+      - ./site/og-card.png:/srv/www/og-card.png:ro
       - ./LICENSE:/srv/www/LICENSE:ro
     ports:
       - '127.0.0.1:${WEB_PORT:-4173}:4173'

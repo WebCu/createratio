@@ -20,9 +20,12 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .readFileSync(path.join(__dirname, 'analytics.js'), 'utf8')
     .replace("'@plausible-analytics/tracker'", JSON.stringify(tracker));
   const analytics = writeHashedScript('analytics', analyticsSource);
+  const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const source = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   assertWebsiteCurrent(source);
-  const html = source.replace('src="analytics.js"', `src="${analytics}"`);
+  const html = source
+    .replace('src="analytics.js"', `src="${analytics}"`)
+    .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of [
     'privacy.html',
@@ -33,7 +36,10 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     'styles.css',
     'arrival.js',
     'browser-install.js',
-    'favicon.svg'
+    'favicon.svg',
+    'favicon-48.png',
+    'apple-touch-icon.png',
+    'og-card.png'
   ]) {
     fs.copyFileSync(path.join(__dirname, name), path.join(output, name));
   }
