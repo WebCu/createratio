@@ -1,0 +1,67 @@
+name: CreateRatio
+options:
+  bundleIdPrefix: com.createratio
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+packages:
+  CreateRatioCore:
+    path: CreateRatioCore
+targets:
+  CreateRatio:
+    type: application
+    platform: iOS
+    sources:
+      - path: CreateRatio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios
+        INFOPLIST_FILE: CreateRatio/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CreateRatio/CreateRatio.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - package: CreateRatioCore
+      - target: CreateRatioMonitor
+        embed: true
+      - target: CreateRatioShield
+        embed: true
+  CreateRatioMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CreateRatioMonitor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios.monitor
+        INFOPLIST_FILE: CreateRatioMonitor/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CreateRatioMonitor/CreateRatioMonitor.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: CreateRatioCore
+  CreateRatioShield:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CreateRatioShield
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios.shield
+        INFOPLIST_FILE: CreateRatioShield/Info.plist
+        CODE_SIGN_ENTITLEMENTS: CreateRatioShield/CreateRatioShield.entitlements
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: CreateRatioCore
+schemes:
+  CreateRatio:
+    build:
+      targets:
+        CreateRatio: all
+    run:
+      config: Debug
+    test:
+      config: Debug

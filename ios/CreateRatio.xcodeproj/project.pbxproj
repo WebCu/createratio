@@ -1,0 +1,538 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000010000000000000001 /* CreateRatioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000001 /* CreateRatioApp.swift */; };
+		B10000010000000000000002 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000002 /* Theme.swift */; };
+		B10000010000000000000003 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000003 /* AppViewModel.swift */; };
+		B10000010000000000000004 /* FocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000004 /* FocusView.swift */; };
+		B10000010000000000000005 /* ModesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000005 /* ModesSheet.swift */; };
+		B10000010000000000000006 /* SchedulesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000006 /* SchedulesView.swift */; };
+		B10000010000000000000007 /* ScoreHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000007 /* ScoreHistoryView.swift */; };
+		B10000010000000000000008 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000008 /* SettingsView.swift */; };
+		B10000010000000000000009 /* ScreenTimeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000009 /* ScreenTimeController.swift */; };
+		B10000010000000000000010 /* NFCTagService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000010 /* NFCTagService.swift */; };
+		B10000010000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F10000010000000000000011 /* Assets.xcassets */; };
+		B10000010000000000000012 /* CreateRatioCore in Frameworks */ = {isa = PBXBuildFile; productRef = P20000010000000000000001 /* CreateRatioCore */; };
+		B10000010000000000000013 /* CreateRatioMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000010000000000000002 /* CreateRatioMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000010000000000000014 /* CreateRatioShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F20000010000000000000003 /* CreateRatioShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B10000020000000000000001 /* DeviceActivityMonitorExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000020000000000000001 /* DeviceActivityMonitorExtension.swift */; };
+		B10000020000000000000002 /* CreateRatioCore in Frameworks */ = {isa = PBXBuildFile; productRef = P20000010000000000000002 /* CreateRatioCore */; };
+		B10000030000000000000001 /* ShieldConfigurationExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000030000000000000001 /* ShieldConfigurationExtension.swift */; };
+		B10000030000000000000002 /* CreateRatioCore in Frameworks */ = {isa = PBXBuildFile; productRef = P20000010000000000000003 /* CreateRatioCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = R10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000010000000000000002;
+			remoteInfo = CreateRatioMonitor;
+		};
+		D10000010000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = R10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000010000000000000003;
+			remoteInfo = CreateRatioShield;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		E10000010000000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B10000010000000000000013 /* CreateRatioMonitor.appex in Embed Foundation Extensions */,
+				B10000010000000000000014 /* CreateRatioShield.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		F10000010000000000000001 /* CreateRatioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateRatioApp.swift; sourceTree = "<group>"; };
+		F10000010000000000000002 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		F10000010000000000000003 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
+		F10000010000000000000004 /* FocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusView.swift; sourceTree = "<group>"; };
+		F10000010000000000000005 /* ModesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModesSheet.swift; sourceTree = "<group>"; };
+		F10000010000000000000006 /* SchedulesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulesView.swift; sourceTree = "<group>"; };
+		F10000010000000000000007 /* ScoreHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreHistoryView.swift; sourceTree = "<group>"; };
+		F10000010000000000000008 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F10000010000000000000009 /* ScreenTimeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeController.swift; sourceTree = "<group>"; };
+		F10000010000000000000010 /* NFCTagService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCTagService.swift; sourceTree = "<group>"; };
+		F10000010000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F10000010000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000010000000000000013 /* CreateRatio.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CreateRatio.entitlements; sourceTree = "<group>"; };
+		F10000020000000000000001 /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
+		F10000020000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000020000000000000003 /* CreateRatioMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CreateRatioMonitor.entitlements; sourceTree = "<group>"; };
+		F10000030000000000000001 /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
+		F10000030000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F10000030000000000000003 /* CreateRatioShield.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CreateRatioShield.entitlements; sourceTree = "<group>"; };
+		F20000010000000000000001 /* CreateRatio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CreateRatio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000010000000000000002 /* CreateRatioMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CreateRatioMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F20000010000000000000003 /* CreateRatioShield.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CreateRatioShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F30000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000012 /* CreateRatioCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F30000010000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000020000000000000002 /* CreateRatioCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F30000010000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000030000000000000002 /* CreateRatioCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000010000000000000002 /* CreateRatio */,
+				G10000010000000000000004 /* CreateRatioMonitor */,
+				G10000010000000000000005 /* CreateRatioShield */,
+				G10000010000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000010000000000000002 /* CreateRatio */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000001 /* CreateRatioApp.swift */,
+				F10000010000000000000002 /* Theme.swift */,
+				F10000010000000000000003 /* AppViewModel.swift */,
+				F10000010000000000000004 /* FocusView.swift */,
+				F10000010000000000000005 /* ModesSheet.swift */,
+				F10000010000000000000006 /* SchedulesView.swift */,
+				F10000010000000000000007 /* ScoreHistoryView.swift */,
+				F10000010000000000000008 /* SettingsView.swift */,
+				G10000010000000000000003 /* Services */,
+				F10000010000000000000011 /* Assets.xcassets */,
+				F10000010000000000000012 /* Info.plist */,
+				F10000010000000000000013 /* CreateRatio.entitlements */,
+			);
+			path = CreateRatio;
+			sourceTree = "<group>";
+		};
+		G10000010000000000000003 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				F10000010000000000000009 /* ScreenTimeController.swift */,
+				F10000010000000000000010 /* NFCTagService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		G10000010000000000000004 /* CreateRatioMonitor */ = {
+			isa = PBXGroup;
+			children = (
+				F10000020000000000000001 /* DeviceActivityMonitorExtension.swift */,
+				F10000020000000000000002 /* Info.plist */,
+				F10000020000000000000003 /* CreateRatioMonitor.entitlements */,
+			);
+			path = CreateRatioMonitor;
+			sourceTree = "<group>";
+		};
+		G10000010000000000000005 /* CreateRatioShield */ = {
+			isa = PBXGroup;
+			children = (
+				F10000030000000000000001 /* ShieldConfigurationExtension.swift */,
+				F10000030000000000000002 /* Info.plist */,
+				F10000030000000000000003 /* CreateRatioShield.entitlements */,
+			);
+			path = CreateRatioShield;
+			sourceTree = "<group>";
+		};
+		G10000010000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F20000010000000000000001 /* CreateRatio.app */,
+				F20000010000000000000002 /* CreateRatioMonitor.appex */,
+				F20000010000000000000003 /* CreateRatioShield.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000010000000000000001 /* CreateRatio */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C20000010000000000000002 /* Build configuration list for PBXNativeTarget "CreateRatio" */;
+			buildPhases = (
+				S10000010000000000000001 /* Sources */,
+				F30000010000000000000001 /* Frameworks */,
+				R20000010000000000000001 /* Resources */,
+				E10000010000000000000001 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D20000010000000000000001 /* PBXTargetDependency */,
+				D20000010000000000000002 /* PBXTargetDependency */,
+			);
+			name = CreateRatio;
+			packageProductDependencies = (
+				P20000010000000000000001 /* CreateRatioCore */,
+			);
+			productName = CreateRatio;
+			productReference = F20000010000000000000001 /* CreateRatio.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000010000000000000002 /* CreateRatioMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C20000010000000000000003 /* Build configuration list for PBXNativeTarget "CreateRatioMonitor" */;
+			buildPhases = (
+				S10000010000000000000002 /* Sources */,
+				F30000010000000000000002 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CreateRatioMonitor;
+			packageProductDependencies = (
+				P20000010000000000000002 /* CreateRatioCore */,
+			);
+			productName = CreateRatioMonitor;
+			productReference = F20000010000000000000002 /* CreateRatioMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		A10000010000000000000003 /* CreateRatioShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C20000010000000000000004 /* Build configuration list for PBXNativeTarget "CreateRatioShield" */;
+			buildPhases = (
+				S10000010000000000000003 /* Sources */,
+				F30000010000000000000003 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = CreateRatioShield;
+			packageProductDependencies = (
+				P20000010000000000000003 /* CreateRatioCore */,
+			);
+			productName = CreateRatioShield;
+			productReference = F20000010000000000000003 /* CreateRatioShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		R10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = C20000010000000000000001 /* Build configuration list for PBXProject "CreateRatio" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G10000010000000000000001;
+			packageReferences = (
+				P10000010000000000000001 /* XCLocalSwiftPackageReference "CreateRatioCore" */,
+			);
+			productRefGroup = G10000010000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000010000000000000001 /* CreateRatio */,
+				A10000010000000000000002 /* CreateRatioMonitor */,
+				A10000010000000000000003 /* CreateRatioShield */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R20000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000011 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000001 /* CreateRatioApp.swift in Sources */,
+				B10000010000000000000002 /* Theme.swift in Sources */,
+				B10000010000000000000003 /* AppViewModel.swift in Sources */,
+				B10000010000000000000004 /* FocusView.swift in Sources */,
+				B10000010000000000000005 /* ModesSheet.swift in Sources */,
+				B10000010000000000000006 /* SchedulesView.swift in Sources */,
+				B10000010000000000000007 /* ScoreHistoryView.swift in Sources */,
+				B10000010000000000000008 /* SettingsView.swift in Sources */,
+				B10000010000000000000009 /* ScreenTimeController.swift in Sources */,
+				B10000010000000000000010 /* NFCTagService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000010000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000020000000000000001 /* DeviceActivityMonitorExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000010000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000030000000000000001 /* ShieldConfigurationExtension.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D20000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000010000000000000002 /* CreateRatioMonitor */;
+			targetProxy = D10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+		D20000010000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000010000000000000003 /* CreateRatioShield */;
+			targetProxy = D10000010000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		C10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C10000010000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C10000020000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CreateRatio/CreateRatio.entitlements;
+				INFOPLIST_FILE = CreateRatio/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		C10000020000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = CreateRatio/CreateRatio.entitlements;
+				INFOPLIST_FILE = CreateRatio/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		C10000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CreateRatioMonitor/CreateRatioMonitor.entitlements;
+				INFOPLIST_FILE = CreateRatioMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios.monitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C10000030000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CreateRatioMonitor/CreateRatioMonitor.entitlements;
+				INFOPLIST_FILE = CreateRatioMonitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios.monitor;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		C10000040000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CreateRatioShield/CreateRatioShield.entitlements;
+				INFOPLIST_FILE = CreateRatioShield/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios.shield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C10000040000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = CreateRatioShield/CreateRatioShield.entitlements;
+				INFOPLIST_FILE = CreateRatioShield/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.createratio.ios.shield;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C20000010000000000000001 /* Build configuration list for PBXProject "CreateRatio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000010000000000000001 /* Debug */,
+				C10000010000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C20000010000000000000002 /* Build configuration list for PBXNativeTarget "CreateRatio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000020000000000000001 /* Debug */,
+				C10000020000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C20000010000000000000003 /* Build configuration list for PBXNativeTarget "CreateRatioMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000030000000000000001 /* Debug */,
+				C10000030000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C20000010000000000000004 /* Build configuration list for PBXNativeTarget "CreateRatioShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C10000040000000000000001 /* Debug */,
+				C10000040000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		P10000010000000000000001 /* XCLocalSwiftPackageReference "CreateRatioCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = CreateRatioCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		P20000010000000000000001 /* CreateRatioCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = P10000010000000000000001 /* XCLocalSwiftPackageReference "CreateRatioCore" */;
+			productName = CreateRatioCore;
+		};
+		P20000010000000000000002 /* CreateRatioCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = P10000010000000000000001 /* XCLocalSwiftPackageReference "CreateRatioCore" */;
+			productName = CreateRatioCore;
+		};
+		P20000010000000000000003 /* CreateRatioCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = P10000010000000000000001 /* XCLocalSwiftPackageReference "CreateRatioCore" */;
+			productName = CreateRatioCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = R10000010000000000000001 /* Project object */;
+}
