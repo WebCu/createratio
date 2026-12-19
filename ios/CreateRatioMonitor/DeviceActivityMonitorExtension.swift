@@ -5,7 +5,7 @@ import Foundation
 import ManagedSettings
 
 final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
-    private let managedStore = ManagedSettingsStore()
+    private let managedStore = ManagedSettingsStore(named: .init(SharedFocusStore.managedSettingsStoreName))
     private let storage = SharedFocusStore()
     private let decoder = JSONDecoder()
 
@@ -14,15 +14,16 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
         var state = storage.load()
-        guard let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
+        guard !state.isLocked,
+              let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
               let mode = state.modes.first(where: { $0.id == schedule.modeID }) else {
             return
         }
 
-        if !state.isLocked {
-            _ = try? FocusEngine.startSession(modeID: mode.id, origin: .schedule(schedule.id), in: &state)
-            storage.save(state)
+        guard (try? FocusEngine.startSession(modeID: mode.id, origin: .schedule(schedule.id), in: &state)) != nil else {
+            return
         }
+        storage.save(state)
         applyShields(for: mode, strictMode: state.settings.strictModeEnabled)
     }
 
@@ -31,6 +32,9 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
         var state = storage.load()
+        guard let schedule = state.schedules.first(where: { $0.id == scheduleID }), schedule.hasEndTime else {
+            return
+        }
         if let active = state.activeSession, case .schedule(let activeScheduleID) = active.origin, activeScheduleID == scheduleID {
             _ = try? FocusEngine.endScheduledSession(in: &state)
             storage.save(state)

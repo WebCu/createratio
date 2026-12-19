@@ -2,6 +2,7 @@ import Foundation
 
 public final class SharedFocusStore: @unchecked Sendable {
     public static let appGroupIdentifier = "group.com.createratio.ios"
+    public static let managedSettingsStoreName = "createratio.focus"
     private static let stateKey = "createratio.focus.state.v1"
 
     private let defaults: UserDefaults

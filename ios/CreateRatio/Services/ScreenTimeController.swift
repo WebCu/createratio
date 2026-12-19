@@ -5,7 +5,7 @@ import Foundation
 import ManagedSettings
 
 final class ScreenTimeController: @unchecked Sendable {
-    private let managedStore = ManagedSettingsStore()
+    private let managedStore = ManagedSettingsStore(named: .init(SharedFocusStore.managedSettingsStoreName))
     private let activityCenter = DeviceActivityCenter()
     private let storage: SharedFocusStore
     private let encoder = JSONEncoder()
