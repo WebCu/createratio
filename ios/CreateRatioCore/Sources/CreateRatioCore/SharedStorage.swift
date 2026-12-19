@@ -64,14 +64,31 @@ public final class SharedFocusStore: @unchecked Sendable {
         _ work: (inout FocusState) throws -> T
     ) rethrows -> T {
         try withProcessLock {
-            var state = prune(decodeState(), now: now, calendar: calendar)
+            let loaded = decodeState()
+            var state = prune(loaded, now: now, calendar: calendar)
             let result = try work(&state)
-            encodeState(prune(state, now: now, calendar: calendar))
+            let finalState = prune(state, now: now, calendar: calendar)
+            if finalState != loaded {
+                encodeState(finalState)
+            }
             return result
         }
     }
 
+    private func stateFileURL() -> URL? {
+        guard let suiteName,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) else {
+            return nil
+        }
+        return container.appendingPathComponent("createratio.state.v1.json")
+    }
+
     private func decodeState() -> FocusState {
+        if let url = stateFileURL(),
+           let data = try? Data(contentsOf: url),
+           let state = try? decoder.decode(FocusState.self, from: data) {
+            return state
+        }
         guard let data = defaults.data(forKey: Self.stateKey),
               let state = try? decoder.decode(FocusState.self, from: data) else {
             return FocusState()
@@ -81,7 +98,11 @@ public final class SharedFocusStore: @unchecked Sendable {
 
     private func encodeState(_ state: FocusState) {
         guard let data = try? encoder.encode(state) else { return }
-        defaults.set(data, forKey: Self.stateKey)
+        if let url = stateFileURL() {
+            try? data.write(to: url, options: .atomic)
+        } else {
+            defaults.set(data, forKey: Self.stateKey)
+        }
     }
 
     private func prune(_ state: FocusState, now: Date, calendar: Calendar) -> FocusState {
