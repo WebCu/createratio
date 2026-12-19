@@ -13,7 +13,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidStart(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        let result: (FocusMode, FamilyActivitySelection, Bool)? = storage.update { state in
+        let result: (FocusMode, FamilyActivitySelection, Bool)? = (try? storage.update { state in
             guard !state.isLocked,
                   let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
                   let mode = state.modes.first(where: { $0.id == schedule.modeID }),
@@ -25,7 +25,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
                 return nil
             }
             return (mode, selection, state.settings.strictModeEnabled)
-        }
+        }) ?? nil
         if let (mode, selection, strictMode) = result {
             applyShields(for: mode, selection: selection, strictMode: strictMode)
         }
@@ -35,7 +35,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        let shouldClear: Bool = storage.update { state in
+        let shouldClear: Bool = (try? storage.update { state in
             guard let schedule = state.schedules.first(where: { $0.id == scheduleID }),
                   schedule.hasEndTime,
                   let active = state.activeSession,
@@ -45,7 +45,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             }
             _ = try? FocusEngine.endScheduledSession(in: &state)
             return true
-        }
+        }) ?? false
         if shouldClear {
             managedStore.clearAllSettings()
         }

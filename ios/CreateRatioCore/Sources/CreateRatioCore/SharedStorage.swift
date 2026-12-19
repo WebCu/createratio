@@ -45,7 +45,7 @@ public final class SharedFocusStore: @unchecked Sendable {
             let pruned = prune(loaded, now: now, calendar: calendar)
             if pruned.completedSessions.count != loaded.completedSessions.count ||
                 pruned.dailyStats.count != loaded.dailyStats.count {
-                encodeState(pruned)
+                try? encodeState(pruned)
             }
             return pruned
         }
@@ -53,7 +53,7 @@ public final class SharedFocusStore: @unchecked Sendable {
 
     public func save(_ state: FocusState, now: Date = Date(), calendar: Calendar = .current) {
         withProcessLock {
-            encodeState(prune(state, now: now, calendar: calendar))
+            try? encodeState(prune(state, now: now, calendar: calendar))
         }
     }
 
@@ -62,14 +62,14 @@ public final class SharedFocusStore: @unchecked Sendable {
         now: Date = Date(),
         calendar: Calendar = .current,
         _ work: (inout FocusState) throws -> T
-    ) rethrows -> T {
+    ) throws -> T {
         try withProcessLock {
             let loaded = decodeState()
             var state = prune(loaded, now: now, calendar: calendar)
             let result = try work(&state)
             let finalState = prune(state, now: now, calendar: calendar)
             if finalState != loaded {
-                encodeState(finalState)
+                try encodeState(finalState)
             }
             return result
         }
@@ -96,10 +96,10 @@ public final class SharedFocusStore: @unchecked Sendable {
         return state
     }
 
-    private func encodeState(_ state: FocusState) {
-        guard let data = try? encoder.encode(state) else { return }
+    private func encodeState(_ state: FocusState) throws {
+        let data = try encoder.encode(state)
         if let url = stateFileURL() {
-            try? data.write(to: url, options: .atomic)
+            try data.write(to: url, options: .atomic)
         } else {
             defaults.set(data, forKey: Self.stateKey)
         }

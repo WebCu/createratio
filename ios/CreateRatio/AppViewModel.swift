@@ -334,14 +334,14 @@ final class AppViewModel {
                 do {
                     try afterSave(previous, next)
                 } catch {
-                    let rolledBack: FocusState = store.update { current in
+                    let rolledBack: FocusState = (try? store.update { current in
                         var rollback = previous
                         if rollback.activeSession == nil, let startedByMonitor = current.activeSession {
                             rollback.activeSession = startedByMonitor
                         }
                         current = rollback
                         return rollback
-                    }
+                    }) ?? previous
                     state = rolledBack
                     throw error
                 }
