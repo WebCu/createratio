@@ -63,7 +63,9 @@ public enum CreationScoreEngine {
     }
 
     public static func localDateKey(for date: Date, calendar: Calendar = .current) -> String {
-        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let components = gregorian.dateComponents([.year, .month, .day], from: date)
         let year = components.year ?? 1970
         let month = components.month ?? 1
         let day = components.day ?? 1
@@ -77,10 +79,12 @@ public enum CreationScoreEngine {
         calendar: Calendar = .current
     ) -> [String: DailyCreationStats] {
         guard keepingDays > 0 else { return [:] }
-        guard let cutoffDate = calendar.date(byAdding: .day, value: -(keepingDays - 1), to: now) else {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        guard let cutoffDate = gregorian.date(byAdding: .day, value: -(keepingDays - 1), to: now) else {
             return history
         }
-        let cutoffKey = localDateKey(for: cutoffDate, calendar: calendar)
+        let cutoffKey = localDateKey(for: cutoffDate, calendar: gregorian)
         return history.filter { $0.key >= cutoffKey }
     }
 
