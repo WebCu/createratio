@@ -80,7 +80,7 @@ final class ScreenTimeController: @unchecked Sendable {
         #endif
     }
 
-    func syncSchedules(_ schedules: [FocusSchedule]) {
+    func syncSchedules(_ schedules: [FocusSchedule]) throws {
         #if !targetEnvironment(simulator)
         activityCenter.stopMonitoring()
         for schedule in schedules where schedule.isEnabled {
@@ -101,7 +101,7 @@ final class ScreenTimeController: @unchecked Sendable {
                     repeats: true
                 )
                 let activityName = DeviceActivityName("createratio.schedule.\(schedule.id.uuidString).\(weekday.rawValue)")
-                try? activityCenter.startMonitoring(activityName, during: activitySchedule)
+                try activityCenter.startMonitoring(activityName, during: activitySchedule)
             }
         }
         #endif

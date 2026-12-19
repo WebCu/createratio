@@ -8,6 +8,8 @@ public enum FocusEngineError: Error, Equatable, LocalizedError, Sendable {
     case scheduleNotFound
     case invalidName
     case invalidWeekdays
+    case scheduleTooShort
+    case scheduleActivityLimitReached
     case sessionAlreadyActive
     case noActiveSession
     case invalidIntention
@@ -34,6 +36,10 @@ public enum FocusEngineError: Error, Equatable, LocalizedError, Sendable {
             return "Enter a short name first."
         case .invalidWeekdays:
             return "Pick at least one day of the week."
+        case .scheduleTooShort:
+            return "Schedules with an end time must last at least \(FocusSchedule.minDurationMinutes) minutes."
+        case .scheduleActivityLimitReached:
+            return "iOS supports up to \(FocusSchedule.maxMonitoredActivities) scheduled day slots across enabled schedules."
         case .sessionAlreadyActive:
             return "A focus session is already active."
         case .noActiveSession:
@@ -152,6 +158,9 @@ public enum FocusEngine {
         let trimmed = schedule.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw FocusEngineError.invalidName }
         guard !schedule.weekdays.isEmpty else { throw FocusEngineError.invalidWeekdays }
+        if let duration = schedule.durationMinutes, duration < FocusSchedule.minDurationMinutes {
+            throw FocusEngineError.scheduleTooShort
+        }
         guard state.modes.contains(where: { $0.id == schedule.modeID }) else {
             throw FocusEngineError.modeNotFound
         }
@@ -159,11 +168,19 @@ public enum FocusEngine {
         var cleaned = schedule
         cleaned.name = trimmed
 
-        if let index = state.schedules.firstIndex(where: { $0.id == cleaned.id }) {
-            state.schedules[index] = cleaned
+        var candidateSchedules = state.schedules
+        if let index = candidateSchedules.firstIndex(where: { $0.id == cleaned.id }) {
+            candidateSchedules[index] = cleaned
         } else {
-            state.schedules.append(cleaned)
+            candidateSchedules.append(cleaned)
         }
+        let enabledSlots = candidateSchedules
+            .filter(\.isEnabled)
+            .reduce(0) { $0 + $1.weekdays.count }
+        guard enabledSlots <= FocusSchedule.maxMonitoredActivities else {
+            throw FocusEngineError.scheduleActivityLimitReached
+        }
+        state.schedules = candidateSchedules
     }
 
     public static func deleteSchedule(_ scheduleID: UUID, in state: inout FocusState) throws {
@@ -179,7 +196,15 @@ public enum FocusEngine {
         guard let index = state.schedules.firstIndex(where: { $0.id == scheduleID }) else {
             throw FocusEngineError.scheduleNotFound
         }
-        state.schedules[index].isEnabled.toggle()
+        var candidate = state.schedules
+        candidate[index].isEnabled.toggle()
+        if candidate[index].isEnabled {
+            let enabledSlots = candidate.filter(\.isEnabled).reduce(0) { $0 + $1.weekdays.count }
+            guard enabledSlots <= FocusSchedule.maxMonitoredActivities else {
+                throw FocusEngineError.scheduleActivityLimitReached
+            }
+        }
+        state.schedules = candidate
     }
 
     public static func pairNFCTag(id: String, label: String, at now: Date = Date(), in state: inout FocusState) throws {

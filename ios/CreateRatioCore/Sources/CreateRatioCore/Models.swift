@@ -338,6 +338,9 @@ public enum Weekday: Int, Codable, CaseIterable, Hashable, Comparable, Sendable 
 }
 
 public struct FocusSchedule: Identifiable, Codable, Equatable, Sendable {
+    public static let minDurationMinutes = 15
+    public static let maxMonitoredActivities = 20
+
     public var id: UUID
     public var name: String
     public var modeID: UUID
@@ -372,6 +375,16 @@ public struct FocusSchedule: Identifiable, Codable, Equatable, Sendable {
 
     public var hasEndTime: Bool {
         endHour != nil && endMinute != nil
+    }
+
+    public var durationMinutes: Int? {
+        guard let endHour, let endMinute else { return nil }
+        let startTotal = startHour * 60 + startMinute
+        let endTotal = endHour * 60 + endMinute
+        if endTotal >= startTotal {
+            return endTotal - startTotal
+        }
+        return (24 * 60 - startTotal) + endTotal
     }
 
     public var formattedTimeRange: String {

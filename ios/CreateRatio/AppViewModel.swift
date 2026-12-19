@@ -85,9 +85,9 @@ final class AppViewModel {
     func deleteMode(_ modeID: UUID) {
         mutate { state in
             try FocusEngine.deleteMode(modeID, in: &state)
+            try screenTime.syncSchedules(state.schedules)
             screenTime.deleteSelection(for: modeID)
         }
-        syncSchedules()
     }
 
     func startFocusSession(origin: SessionOrigin = .holdToFocus) {
@@ -182,22 +182,22 @@ final class AppViewModel {
     func saveSchedule(_ schedule: FocusSchedule) {
         mutate { state in
             try FocusEngine.saveSchedule(schedule, in: &state)
+            try screenTime.syncSchedules(state.schedules)
         }
-        syncSchedules()
     }
 
     func deleteSchedule(_ scheduleID: UUID) {
         mutate { state in
             try FocusEngine.deleteSchedule(scheduleID, in: &state)
+            try screenTime.syncSchedules(state.schedules)
         }
-        syncSchedules()
     }
 
     func toggleSchedule(_ scheduleID: UUID) {
         mutate { state in
             try FocusEngine.toggleSchedule(scheduleID, in: &state)
+            try screenTime.syncSchedules(state.schedules)
         }
-        syncSchedules()
     }
 
     func setStrictMode(_ enabled: Bool) {
@@ -251,10 +251,6 @@ final class AppViewModel {
                 statusBanner = "\(mode.name) started via NFC."
             }
         }
-    }
-
-    private func syncSchedules() {
-        screenTime.syncSchedules(state.schedules)
     }
 
     private func mutate(_ work: (inout FocusState) throws -> Void) {

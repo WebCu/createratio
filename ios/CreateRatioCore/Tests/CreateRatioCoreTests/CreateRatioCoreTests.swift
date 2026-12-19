@@ -102,6 +102,48 @@ final class CreateRatioCoreTests: XCTestCase {
         XCTAssertEqual(state.settings.emergencyUnlocksRemaining, AppSettings.maxEmergencyUnlocks)
     }
 
+    func testScheduleDurationAndActivityLimits() throws {
+        var state = FocusState()
+        let tooShort = FocusSchedule(
+            name: "Ten Min",
+            modeID: FocusMode.deepWorkID,
+            startHour: 9,
+            startMinute: 0,
+            endHour: 9,
+            endMinute: 10,
+            weekdays: [.monday]
+        )
+        XCTAssertThrowsError(try FocusEngine.saveSchedule(tooShort, in: &state)) { error in
+            XCTAssertEqual(error as? FocusEngineError, .scheduleTooShort)
+        }
+
+        for index in 0..<2 {
+            let valid = FocusSchedule(
+                name: "Block \(index)",
+                modeID: FocusMode.deepWorkID,
+                startHour: 9 + index,
+                startMinute: 0,
+                endHour: 10 + index,
+                endMinute: 0,
+                weekdays: Weekday.everyDay
+            )
+            try FocusEngine.saveSchedule(valid, in: &state)
+        }
+
+        let overflow = FocusSchedule(
+            name: "Overflow",
+            modeID: FocusMode.deepWorkID,
+            startHour: 14,
+            startMinute: 0,
+            endHour: 15,
+            endMinute: 0,
+            weekdays: Weekday.everyDay
+        )
+        XCTAssertThrowsError(try FocusEngine.saveSchedule(overflow, in: &state)) { error in
+            XCTAssertEqual(error as? FocusEngineError, .scheduleActivityLimitReached)
+        }
+    }
+
     func testCreationScoreFormulaMatchesExtensionCore() {
         let stats = DailyCreationStats(
             dateKey: "2026-12-18",
