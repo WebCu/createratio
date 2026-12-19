@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 public final class SharedFocusStore: @unchecked Sendable {
     public static let appGroupIdentifier = "group.com.createratio.ios"
@@ -6,10 +11,13 @@ public final class SharedFocusStore: @unchecked Sendable {
     private static let stateKey = "createratio.focus.state.v1"
 
     private let defaults: UserDefaults
+    private let suiteName: String?
+    private let lock = NSLock()
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
     public init(suiteName: String? = SharedFocusStore.appGroupIdentifier) {
+        self.suiteName = suiteName
         if let suiteName, let grouped = UserDefaults(suiteName: suiteName) {
             self.defaults = grouped
         } else {
@@ -25,26 +33,92 @@ public final class SharedFocusStore: @unchecked Sendable {
     }
 
     public func load(now: Date = Date(), calendar: Calendar = .current) -> FocusState {
+        withProcessLock {
+            let loaded = decodeState()
+            return prune(loaded, now: now, calendar: calendar)
+        }
+    }
+
+    public func loadAndPrune(now: Date = Date(), calendar: Calendar = .current) -> FocusState {
+        withProcessLock {
+            let loaded = decodeState()
+            let pruned = prune(loaded, now: now, calendar: calendar)
+            if pruned.completedSessions.count != loaded.completedSessions.count ||
+                pruned.dailyStats.count != loaded.dailyStats.count {
+                encodeState(pruned)
+            }
+            return pruned
+        }
+    }
+
+    public func save(_ state: FocusState, now: Date = Date(), calendar: Calendar = .current) {
+        withProcessLock {
+            encodeState(prune(state, now: now, calendar: calendar))
+        }
+    }
+
+    @discardableResult
+    public func update<T>(
+        now: Date = Date(),
+        calendar: Calendar = .current,
+        _ work: (inout FocusState) throws -> T
+    ) rethrows -> T {
+        try withProcessLock {
+            var state = prune(decodeState(), now: now, calendar: calendar)
+            let result = try work(&state)
+            encodeState(prune(state, now: now, calendar: calendar))
+            return result
+        }
+    }
+
+    private func decodeState() -> FocusState {
         guard let data = defaults.data(forKey: Self.stateKey),
-              var state = try? decoder.decode(FocusState.self, from: data) else {
+              let state = try? decoder.decode(FocusState.self, from: data) else {
             return FocusState()
         }
-        state.completedSessions = CreationScoreEngine.pruneCompletedSessions(
-            state.completedSessions,
-            relativeTo: now,
-            calendar: calendar
-        )
-        state.dailyStats = CreationScoreEngine.pruneHistory(
-            state.dailyStats,
-            relativeTo: now,
-            calendar: calendar
-        )
         return state
     }
 
-    public func save(_ state: FocusState) {
+    private func encodeState(_ state: FocusState) {
         guard let data = try? encoder.encode(state) else { return }
         defaults.set(data, forKey: Self.stateKey)
+    }
+
+    private func prune(_ state: FocusState, now: Date, calendar: Calendar) -> FocusState {
+        var copy = state
+        copy.completedSessions = CreationScoreEngine.pruneCompletedSessions(
+            copy.completedSessions,
+            relativeTo: now,
+            calendar: calendar
+        )
+        copy.dailyStats = CreationScoreEngine.pruneHistory(
+            copy.dailyStats,
+            relativeTo: now,
+            calendar: calendar
+        )
+        return copy
+    }
+
+    private func withProcessLock<T>(_ body: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+
+        guard let suiteName,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) else {
+            return try body()
+        }
+
+        let lockURL = container.appendingPathComponent("createratio.state.lock")
+        let fd = open(lockURL.path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
+        guard fd >= 0 else {
+            return try body()
+        }
+        defer {
+            flock(fd, LOCK_UN)
+            close(fd)
+        }
+        flock(fd, LOCK_EX)
+        return try body()
     }
 
     public func selectionStorageKey(for modeID: UUID) -> String {

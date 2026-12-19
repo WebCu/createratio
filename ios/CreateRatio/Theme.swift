@@ -8,6 +8,7 @@ enum CreateRatioTheme {
     static let lavender = Color(red: 0xEC / 255, green: 0xE8 / 255, blue: 0xFA / 255)
     static let creating = Color(red: 0xC3 / 255, green: 0xB1 / 255, blue: 0xE8 / 255)
     static let consuming = Color(red: 0xDF / 255, green: 0xD4 / 255, blue: 0xF1 / 255)
+    static let crimson = Color(red: 0xC8 / 255, green: 0x2A / 255, blue: 0x3D / 255)
 
     static func formatDuration(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))

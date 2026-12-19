@@ -25,7 +25,7 @@ final class AppViewModel {
         self.store = store
         self.screenTime = screenTime
         self.nfcService = nfcService
-        self.state = store.load()
+        self.state = store.loadAndPrune()
         self.screenTimeAuthorized = screenTime.isAuthorized
         #if targetEnvironment(simulator)
         self.isSimulatorMode = true
@@ -96,7 +96,7 @@ final class AppViewModel {
         }
         return mutate({ state in
             try FocusEngine.saveMode(updatedMode, in: &state)
-        }, afterSave: { _ in
+        }, afterSave: { _, _ in
             if let selection {
                 screenTime.saveSelection(selection, for: updatedMode.id)
             }
@@ -110,8 +110,8 @@ final class AppViewModel {
     func deleteMode(_ modeID: UUID) {
         mutate({ state in
             try FocusEngine.deleteMode(modeID, in: &state)
-        }, afterSave: { next in
-            try screenTime.syncSchedules(next.schedules)
+        }, afterSave: { previous, next in
+            try screenTime.syncSchedules(next.schedules, previous: previous.schedules)
             screenTime.deleteSelection(for: modeID)
         })
     }
@@ -213,16 +213,16 @@ final class AppViewModel {
                 try validateDeviceEnforcement(for: mode)
             }
             try FocusEngine.saveSchedule(schedule, in: &state)
-        }, afterSave: { next in
-            try screenTime.syncSchedules(next.schedules)
+        }, afterSave: { previous, next in
+            try screenTime.syncSchedules(next.schedules, previous: previous.schedules)
         })
     }
 
     func deleteSchedule(_ scheduleID: UUID) {
         mutate({ state in
             try FocusEngine.deleteSchedule(scheduleID, in: &state)
-        }, afterSave: { next in
-            try screenTime.syncSchedules(next.schedules)
+        }, afterSave: { previous, next in
+            try screenTime.syncSchedules(next.schedules, previous: previous.schedules)
         })
     }
 
@@ -234,8 +234,8 @@ final class AppViewModel {
                let mode = state.modes.first(where: { $0.id == toggled.modeID }) {
                 try validateDeviceEnforcement(for: mode)
             }
-        }, afterSave: { next in
-            try screenTime.syncSchedules(next.schedules)
+        }, afterSave: { previous, next in
+            try screenTime.syncSchedules(next.schedules, previous: previous.schedules)
         })
     }
 
@@ -252,7 +252,10 @@ final class AppViewModel {
     }
 
     func refreshFromStore() {
-        state = store.load()
+        let latest = store.loadAndPrune()
+        if latest != state {
+            state = latest
+        }
         screenTimeAuthorized = screenTime.isAuthorized
     }
 
@@ -319,24 +322,27 @@ final class AppViewModel {
     @discardableResult
     private func mutate(
         _ work: (inout FocusState) throws -> Void,
-        afterSave: ((FocusState) throws -> Void)? = nil
+        afterSave: ((FocusState, FocusState) throws -> Void)? = nil
     ) -> Bool {
-        let previous = store.load()
         do {
-            var next = previous
-            try work(&next)
-            store.save(next)
+            let (previous, next): (FocusState, FocusState) = try store.update { current in
+                let before = current
+                try work(&current)
+                return (before, current)
+            }
             if let afterSave {
                 do {
-                    try afterSave(next)
+                    try afterSave(previous, next)
                 } catch {
-                    var rollback = previous
-                    let current = store.load()
-                    if rollback.activeSession == nil, let startedByMonitor = current.activeSession {
-                        rollback.activeSession = startedByMonitor
+                    let rolledBack: FocusState = store.update { current in
+                        var rollback = previous
+                        if rollback.activeSession == nil, let startedByMonitor = current.activeSession {
+                            rollback.activeSession = startedByMonitor
+                        }
+                        current = rollback
+                        return rollback
                     }
-                    store.save(rollback)
-                    state = rollback
+                    state = rolledBack
                     throw error
                 }
                 state = store.load()

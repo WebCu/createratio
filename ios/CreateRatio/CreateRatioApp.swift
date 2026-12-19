@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 @main
@@ -15,6 +16,7 @@ struct CreateRatioApp: App {
 struct RootTabView: View {
     @Bindable var viewModel: AppViewModel
     @Environment(\.scenePhase) private var scenePhase
+    private let stateSyncTimer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
 
     var body: some View {
         TabView {
@@ -50,6 +52,11 @@ struct RootTabView: View {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
+                viewModel.refreshFromStore()
+            }
+        }
+        .onReceive(stateSyncTimer) { _ in
+            if scenePhase == .active {
                 viewModel.refreshFromStore()
             }
         }

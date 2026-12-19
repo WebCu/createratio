@@ -80,9 +80,31 @@ final class ScreenTimeController: @unchecked Sendable {
         #endif
     }
 
-    func syncSchedules(_ schedules: [FocusSchedule]) throws {
+    func syncSchedules(_ schedules: [FocusSchedule], previous: [FocusSchedule] = []) throws {
         #if !targetEnvironment(simulator)
         activityCenter.stopMonitoring()
+        do {
+            try registerSchedules(schedules)
+        } catch {
+            activityCenter.stopMonitoring()
+            do {
+                try registerSchedules(previous)
+            } catch let recoveryError {
+                throw NSError(
+                    domain: "com.createratio.ios.screentime",
+                    code: 1,
+                    userInfo: [
+                        NSLocalizedDescriptionKey: "\(error.localizedDescription) Failed to restore previous schedules: \(recoveryError.localizedDescription)"
+                    ]
+                )
+            }
+            throw error
+        }
+        #endif
+    }
+
+    #if !targetEnvironment(simulator)
+    private func registerSchedules(_ schedules: [FocusSchedule]) throws {
         for schedule in schedules where schedule.isEnabled {
             for weekday in schedule.weekdays {
                 let startTotal = schedule.startHour * 60 + schedule.startMinute
@@ -118,6 +140,6 @@ final class ScreenTimeController: @unchecked Sendable {
                 try activityCenter.startMonitoring(activityName, during: activitySchedule)
             }
         }
-        #endif
     }
+    #endif
 }

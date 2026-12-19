@@ -13,35 +13,40 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidStart(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        var state = storage.load()
-        guard !state.isLocked,
-              let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
-              let mode = state.modes.first(where: { $0.id == schedule.modeID }) else {
-            return
+        let result: (FocusMode, FamilyActivitySelection, Bool)? = storage.update { state in
+            guard !state.isLocked,
+                  let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
+                  let mode = state.modes.first(where: { $0.id == schedule.modeID }),
+                  let selection = loadSelection(for: mode.id),
+                  !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty else {
+                return nil
+            }
+            guard (try? FocusEngine.startSession(modeID: mode.id, origin: .schedule(schedule.id), in: &state)) != nil else {
+                return nil
+            }
+            return (mode, selection, state.settings.strictModeEnabled)
         }
-
-        guard let selection = loadSelection(for: mode.id),
-              !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty else {
-            return
+        if let (mode, selection, strictMode) = result {
+            applyShields(for: mode, selection: selection, strictMode: strictMode)
         }
-        guard (try? FocusEngine.startSession(modeID: mode.id, origin: .schedule(schedule.id), in: &state)) != nil else {
-            return
-        }
-        storage.save(state)
-        applyShields(for: mode, selection: selection, strictMode: state.settings.strictModeEnabled)
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        var state = storage.load()
-        guard let schedule = state.schedules.first(where: { $0.id == scheduleID }), schedule.hasEndTime else {
-            return
-        }
-        if let active = state.activeSession, case .schedule(let activeScheduleID) = active.origin, activeScheduleID == scheduleID {
+        let shouldClear: Bool = storage.update { state in
+            guard let schedule = state.schedules.first(where: { $0.id == scheduleID }),
+                  schedule.hasEndTime,
+                  let active = state.activeSession,
+                  case .schedule(let activeScheduleID) = active.origin,
+                  activeScheduleID == scheduleID else {
+                return false
+            }
             _ = try? FocusEngine.endScheduledSession(in: &state)
-            storage.save(state)
+            return true
+        }
+        if shouldClear {
             managedStore.clearAllSettings()
         }
     }
