@@ -208,12 +208,18 @@ final class AppViewModel {
 
     func useEmergencyUnlock() {
         var remaining = 0
+        var unlockAuthorized = false
         mutate({ state in
             _ = try FocusEngine.useEmergencyUnlock(in: &state)
             remaining = state.settings.emergencyUnlocksRemaining
+            unlockAuthorized = true
         }, afterPersist: {
             screenTime.clearShields()
             statusBanner = "Emergency unlock used. \(remaining) remaining."
+        }, onPersistFailure: {
+            if unlockAuthorized {
+                screenTime.clearShields()
+            }
         })
     }
 
