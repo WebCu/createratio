@@ -94,11 +94,18 @@ final class AppViewModel {
                 sampleApps: mode.selectionSummary.sampleApps
             )
         }
+        var previousSelectionData: Data?
+        var wroteSelection = false
         return mutate({ state in
             try FocusEngine.saveMode(updatedMode, in: &state)
-        }, afterSave: { _, _ in
             if let selection {
-                screenTime.saveSelection(selection, for: updatedMode.id)
+                previousSelectionData = screenTime.loadRawSelectionData(for: updatedMode.id)
+                try screenTime.saveSelection(selection, for: updatedMode.id)
+                wroteSelection = true
+            }
+        }, onPersistFailure: {
+            if wroteSelection {
+                screenTime.restoreRawSelectionData(previousSelectionData, for: updatedMode.id)
             }
         })
     }
@@ -117,13 +124,20 @@ final class AppViewModel {
     }
 
     func startFocusSession(origin: SessionOrigin = .holdToFocus) {
-        mutate { state in
+        var appliedMode: FocusMode?
+        var strictMode = false
+        mutate({ state in
             try validateDeviceEnforcement(for: state.selectedMode)
             let session = try FocusEngine.startSession(origin: origin, in: &state)
             let mode = state.modes.first(where: { $0.id == session.modeID }) ?? state.selectedMode
-            screenTime.applyShields(for: mode, strictMode: session.strictModeActive)
-            statusBanner = "\(mode.name) active."
-        }
+            appliedMode = mode
+            strictMode = session.strictModeActive
+        }, afterPersist: {
+            if let mode = appliedMode {
+                screenTime.applyShields(for: mode, strictMode: strictMode)
+                statusBanner = "\(mode.name) active."
+            }
+        })
     }
 
     func scanNFCTagToToggle() {
@@ -184,19 +198,23 @@ final class AppViewModel {
     }
 
     func confirmIntentionUnlock() {
-        mutate { state in
+        mutate({ state in
             _ = try FocusEngine.confirmIntentionUnlock(in: &state)
+        }, afterPersist: {
             screenTime.clearShields()
             statusBanner = "Session unlocked intentionally."
-        }
+        })
     }
 
     func useEmergencyUnlock() {
-        mutate { state in
+        var remaining = 0
+        mutate({ state in
             _ = try FocusEngine.useEmergencyUnlock(in: &state)
+            remaining = state.settings.emergencyUnlocksRemaining
+        }, afterPersist: {
             screenTime.clearShields()
-            statusBanner = "Emergency unlock used. \(state.settings.emergencyUnlocksRemaining) remaining."
-        }
+            statusBanner = "Emergency unlock used. \(remaining) remaining."
+        })
     }
 
     func replenishEmergencyUnlocks() {
@@ -291,21 +309,30 @@ final class AppViewModel {
     }
 
     private func handleScannedTag(_ tagID: String) {
-        mutate { state in
+        var unlocked = false
+        var startedMode: FocusMode?
+        var strictMode = false
+        mutate({ state in
             let wasLocked = state.isLocked
             if !wasLocked {
                 try validateDeviceEnforcement(for: state.selectedMode)
             }
             _ = try FocusEngine.handleNFCTap(tagID: tagID, in: &state)
             if wasLocked {
+                unlocked = true
+            } else if let active = state.activeSession {
+                startedMode = state.modes.first(where: { $0.id == active.modeID }) ?? state.selectedMode
+                strictMode = active.strictModeActive
+            }
+        }, afterPersist: {
+            if unlocked {
                 screenTime.clearShields()
                 statusBanner = "Unlocked via NFC tag."
-            } else if let active = state.activeSession {
-                let mode = state.modes.first(where: { $0.id == active.modeID }) ?? state.selectedMode
-                screenTime.applyShields(for: mode, strictMode: active.strictModeActive)
+            } else if let mode = startedMode {
+                screenTime.applyShields(for: mode, strictMode: strictMode)
                 statusBanner = "\(mode.name) started via NFC."
             }
-        }
+        })
     }
 
     private func validateDeviceEnforcement(for mode: FocusMode) throws {
@@ -322,14 +349,20 @@ final class AppViewModel {
     @discardableResult
     private func mutate(
         _ work: (inout FocusState) throws -> Void,
+        afterPersist: (() -> Void)? = nil,
+        onPersistFailure: (() -> Void)? = nil,
         afterSave: ((FocusState, FocusState) throws -> Void)? = nil
     ) -> Bool {
         do {
-            let (previous, next): (FocusState, FocusState) = try store.update { current in
+            let (previous, next): (FocusState, FocusState) = try store.update({ current in
                 let before = current
                 try work(&current)
                 return (before, current)
-            }
+            }, afterPersist: { _ in
+                afterPersist?()
+            }, onPersistFailure: { _ in
+                onPersistFailure?()
+            })
             if let afterSave {
                 do {
                     try afterSave(previous, next)

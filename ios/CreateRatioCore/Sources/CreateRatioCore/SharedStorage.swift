@@ -61,7 +61,9 @@ public final class SharedFocusStore: @unchecked Sendable {
     public func update<T>(
         now: Date = Date(),
         calendar: Calendar = .current,
-        _ work: (inout FocusState) throws -> T
+        _ work: (inout FocusState) throws -> T,
+        afterPersist: ((T) -> Void)? = nil,
+        onPersistFailure: ((T) -> Void)? = nil
     ) throws -> T {
         try withProcessLock {
             let loaded = decodeState()
@@ -69,8 +71,14 @@ public final class SharedFocusStore: @unchecked Sendable {
             let result = try work(&state)
             let finalState = prune(state, now: now, calendar: calendar)
             if finalState != loaded {
-                try encodeState(finalState)
+                do {
+                    try encodeState(finalState)
+                } catch {
+                    onPersistFailure?(result)
+                    throw error
+                }
             }
+            afterPersist?(result)
             return result
         }
     }
@@ -81,6 +89,14 @@ public final class SharedFocusStore: @unchecked Sendable {
             return nil
         }
         return container.appendingPathComponent("createratio.state.v1.json")
+    }
+
+    private func selectionFileURL(for modeID: UUID) -> URL? {
+        guard let suiteName,
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) else {
+            return nil
+        }
+        return container.appendingPathComponent("createratio.selection.\(modeID.uuidString).bin")
     }
 
     private func decodeState() -> FocusState {
@@ -146,15 +162,26 @@ public final class SharedFocusStore: @unchecked Sendable {
         "createratio.selection.\(modeID.uuidString)"
     }
 
-    public func saveRawSelectionData(_ data: Data, for modeID: UUID) {
-        defaults.set(data, forKey: selectionStorageKey(for: modeID))
+    public func saveRawSelectionData(_ data: Data, for modeID: UUID) throws {
+        if let url = selectionFileURL(for: modeID) {
+            try data.write(to: url, options: .atomic)
+        } else {
+            defaults.set(data, forKey: selectionStorageKey(for: modeID))
+        }
     }
 
     public func loadRawSelectionData(for modeID: UUID) -> Data? {
-        defaults.data(forKey: selectionStorageKey(for: modeID))
+        if let url = selectionFileURL(for: modeID),
+           let data = try? Data(contentsOf: url) {
+            return data
+        }
+        return defaults.data(forKey: selectionStorageKey(for: modeID))
     }
 
     public func deleteRawSelectionData(for modeID: UUID) {
+        if let url = selectionFileURL(for: modeID) {
+            try? FileManager.default.removeItem(at: url)
+        }
         defaults.removeObject(forKey: selectionStorageKey(for: modeID))
     }
 }

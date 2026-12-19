@@ -13,7 +13,7 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidStart(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        let result: (FocusMode, FamilyActivitySelection, Bool)? = (try? storage.update { state in
+        _ = try? storage.update({ state -> (FocusMode, FamilyActivitySelection, Bool)? in
             guard !state.isLocked,
                   let schedule = state.schedules.first(where: { $0.id == scheduleID && $0.isEnabled }),
                   let mode = state.modes.first(where: { $0.id == schedule.modeID }),
@@ -25,31 +25,33 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
                 return nil
             }
             return (mode, selection, state.settings.strictModeEnabled)
-        }) ?? nil
-        if let (mode, selection, strictMode) = result {
-            applyShields(for: mode, selection: selection, strictMode: strictMode)
-        }
+        }, afterPersist: { result in
+            if let (mode, selection, strictMode) = result {
+                applyShields(for: mode, selection: selection, strictMode: strictMode)
+            }
+        })
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        var shouldClear = false
-        _ = try? storage.update { state in
+        let clearIfMatched: (Bool) -> Void = { matched in
+            if matched {
+                self.managedStore.clearAllSettings()
+            }
+        }
+        _ = try? storage.update({ state -> Bool in
             guard let schedule = state.schedules.first(where: { $0.id == scheduleID }),
                   schedule.hasEndTime,
                   let active = state.activeSession,
                   case .schedule(let activeScheduleID) = active.origin,
                   activeScheduleID == scheduleID else {
-                return
+                return false
             }
-            shouldClear = true
             _ = try? FocusEngine.endScheduledSession(in: &state)
-        }
-        if shouldClear {
-            managedStore.clearAllSettings()
-        }
+            return true
+        }, afterPersist: clearIfMatched, onPersistFailure: clearIfMatched)
     }
 
     private func parseScheduleID(from rawValue: String) -> UUID? {

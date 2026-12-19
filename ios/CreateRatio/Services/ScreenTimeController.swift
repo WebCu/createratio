@@ -31,9 +31,21 @@ final class ScreenTimeController: @unchecked Sendable {
         #endif
     }
 
-    func saveSelection(_ selection: FamilyActivitySelection, for modeID: UUID) {
-        guard let data = try? encoder.encode(selection) else { return }
-        storage.saveRawSelectionData(data, for: modeID)
+    func saveSelection(_ selection: FamilyActivitySelection, for modeID: UUID) throws {
+        let data = try encoder.encode(selection)
+        try storage.saveRawSelectionData(data, for: modeID)
+    }
+
+    func loadRawSelectionData(for modeID: UUID) -> Data? {
+        storage.loadRawSelectionData(for: modeID)
+    }
+
+    func restoreRawSelectionData(_ data: Data?, for modeID: UUID) {
+        if let data {
+            try? storage.saveRawSelectionData(data, for: modeID)
+        } else {
+            storage.deleteRawSelectionData(for: modeID)
+        }
     }
 
     func loadSelection(for modeID: UUID) -> FamilyActivitySelection {
@@ -82,13 +94,34 @@ final class ScreenTimeController: @unchecked Sendable {
 
     func syncSchedules(_ schedules: [FocusSchedule], previous: [FocusSchedule] = []) throws {
         #if !targetEnvironment(simulator)
-        activityCenter.stopMonitoring()
+        let existing = registrationSpecs(for: previous)
+        let desired = registrationSpecs(for: schedules)
+
+        let toStop = existing.keys.filter { desired[$0] != existing[$0] }
+        let toStart = desired.keys.filter { existing[$0] != desired[$0] }
+
+        if !toStop.isEmpty {
+            activityCenter.stopMonitoring(toStop)
+        }
+
+        var started: [DeviceActivityName] = []
         do {
-            try registerSchedules(schedules)
+            for name in toStart {
+                if let spec = desired[name] {
+                    try activityCenter.startMonitoring(name, during: spec.makeActivitySchedule())
+                    started.append(name)
+                }
+            }
         } catch {
-            activityCenter.stopMonitoring()
+            if !started.isEmpty {
+                activityCenter.stopMonitoring(started)
+            }
             do {
-                try registerSchedules(previous)
+                for name in toStop {
+                    if let oldSpec = existing[name] {
+                        try activityCenter.startMonitoring(name, during: oldSpec.makeActivitySchedule())
+                    }
+                }
             } catch let recoveryError {
                 throw NSError(
                     domain: "com.createratio.ios.screentime",
@@ -104,42 +137,53 @@ final class ScreenTimeController: @unchecked Sendable {
     }
 
     #if !targetEnvironment(simulator)
-    private func registerSchedules(_ schedules: [FocusSchedule]) throws {
+    private struct ScheduleRegistrationSpec: Equatable {
+        let startHour: Int
+        let startMinute: Int
+        let endHour: Int
+        let endMinute: Int
+        let weekday: Int
+        let endWeekday: Int
+
+        func makeActivitySchedule() -> DeviceActivitySchedule {
+            DeviceActivitySchedule(
+                intervalStart: DateComponents(hour: startHour, minute: startMinute, weekday: weekday),
+                intervalEnd: DateComponents(hour: endHour, minute: endMinute, weekday: endWeekday),
+                repeats: true
+            )
+        }
+    }
+
+    private func registrationSpecs(for schedules: [FocusSchedule]) -> [DeviceActivityName: ScheduleRegistrationSpec] {
+        var specs: [DeviceActivityName: ScheduleRegistrationSpec] = [:]
         for schedule in schedules where schedule.isEnabled {
+            let startTotal = schedule.startHour * 60 + schedule.startMinute
+            let endTotal: Int
+            let isOvernight: Bool
+            if let explicitEndHour = schedule.endHour, let explicitEndMinute = schedule.endMinute {
+                endTotal = explicitEndHour * 60 + explicitEndMinute
+                isOvernight = endTotal < startTotal
+            } else {
+                let rawEndTotal = startTotal + FocusSchedule.minDurationMinutes
+                endTotal = rawEndTotal % (24 * 60)
+                isOvernight = rawEndTotal >= 24 * 60
+            }
+            let endHour = endTotal / 60
+            let endMinute = endTotal % 60
             for weekday in schedule.weekdays {
-                let startTotal = schedule.startHour * 60 + schedule.startMinute
-                let endTotal: Int
-                let isOvernight: Bool
-                if let explicitEndHour = schedule.endHour, let explicitEndMinute = schedule.endMinute {
-                    endTotal = explicitEndHour * 60 + explicitEndMinute
-                    isOvernight = endTotal < startTotal
-                } else {
-                    let rawEndTotal = startTotal + FocusSchedule.minDurationMinutes
-                    endTotal = rawEndTotal % (24 * 60)
-                    isOvernight = rawEndTotal >= 24 * 60
-                }
-                let endHour = endTotal / 60
-                let endMinute = endTotal % 60
                 let endWeekday = isOvernight ? ((weekday.rawValue % 7) + 1) : weekday.rawValue
-                let start = DateComponents(
-                    hour: schedule.startHour,
-                    minute: schedule.startMinute,
-                    weekday: weekday.rawValue
+                let name = DeviceActivityName("createratio.schedule.\(schedule.id.uuidString).\(weekday.rawValue)")
+                specs[name] = ScheduleRegistrationSpec(
+                    startHour: schedule.startHour,
+                    startMinute: schedule.startMinute,
+                    endHour: endHour,
+                    endMinute: endMinute,
+                    weekday: weekday.rawValue,
+                    endWeekday: endWeekday
                 )
-                let end = DateComponents(
-                    hour: endHour,
-                    minute: endMinute,
-                    weekday: endWeekday
-                )
-                let activitySchedule = DeviceActivitySchedule(
-                    intervalStart: start,
-                    intervalEnd: end,
-                    repeats: true
-                )
-                let activityName = DeviceActivityName("createratio.schedule.\(schedule.id.uuidString).\(weekday.rawValue)")
-                try activityCenter.startMonitoring(activityName, during: activitySchedule)
             }
         }
+        return specs
     }
     #endif
 }
