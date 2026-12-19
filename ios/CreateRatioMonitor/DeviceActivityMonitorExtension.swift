@@ -35,17 +35,18 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         guard let scheduleID = parseScheduleID(from: activity.rawValue) else { return }
 
-        let shouldClear: Bool = (try? storage.update { state in
+        var shouldClear = false
+        _ = try? storage.update { state in
             guard let schedule = state.schedules.first(where: { $0.id == scheduleID }),
                   schedule.hasEndTime,
                   let active = state.activeSession,
                   case .schedule(let activeScheduleID) = active.origin,
                   activeScheduleID == scheduleID else {
-                return false
+                return
             }
+            shouldClear = true
             _ = try? FocusEngine.endScheduledSession(in: &state)
-            return true
-        }) ?? false
+        }
         if shouldClear {
             managedStore.clearAllSettings()
         }
