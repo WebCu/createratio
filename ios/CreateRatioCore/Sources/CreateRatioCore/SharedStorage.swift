@@ -24,10 +24,25 @@ public final class SharedFocusStore: @unchecked Sendable {
         self.decoder = decoder
     }
 
-    public func load() -> FocusState {
+    public func load(now: Date = Date(), calendar: Calendar = .current) -> FocusState {
         guard let data = defaults.data(forKey: Self.stateKey),
-              let state = try? decoder.decode(FocusState.self, from: data) else {
+              var state = try? decoder.decode(FocusState.self, from: data) else {
             return FocusState()
+        }
+        let prunedSessions = CreationScoreEngine.pruneCompletedSessions(
+            state.completedSessions,
+            relativeTo: now,
+            calendar: calendar
+        )
+        let prunedStats = CreationScoreEngine.pruneHistory(
+            state.dailyStats,
+            relativeTo: now,
+            calendar: calendar
+        )
+        if prunedSessions.count != state.completedSessions.count || prunedStats.count != state.dailyStats.count {
+            state.completedSessions = prunedSessions
+            state.dailyStats = prunedStats
+            save(state)
         }
         return state
     }

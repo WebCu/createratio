@@ -408,14 +408,39 @@ public enum FocusEngine {
         )
         state.activeSession = nil
         state.completedSessions.insert(completed, at: 0)
+        state.completedSessions = CreationScoreEngine.pruneCompletedSessions(
+            state.completedSessions,
+            relativeTo: now,
+            calendar: calendar
+        )
         if state.completedSessions.count > maxStoredSessions {
             state.completedSessions = Array(state.completedSessions.prefix(maxStoredSessions))
         }
-        let key = CreationScoreEngine.localDateKey(for: now, calendar: calendar)
-        var stats = state.dailyStats[key] ?? DailyCreationStats(dateKey: key)
-        stats.focusSeconds += completed.durationSeconds
-        state.dailyStats[key] = stats
+        creditFocusSeconds(from: completed.startedAt, to: completed.endedAt, calendar: calendar, in: &state.dailyStats)
         state.dailyStats = CreationScoreEngine.pruneHistory(state.dailyStats, relativeTo: now, calendar: calendar)
         return completed
+    }
+
+    private static func creditFocusSeconds(
+        from start: Date,
+        to end: Date,
+        calendar: Calendar,
+        in dailyStats: inout [String: DailyCreationStats]
+    ) {
+        var cursor = start
+        while cursor < end {
+            let startOfDay = calendar.startOfDay(for: cursor)
+            let nextDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? end
+            let segmentEnd = min(end, nextDay)
+            let seconds = segmentEnd.timeIntervalSince(cursor)
+            if seconds > 0 {
+                let key = CreationScoreEngine.localDateKey(for: cursor, calendar: calendar)
+                var stats = dailyStats[key] ?? DailyCreationStats(dateKey: key)
+                stats.focusSeconds += seconds
+                dailyStats[key] = stats
+            }
+            if segmentEnd <= cursor { break }
+            cursor = segmentEnd
+        }
     }
 }

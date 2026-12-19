@@ -156,4 +156,32 @@ final class CreateRatioCoreTests: XCTestCase {
         let score = CreationScoreEngine.score(for: stats)
         XCTAssertEqual(score, (600 + 240) / 300, accuracy: 0.0001)
     }
+
+    func testOvernightSessionSplitsFocusSecondsAcrossDaysAndPrunesExpiredSessions() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        var state = FocusState()
+
+        let oldDate = calendar.date(from: DateComponents(year: 2026, month: 10, day: 1, hour: 10, minute: 0))!
+        state.completedSessions.append(
+            CompletedSession(
+                modeID: FocusMode.deepWorkID,
+                modeName: "Deep Work",
+                startedAt: oldDate,
+                endedAt: oldDate.addingTimeInterval(1800),
+                origin: .holdToFocus,
+                endReason: .intentionUnlock,
+                intentionNote: "Expired note"
+            )
+        )
+
+        let start = calendar.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 23, minute: 0))!
+        let end = calendar.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 1, minute: 0))!
+        try FocusEngine.startSession(origin: .holdToFocus, at: start, in: &state)
+        _ = try FocusEngine.useEmergencyUnlock(at: end, calendar: calendar, in: &state)
+
+        XCTAssertEqual(state.dailyStats["2026-12-18"]?.focusSeconds ?? 0, 3600, accuracy: 0.01)
+        XCTAssertEqual(state.dailyStats["2026-12-19"]?.focusSeconds ?? 0, 3600, accuracy: 0.01)
+        XCTAssertEqual(state.completedSessions.count, 1)
+    }
 }

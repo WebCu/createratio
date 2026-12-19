@@ -85,4 +85,18 @@ public enum CreationScoreEngine {
         }
         return history.filter { allowedKeys.contains($0.key) }
     }
+
+    public static func pruneCompletedSessions(
+        _ sessions: [CompletedSession],
+        keepingDays: Int = retainedDays,
+        relativeTo now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [CompletedSession] {
+        guard keepingDays > 0 else { return [] }
+        let startOfToday = calendar.startOfDay(for: now)
+        guard let cutoff = calendar.date(byAdding: .day, value: -(keepingDays - 1), to: startOfToday) else {
+            return sessions
+        }
+        return sessions.filter { $0.endedAt >= cutoff }
+    }
 }
