@@ -212,30 +212,40 @@ final class AppViewModel {
         }
     }
 
+    func refreshFromStore() {
+        state = store.load()
+        screenTimeAuthorized = screenTime.isAuthorized
+    }
+
     func setSaveIntentions(_ enabled: Bool) {
-        state.settings.saveIntentions = enabled
-        store.save(state)
+        mutate { state in
+            state.settings.saveIntentions = enabled
+        }
     }
 
     func setDailyScoreTarget(_ target: Double) {
-        state.settings.dailyScoreTarget = max(0.1, target)
-        store.save(state)
+        mutate { state in
+            state.settings.dailyScoreTarget = max(0.1, target)
+        }
     }
 
     func logCreating(minutes: Double = 0, posts: Int = 0, replies: Int = 0, comments: Int = 0) {
-        FocusEngine.logCreation(minutes: minutes, posts: posts, replies: replies, comments: comments, in: &state)
-        store.save(state)
+        mutate { state in
+            FocusEngine.logCreation(minutes: minutes, posts: posts, replies: replies, comments: comments, in: &state)
+        }
     }
 
     func logConsuming(minutes: Double) {
-        FocusEngine.logConsumption(minutes: minutes, in: &state)
-        store.save(state)
+        mutate { state in
+            FocusEngine.logConsumption(minutes: minutes, in: &state)
+        }
     }
 
     func clearHistory() {
-        FocusEngine.clearHistory(in: &state)
-        store.save(state)
-        statusBanner = "Local history cleared."
+        mutate { state in
+            FocusEngine.clearHistory(in: &state)
+            statusBanner = "Local history cleared."
+        }
     }
 
     private func handleScannedTag(_ tagID: String) {
@@ -255,7 +265,7 @@ final class AppViewModel {
 
     private func mutate(_ work: (inout FocusState) throws -> Void) {
         do {
-            var next = state
+            var next = store.load()
             try work(&next)
             state = next
             store.save(next)

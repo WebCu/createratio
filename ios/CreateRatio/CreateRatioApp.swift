@@ -14,6 +14,7 @@ struct CreateRatioApp: App {
 
 struct RootTabView: View {
     @Bindable var viewModel: AppViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -46,6 +47,11 @@ struct RootTabView: View {
             }
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                viewModel.refreshFromStore()
+            }
         }
     }
 }
