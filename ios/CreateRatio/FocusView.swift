@@ -132,9 +132,20 @@ struct FocusView: View {
                     }
                     .onLongPressGesture(minimumDuration: holdDurationSeconds, maximumDistance: 40, pressing: { pressing in
                         handleHoldState(pressing)
-                    }, perform: {})
+                    }, perform: {
+                        holdTask?.cancel()
+                        isHolding = false
+                        holdProgress = 0
+                        viewModel.startFocusSession(origin: .holdToFocus)
+                    })
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Hold for 3 seconds to start \(viewModel.selectedMode.name)")
+            .accessibilityHint("Starts focus mode")
+            .accessibilityAction {
+                viewModel.startFocusSession(origin: .holdToFocus)
+            }
 
             if viewModel.state.pairedTag != nil {
                 Button {
@@ -356,11 +367,6 @@ struct FocusView: View {
                     holdProgress = progress
                 }
                 if progress >= 1.0 {
-                    await MainActor.run {
-                        isHolding = false
-                        holdProgress = 0
-                        viewModel.startFocusSession(origin: .holdToFocus)
-                    }
                     break
                 }
                 try? await Task.sleep(for: .milliseconds(40))
