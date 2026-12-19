@@ -190,6 +190,12 @@ struct ModeEditorView: View {
                             }
                         }
                         .familyActivityPicker(isPresented: $showingActivityPicker, selection: $selection)
+
+                        if kind == .allow {
+                            Text("In Allow mode, select individual apps and websites rather than categories — Apple Screen Time does not exempt whole categories from Allow-only shielding.")
+                                .font(.caption)
+                                .foregroundStyle(CreateRatioTheme.muted)
+                        }
                     }
                 }
             }

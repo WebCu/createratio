@@ -20,11 +20,15 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             return
         }
 
+        guard let selection = loadSelection(for: mode.id),
+              !selection.applicationTokens.isEmpty || !selection.categoryTokens.isEmpty || !selection.webDomainTokens.isEmpty else {
+            return
+        }
         guard (try? FocusEngine.startSession(modeID: mode.id, origin: .schedule(schedule.id), in: &state)) != nil else {
             return
         }
         storage.save(state)
-        applyShields(for: mode, strictMode: state.settings.strictModeEnabled)
+        applyShields(for: mode, selection: selection, strictMode: state.settings.strictModeEnabled)
     }
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
@@ -48,11 +52,15 @@ final class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         return UUID(uuidString: String(parts[2]))
     }
 
-    private func applyShields(for mode: FocusMode, strictMode: Bool) {
-        guard let data = storage.loadRawSelectionData(for: mode.id),
+    private func loadSelection(for modeID: UUID) -> FamilyActivitySelection? {
+        guard let data = storage.loadRawSelectionData(for: modeID),
               let selection = try? decoder.decode(FamilyActivitySelection.self, from: data) else {
-            return
+            return nil
         }
+        return selection
+    }
+
+    private func applyShields(for mode: FocusMode, selection: FamilyActivitySelection, strictMode: Bool) {
         managedStore.clearAllSettings()
         switch mode.kind {
         case .block:

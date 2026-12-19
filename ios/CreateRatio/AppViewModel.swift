@@ -62,9 +62,30 @@ final class AppViewModel {
         }
     }
 
+    enum EnforcementError: LocalizedError {
+        case screenTimeNotAuthorized
+        case modeHasNoSelection(String)
+        case allowModeCategoriesUnsupported
+
+        var errorDescription: String? {
+            switch self {
+            case .screenTimeNotAuthorized:
+                return "Connect Screen Time in Settings before starting a focus session."
+            case .modeHasNoSelection(let modeName):
+                return "Choose apps or websites in \(modeName) before starting a focus session."
+            case .allowModeCategoriesUnsupported:
+                return "In Allow mode, pick individual apps or websites instead of whole categories — Apple Screen Time cannot exempt categories from Allow-only shielding."
+            }
+        }
+    }
+
     func saveMode(_ mode: FocusMode, selection: FamilyActivitySelection? = nil) {
         var updatedMode = mode
         if let selection {
+            if updatedMode.kind == .allow && !selection.categoryTokens.isEmpty {
+                errorMessage = EnforcementError.allowModeCategoriesUnsupported.localizedDescription
+                return
+            }
             updatedMode.selectionSummary = SelectionSummary(
                 applicationCount: selection.applicationTokens.count,
                 categoryCount: selection.categoryTokens.count,
@@ -92,6 +113,7 @@ final class AppViewModel {
 
     func startFocusSession(origin: SessionOrigin = .holdToFocus) {
         mutate { state in
+            try validateDeviceEnforcement(for: state.selectedMode)
             let session = try FocusEngine.startSession(origin: origin, in: &state)
             let mode = state.modes.first(where: { $0.id == session.modeID }) ?? state.selectedMode
             screenTime.applyShields(for: mode, strictMode: session.strictModeActive)
@@ -251,6 +273,9 @@ final class AppViewModel {
     private func handleScannedTag(_ tagID: String) {
         mutate { state in
             let wasLocked = state.isLocked
+            if !wasLocked {
+                try validateDeviceEnforcement(for: state.selectedMode)
+            }
             _ = try FocusEngine.handleNFCTap(tagID: tagID, in: &state)
             if wasLocked {
                 screenTime.clearShields()
@@ -260,6 +285,17 @@ final class AppViewModel {
                 screenTime.applyShields(for: mode, strictMode: active.strictModeActive)
                 statusBanner = "\(mode.name) started via NFC."
             }
+        }
+    }
+
+    private func validateDeviceEnforcement(for mode: FocusMode) throws {
+        guard !isSimulatorMode else { return }
+        screenTimeAuthorized = screenTime.isAuthorized
+        guard screenTimeAuthorized else {
+            throw EnforcementError.screenTimeNotAuthorized
+        }
+        guard mode.selectionSummary.totalCount > 0 else {
+            throw EnforcementError.modeHasNoSelection(mode.name)
         }
     }
 
