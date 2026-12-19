@@ -18,7 +18,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios
         INFOPLIST_FILE: CreateRatio/Info.plist
         CODE_SIGN_ENTITLEMENTS: CreateRatio/CreateRatio.entitlements
-        SWIFT_VERSION: "5.9"
+        SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -38,7 +38,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios.monitor
         INFOPLIST_FILE: CreateRatioMonitor/Info.plist
         CODE_SIGN_ENTITLEMENTS: CreateRatioMonitor/CreateRatioMonitor.entitlements
-        SWIFT_VERSION: "5.9"
+        SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - package: CreateRatioCore
@@ -52,7 +52,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.createratio.ios.shield
         INFOPLIST_FILE: CreateRatioShield/Info.plist
         CODE_SIGN_ENTITLEMENTS: CreateRatioShield/CreateRatioShield.entitlements
-        SWIFT_VERSION: "5.9"
+        SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - package: CreateRatioCore
