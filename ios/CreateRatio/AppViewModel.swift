@@ -104,11 +104,12 @@ final class AppViewModel {
     }
 
     func deleteMode(_ modeID: UUID) {
-        mutate { state in
+        mutate({ state in
             try FocusEngine.deleteMode(modeID, in: &state)
-            try screenTime.syncSchedules(state.schedules)
+        }, afterSave: { next in
+            try screenTime.syncSchedules(next.schedules)
             screenTime.deleteSelection(for: modeID)
-        }
+        })
     }
 
     func startFocusSession(origin: SessionOrigin = .holdToFocus) {
@@ -202,24 +203,27 @@ final class AppViewModel {
     }
 
     func saveSchedule(_ schedule: FocusSchedule) {
-        mutate { state in
+        mutate({ state in
             try FocusEngine.saveSchedule(schedule, in: &state)
-            try screenTime.syncSchedules(state.schedules)
-        }
+        }, afterSave: { next in
+            try screenTime.syncSchedules(next.schedules)
+        })
     }
 
     func deleteSchedule(_ scheduleID: UUID) {
-        mutate { state in
+        mutate({ state in
             try FocusEngine.deleteSchedule(scheduleID, in: &state)
-            try screenTime.syncSchedules(state.schedules)
-        }
+        }, afterSave: { next in
+            try screenTime.syncSchedules(next.schedules)
+        })
     }
 
     func toggleSchedule(_ scheduleID: UUID) {
-        mutate { state in
+        mutate({ state in
             try FocusEngine.toggleSchedule(scheduleID, in: &state)
-            try screenTime.syncSchedules(state.schedules)
-        }
+        }, afterSave: { next in
+            try screenTime.syncSchedules(next.schedules)
+        })
     }
 
     func setStrictMode(_ enabled: Bool) {
@@ -299,15 +303,32 @@ final class AppViewModel {
         }
     }
 
-    private func mutate(_ work: (inout FocusState) throws -> Void) {
+    @discardableResult
+    private func mutate(
+        _ work: (inout FocusState) throws -> Void,
+        afterSave: ((FocusState) throws -> Void)? = nil
+    ) -> Bool {
+        let previous = store.load()
         do {
-            var next = store.load()
+            var next = previous
             try work(&next)
-            state = next
             store.save(next)
+            if let afterSave {
+                do {
+                    try afterSave(next)
+                } catch {
+                    store.save(previous)
+                    throw error
+                }
+                state = store.load()
+            } else {
+                state = next
+            }
             errorMessage = nil
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 }
