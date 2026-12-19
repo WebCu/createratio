@@ -77,13 +77,11 @@ public enum CreationScoreEngine {
         calendar: Calendar = .current
     ) -> [String: DailyCreationStats] {
         guard keepingDays > 0 else { return [:] }
-        var allowedKeys: Set<String> = []
-        for offset in 0..<keepingDays {
-            if let date = calendar.date(byAdding: .day, value: -offset, to: now) {
-                allowedKeys.insert(localDateKey(for: date, calendar: calendar))
-            }
+        guard let cutoffDate = calendar.date(byAdding: .day, value: -(keepingDays - 1), to: now) else {
+            return history
         }
-        return history.filter { allowedKeys.contains($0.key) }
+        let cutoffKey = localDateKey(for: cutoffDate, calendar: calendar)
+        return history.filter { $0.key >= cutoffKey }
     }
 
     public static func pruneCompletedSessions(
