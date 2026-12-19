@@ -96,6 +96,7 @@ struct ModeEditorView: View {
     @State private var selection: FamilyActivitySelection
     @State private var sampleApps: [String]
     @State private var showingActivityPicker = false
+    @State private var validationError: String?
 
     private let iconChoices = [
         "laptopcomputer", "paintbrush.pointed", "book.closed",
@@ -123,6 +124,14 @@ struct ModeEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let validationError {
+                    Section {
+                        Text(validationError)
+                            .font(.caption)
+                            .foregroundStyle(CreateRatioTheme.crimson)
+                    }
+                }
+
                 Section("Mode Details") {
                     TextField("Mode name (e.g. Deep Work)", text: $name)
 
@@ -222,8 +231,11 @@ struct ModeEditorView: View {
                             isDefault: existingMode?.isDefault ?? false,
                             createdAt: existingMode?.createdAt ?? Date()
                         )
-                        viewModel.saveMode(mode, selection: viewModel.isSimulatorMode ? nil : selection)
-                        dismiss()
+                        if viewModel.saveMode(mode, selection: viewModel.isSimulatorMode ? nil : selection) {
+                            dismiss()
+                        } else {
+                            validationError = viewModel.errorMessage
+                        }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }

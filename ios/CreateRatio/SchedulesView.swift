@@ -108,6 +108,7 @@ struct ScheduleEditorSheet: View {
     @State private var hasEndTime: Bool
     @State private var endTime: Date
     @State private var weekdays: Set<Weekday>
+    @State private var validationError: String?
 
     init(viewModel: AppViewModel, existingSchedule: FocusSchedule?) {
         self.viewModel = viewModel
@@ -137,6 +138,14 @@ struct ScheduleEditorSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let validationError {
+                    Section {
+                        Text(validationError)
+                            .font(.caption)
+                            .foregroundStyle(CreateRatioTheme.crimson)
+                    }
+                }
+
                 Section("Schedule") {
                     TextField("Name (e.g. Morning Deep Work)", text: $name)
 
@@ -210,8 +219,11 @@ struct ScheduleEditorSheet: View {
                             weekdays: weekdays,
                             isEnabled: existingSchedule?.isEnabled ?? true
                         )
-                        viewModel.saveSchedule(schedule)
-                        dismiss()
+                        if viewModel.saveSchedule(schedule) {
+                            dismiss()
+                        } else {
+                            validationError = viewModel.errorMessage
+                        }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || weekdays.isEmpty)
                 }

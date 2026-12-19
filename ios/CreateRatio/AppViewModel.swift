@@ -79,12 +79,13 @@ final class AppViewModel {
         }
     }
 
-    func saveMode(_ mode: FocusMode, selection: FamilyActivitySelection? = nil) {
+    @discardableResult
+    func saveMode(_ mode: FocusMode, selection: FamilyActivitySelection? = nil) -> Bool {
         var updatedMode = mode
         if let selection {
             if updatedMode.kind == .allow && !selection.categoryTokens.isEmpty {
                 errorMessage = EnforcementError.allowModeCategoriesUnsupported.localizedDescription
-                return
+                return false
             }
             updatedMode.selectionSummary = SelectionSummary(
                 applicationCount: selection.applicationTokens.count,
@@ -92,11 +93,14 @@ final class AppViewModel {
                 webDomainCount: selection.webDomainTokens.count,
                 sampleApps: mode.selectionSummary.sampleApps
             )
-            screenTime.saveSelection(selection, for: updatedMode.id)
         }
-        mutate { state in
+        return mutate({ state in
             try FocusEngine.saveMode(updatedMode, in: &state)
-        }
+        }, afterSave: { _ in
+            if let selection {
+                screenTime.saveSelection(selection, for: updatedMode.id)
+            }
+        })
     }
 
     func loadSelection(for modeID: UUID) -> FamilyActivitySelection {
@@ -202,7 +206,8 @@ final class AppViewModel {
         }
     }
 
-    func saveSchedule(_ schedule: FocusSchedule) {
+    @discardableResult
+    func saveSchedule(_ schedule: FocusSchedule) -> Bool {
         mutate({ state in
             if schedule.isEnabled, let mode = state.modes.first(where: { $0.id == schedule.modeID }) {
                 try validateDeviceEnforcement(for: mode)
