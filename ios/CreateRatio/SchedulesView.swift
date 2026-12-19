@@ -145,6 +145,14 @@ struct ScheduleEditorSheet: View {
                             Text(mode.name).tag(mode.id)
                         }
                     }
+
+                    if !viewModel.isSimulatorMode,
+                       let pickedMode = viewModel.state.modes.first(where: { $0.id == modeID }),
+                       pickedMode.selectionSummary.totalCount == 0 {
+                        Text("\(pickedMode.name) has no apps or websites selected yet. Edit this mode to choose Screen Time apps before enabling a schedule.")
+                            .font(.caption)
+                            .foregroundStyle(CreateRatioTheme.crimson)
+                    }
                 }
 
                 Section("Time") {

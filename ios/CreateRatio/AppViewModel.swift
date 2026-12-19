@@ -204,6 +204,9 @@ final class AppViewModel {
 
     func saveSchedule(_ schedule: FocusSchedule) {
         mutate({ state in
+            if schedule.isEnabled, let mode = state.modes.first(where: { $0.id == schedule.modeID }) {
+                try validateDeviceEnforcement(for: mode)
+            }
             try FocusEngine.saveSchedule(schedule, in: &state)
         }, afterSave: { next in
             try screenTime.syncSchedules(next.schedules)
@@ -221,6 +224,11 @@ final class AppViewModel {
     func toggleSchedule(_ scheduleID: UUID) {
         mutate({ state in
             try FocusEngine.toggleSchedule(scheduleID, in: &state)
+            if let toggled = state.schedules.first(where: { $0.id == scheduleID }),
+               toggled.isEnabled,
+               let mode = state.modes.first(where: { $0.id == toggled.modeID }) {
+                try validateDeviceEnforcement(for: mode)
+            }
         }, afterSave: { next in
             try screenTime.syncSchedules(next.schedules)
         })
