@@ -96,12 +96,18 @@ final class ScreenTimeController: @unchecked Sendable {
         #if !targetEnvironment(simulator)
         let existing = registrationSpecs(for: previous)
         let desired = registrationSpecs(for: schedules)
+        let activeNames = Set(activityCenter.activities)
 
-        let toStop = existing.keys.filter { desired[$0] != existing[$0] }
-        let toStart = desired.keys.filter { existing[$0] != desired[$0] }
+        let toStop = Set(existing.keys).union(activeNames).filter { name in
+            name.rawValue.hasPrefix("createratio.schedule.") && (desired[name] == nil || existing[name] != desired[name])
+        }
+        let toStart = desired.keys.filter { name in
+            !activeNames.contains(name) || existing[name] != desired[name]
+        }
 
-        if !toStop.isEmpty {
-            activityCenter.stopMonitoring(toStop)
+        let stopList = Array(toStop)
+        if !stopList.isEmpty {
+            activityCenter.stopMonitoring(stopList)
         }
 
         var started: [DeviceActivityName] = []
@@ -117,8 +123,8 @@ final class ScreenTimeController: @unchecked Sendable {
                 activityCenter.stopMonitoring(started)
             }
             do {
-                for name in toStop {
-                    if let oldSpec = existing[name] {
+                for name in stopList {
+                    if let oldSpec = existing[name], activeNames.contains(name) {
                         try activityCenter.startMonitoring(name, during: oldSpec.makeActivitySchedule())
                     }
                 }
