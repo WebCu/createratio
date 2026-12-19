@@ -22,6 +22,11 @@
 	<string>1</string>
 	<key>NFCReaderUsageDescription</key>
 	<string>CreateRatio reads your paired NFC tag to start and end focus sessions.</string>
+	<key>com.apple.developer.nfc.readersession.felica.systemcodes</key>
+	<array>
+		<string>12FC</string>
+		<string>88B4</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
