@@ -330,7 +330,13 @@ final class AppViewModel {
                 do {
                     try afterSave(next)
                 } catch {
-                    store.save(previous)
+                    var rollback = previous
+                    let current = store.load()
+                    if rollback.activeSession == nil, let startedByMonitor = current.activeSession {
+                        rollback.activeSession = startedByMonitor
+                    }
+                    store.save(rollback)
+                    state = rollback
                     throw error
                 }
                 state = store.load()
