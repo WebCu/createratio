@@ -86,10 +86,18 @@ final class ScreenTimeController: @unchecked Sendable {
         for schedule in schedules where schedule.isEnabled {
             for weekday in schedule.weekdays {
                 let startTotal = schedule.startHour * 60 + schedule.startMinute
-                let endHour = schedule.endHour ?? 23
-                let endMinute = schedule.endMinute ?? 59
-                let endTotal = endHour * 60 + endMinute
-                let isOvernight = endTotal < startTotal || (!schedule.hasEndTime && (endTotal - startTotal) < FocusSchedule.minDurationMinutes)
+                let endTotal: Int
+                let isOvernight: Bool
+                if let explicitEndHour = schedule.endHour, let explicitEndMinute = schedule.endMinute {
+                    endTotal = explicitEndHour * 60 + explicitEndMinute
+                    isOvernight = endTotal < startTotal
+                } else {
+                    let rawEndTotal = startTotal + FocusSchedule.minDurationMinutes
+                    endTotal = rawEndTotal % (24 * 60)
+                    isOvernight = rawEndTotal >= 24 * 60
+                }
+                let endHour = endTotal / 60
+                let endMinute = endTotal % 60
                 let endWeekday = isOvernight ? ((weekday.rawValue % 7) + 1) : weekday.rawValue
                 let start = DateComponents(
                     hour: schedule.startHour,
