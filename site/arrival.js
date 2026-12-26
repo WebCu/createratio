@@ -14,14 +14,34 @@
   let enabled = false;
   let start = 0;
   let distance = 1;
+  let stageWidth = 0;
+  let stageHeight = 0;
   let radius = 0;
   let frame = 0;
   let lastProgress = -1;
   let automaticFrame = 0;
+  let pointerInteraction = false;
 
   function stopAutomaticScroll() {
     cancelAnimationFrame(automaticFrame);
     automaticFrame = 0;
+  }
+
+  function handlePointerInput() {
+    pointerInteraction = true;
+    stopAutomaticScroll();
+  }
+
+  function handleKeyInput() {
+    pointerInteraction = false;
+    stopAutomaticScroll();
+  }
+
+  function apertureClip(aperture) {
+    if (aperture <= 0 || stageWidth <= 0 || stageHeight <= 0) return 'none';
+    const cx = stageWidth / 2;
+    const cy = stageHeight / 2;
+    return `path(evenodd, "M0 0 H${stageWidth} V${stageHeight} H0 Z M${cx - aperture} ${cy} A${aperture} ${aperture} 0 1 0 ${cx + aperture} ${cy} A${aperture} ${aperture} 0 1 0 ${cx - aperture} ${cy} Z")`;
   }
 
   function scrollThroughOpening(event) {
@@ -59,8 +79,10 @@
     if (progress === lastProgress) return;
     lastProgress = progress;
     const eased = progress * progress * (3 - 2 * progress);
+    const aperture = radius * eased;
     const style = arrival.style;
-    style.setProperty('--aperture', `${radius * eased}px`);
+    style.setProperty('--aperture', `${aperture}px`);
+    style.setProperty('--aperture-clip', apertureClip(aperture));
     style.setProperty('--thought-opacity', 1 - clamp(progress / 0.45));
     style.setProperty('--thought-shift', `${progress * 180}px`);
     style.setProperty('--noise-opacity', 1 - clamp(progress / 0.7));
@@ -75,8 +97,10 @@
 
   function measure() {
     start = arrival.getBoundingClientRect().top + window.scrollY;
-    distance = Math.max(1, arrival.offsetHeight - stage.offsetHeight);
-    radius = Math.hypot(window.innerWidth, stage.offsetHeight) * 0.55;
+    stageWidth = stage.clientWidth || window.innerWidth;
+    stageHeight = stage.offsetHeight;
+    distance = Math.max(1, arrival.offsetHeight - stageHeight);
+    radius = Math.hypot(stageWidth, stageHeight) * 0.55;
     lastProgress = -1;
     schedule();
   }
@@ -99,14 +123,15 @@
 
   window.addEventListener('scroll', schedule, { passive: true });
   if (scrollHint) scrollHint.addEventListener('click', scrollThroughOpening);
-  for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    window.addEventListener(name, stopAutomaticScroll, { passive: true });
-  }
+  window.addEventListener('wheel', stopAutomaticScroll, { passive: true });
+  window.addEventListener('touchstart', handlePointerInput, { passive: true });
+  window.addEventListener('pointerdown', handlePointerInput, { passive: true });
+  window.addEventListener('keydown', handleKeyInput, { passive: true });
   window.addEventListener('resize', configure);
   reducedMotion.addEventListener('change', configure);
   document.addEventListener('focusin', event => {
     stopAutomaticScroll();
-    if (enabled && space.contains(event.target) && window.scrollY < start + distance) {
+    if (enabled && !pointerInteraction && space.contains(event.target) && window.scrollY < start + distance) {
       window.scrollTo({ top: start + distance, behavior: 'instant' });
       schedule();
     }
