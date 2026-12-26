@@ -29,7 +29,15 @@
     { "matches": [], "js": ["route-hook.js"], "run_at": "document_start", "world": "MAIN" },
     {
       "matches": [],
-      "js": ["sites.js", "core.js", "messages.js", "dom.js", "scroll-friction.js", "lifecycle.js", "content.js"],
+      "js": [
+        "sites.js",
+        "tracker-core.js",
+        "messages.js",
+        "dom.js",
+        "scroll-friction.js",
+        "lifecycle.js",
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
