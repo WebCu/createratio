@@ -8,13 +8,13 @@
   const scrollFriction = ScrollFriction.create({ document, Element, getComputedStyle });
   let scrollFrictionEnabled = false,
     scrollSpeed = 1;
-  const INPUT_ACTIVE_DURATION = Core.asMilliseconds(30000);
+  const INPUT_ACTIVE_DURATION = TrackerCore.asMilliseconds(30000);
   const session = crypto.randomUUID();
   let sequence = 0,
-    lastSample = Core.asPageTime(performance.now()),
+    lastSample = TrackerCore.asPageTime(performance.now()),
     /** @type {PageTime | null} */
     lastInput = null;
-  let pageOrigin = Core.pageOriginFromClocks(Core.asEpochTime(Date.now()), lastSample);
+  let pageOrigin = TrackerCore.pageOriginFromClocks(TrackerCore.asEpochTime(Date.now()), lastSample);
   let enabled = false,
     mode = 'neutral';
   let wasVisible = document.visibilityState === 'visible',
@@ -41,9 +41,9 @@
     recordingPaused = false,
     activeBeforeUpdate = false;
   let syncPending = true,
-    syncRetryAt = Core.asPageTime(0),
+    syncRetryAt = TrackerCore.asPageTime(0),
     syncRetryDelay = 5000;
-  const { maxPackets: MAX_PACKETS, maxItems: MAX_ITEMS, maxSeconds: MAX_SECONDS } = Core.DELIVERY_LIMITS;
+  const { maxPackets: MAX_PACKETS, maxItems: MAX_ITEMS, maxSeconds: MAX_SECONDS } = TrackerCore.DELIVERY_LIMITS;
   const clicks = new WeakMap();
   const INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'];
   /** @type {Document[]} */
@@ -51,7 +51,7 @@
 
   function resetInput() {
     lastInput = null;
-    lastSample = Core.asPageTime(performance.now());
+    lastSample = TrackerCore.asPageTime(performance.now());
   }
   function queuePacket() {
     if (!segments.length && !actions.length) return;
@@ -70,19 +70,20 @@
    * @param {SegmentMode} segmentMode */
   function appendTime(start, end, segmentMode) {
     let cursor = start;
-    const parts = Core.splitInterval(start, end);
+    const parts = TrackerCore.splitInterval(start, end);
     for (const [index, part] of parts.entries()) {
       if (segments.reduce((sum, segment) => sum + segment.sec, 0) + part.sec > MAX_SECONDS) queuePacket();
       if (recordingPaused) break;
       const tail = segments.at(-1);
-      const partEnd = index === parts.length - 1 ? end : Core.timeAfter(cursor, Core.millisecondsFromSeconds(part.sec));
+      const partEnd =
+        index === parts.length - 1 ? end : TrackerCore.timeAfter(cursor, TrackerCore.millisecondsFromSeconds(part.sec));
       if (tail && tail.mode === segmentMode && tail.date === part.date && tail.end === cursor) {
         tail.end = partEnd;
-        tail.sec = Core.secondsFromMilliseconds(Core.millisecondsBetween(tail.start, tail.end));
+        tail.sec = TrackerCore.secondsFromMilliseconds(TrackerCore.millisecondsBetween(tail.start, tail.end));
       } else
         segments.push({
           ...part,
-          sec: Core.secondsFromMilliseconds(Core.millisecondsBetween(cursor, partEnd)),
+          sec: TrackerCore.secondsFromMilliseconds(TrackerCore.millisecondsBetween(cursor, partEnd)),
           mode: segmentMode,
           start: cursor,
           end: partEnd
@@ -93,11 +94,11 @@
     }
   }
   function settle() {
-    const now = Core.asPageTime(performance.now());
-    const epochNow = Core.asEpochTime(Date.now());
+    const now = TrackerCore.asPageTime(performance.now());
+    const epochNow = TrackerCore.asEpochTime(Date.now());
     const ms = recordingPaused
       ? 0
-      : Core.activeMilliseconds({
+      : TrackerCore.activeMilliseconds({
           start: lastSample,
           end: now,
           lastInput,
@@ -106,17 +107,17 @@
           mode
         });
     if (ms > 0 && (mode === 'create' || mode === 'consume')) {
-      const activeStart = Core.asPageTime(Math.max(lastSample, lastInput));
-      const activeEnd = Core.asPageTime(Math.min(now, Core.timeAfter(lastInput, INPUT_ACTIVE_DURATION)));
+      const activeStart = TrackerCore.asPageTime(Math.max(lastSample, lastInput));
+      const activeEnd = TrackerCore.asPageTime(Math.min(now, TrackerCore.timeAfter(lastInput, INPUT_ACTIVE_DURATION)));
       appendTime(
-        Core.epochTimeFromPageTime(activeStart, pageOrigin),
-        Core.epochTimeFromPageTime(activeEnd, pageOrigin),
+        TrackerCore.epochTimeFromPageTime(activeStart, pageOrigin),
+        TrackerCore.epochTimeFromPageTime(activeEnd, pageOrigin),
         mode
       );
     }
     lastSample = now;
-    if (Math.abs(Core.millisecondsBetween(Core.epochTimeFromPageTime(now, pageOrigin), epochNow)) > 2)
-      pageOrigin = Core.pageOriginFromClocks(epochNow, now);
+    if (Math.abs(TrackerCore.millisecondsBetween(TrackerCore.epochTimeFromPageTime(now, pageOrigin), epochNow)) > 2)
+      pageOrigin = TrackerCore.pageOriginFromClocks(epochNow, now);
   }
   /** @param {Document} frame
    * @param {'addEventListener' | 'removeEventListener'} method */
@@ -195,7 +196,7 @@
     actions = [];
     outbox = [];
     lastInput = null;
-    lastSample = Core.asPageTime(performance.now());
+    lastSample = TrackerCore.asPageTime(performance.now());
     console.warn(`CreateRatio: ${integration.name} integration paused until page reload.`, error.message);
   }
   function synchronizeTracking(nextEnabled, nextGeneration, preserveOutbox) {
@@ -227,19 +228,19 @@
     if (integration.access && !access) throw new Error('No response');
     const nextEnabled =
       !failed &&
-      Core.trackingEnabled(site, result.settings) &&
+      TrackerCore.trackingEnabled(site, result.settings) &&
       (!access || (access.enabled !== false && (access.goalAllowed || access.remainingMs > 0)));
     scrollFrictionEnabled = result.settings.scrollFrictionEnabled === true;
     scrollSpeed =
-      (100 - (result.settings.scrollFrictionStrength ?? Core.DEFAULT_SETTINGS.scrollFrictionStrength)) / 100;
+      (100 - (result.settings.scrollFrictionStrength ?? TrackerCore.DEFAULT_SCROLL_FRICTION_STRENGTH)) / 100;
     const nextGeneration = result.generation ?? null;
     synchronizeTracking(
       nextEnabled,
       nextGeneration,
-      generation === nextGeneration && Core.trackingEnabled(site, result.settings)
+      generation === nextGeneration && TrackerCore.trackingEnabled(site, result.settings)
     );
     syncPending = false;
-    syncRetryAt = Core.asPageTime(0);
+    syncRetryAt = TrackerCore.asPageTime(0);
     syncRetryDelay = 5000;
     refresh();
   }
@@ -280,7 +281,10 @@
         stop();
       } else {
         syncPending = true;
-        syncRetryAt = Core.timeAfter(Core.asPageTime(performance.now()), Core.asMilliseconds(syncRetryDelay));
+        syncRetryAt = TrackerCore.timeAfter(
+          TrackerCore.asPageTime(performance.now()),
+          TrackerCore.asMilliseconds(syncRetryDelay)
+        );
         syncRetryDelay = Math.min(syncRetryDelay * 2, 60000);
         console.warn('CreateRatio: tracking will retry.', error.message);
       }
@@ -290,10 +294,10 @@
     if (stopped) return;
     settle();
     queuePacket();
-    if (!syncPending || Core.asPageTime(performance.now()) >= syncRetryAt) void pump();
+    if (!syncPending || TrackerCore.asPageTime(performance.now()) >= syncRetryAt) void pump();
   }
   function counted(button) {
-    const now = Core.asPageTime(performance.now());
+    const now = TrackerCore.asPageTime(performance.now());
     if (now - (clicks.get(button) ?? -Infinity) < 1000) return false;
     clicks.set(button, now);
     return true;
@@ -307,7 +311,7 @@
     )
       throw new Error('Invalid action recognition');
     if (!counted(result.button)) return;
-    actions.push({ date: Core.localDate(), action: result.action, at: Core.asEpochTime(Date.now()) });
+    actions.push({ date: TrackerCore.localDate(), action: result.action, at: TrackerCore.asEpochTime(Date.now()) });
     flush();
   }
   function onInteraction(event) {
@@ -341,7 +345,7 @@
     if (outbox.length) void pump();
   });
   listen(window, 'pageshow', () => {
-    lastSample = Core.asPageTime(performance.now());
+    lastSample = TrackerCore.asPageTime(performance.now());
     pageActive = true;
     boundary();
   });
@@ -368,7 +372,7 @@
         outbox.length ||
         segments.length ||
         actions.length ||
-        (syncPending && Core.asPageTime(performance.now()) >= syncRetryAt)
+        (syncPending && TrackerCore.asPageTime(performance.now()) >= syncRetryAt)
       )
         flush();
     }
@@ -406,7 +410,7 @@
         document.hasFocus() &&
         document.visibilityState === 'visible' &&
         lastInput !== null &&
-        Core.millisecondsBetween(lastInput, Core.asPageTime(performance.now())) < INPUT_ACTIVE_DURATION
+        TrackerCore.millisecondsBetween(lastInput, TrackerCore.asPageTime(performance.now())) < INPUT_ACTIVE_DURATION
       )
         return false;
       settle();

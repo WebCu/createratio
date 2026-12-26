@@ -3,6 +3,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const C = require('../../core/core.js');
+const TrackerCore = require('../../core/tracker-core.js');
 const integrations = require('../../sites/index.js');
 const { accessState } = require('./ui-harness.js');
 const { Element, xFixture, linkedinFixture } = require('../../sites/test-support.js');
@@ -60,11 +61,12 @@ async function tracker(browser = 'chrome', options = {}) {
   };
   let snapshot = options.snapshot || { day: {}, settings: C.DEFAULT_SETTINGS };
   const context = vm.createContext({
-    Core: {
-      ...C,
-      localDate: () => C.localDate(new Date(base + now)),
+    TrackerCore: {
+      ...TrackerCore,
+      localDate: () => TrackerCore.localDate(new Date(base + now)),
       trackingEnabled: (id, settings) =>
-        C.trackingEnabled(id, settings) || (options.integration?.id === id && settings.trackedSites?.includes(id))
+        TrackerCore.trackingEnabled(id, settings) ||
+        (options.integration?.id === id && settings.trackedSites?.includes(id))
     },
     Sites: catalogWithIntegration(integrations, options.integration),
     URL,
