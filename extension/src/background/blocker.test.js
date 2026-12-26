@@ -72,6 +72,9 @@ function blocker(data = {}, browser = 'chrome', core = C, integrations = Sites) 
       }
     },
     alarms: {
+      async getAll() {
+        return Object.entries(alarms).map(([name, options]) => ({ name, scheduledTime: options?.when ?? 0 }));
+      },
       async clear(name) {
         call('alarms.clear', name);
         delete alarms[name];
@@ -652,4 +655,44 @@ test('saved intention waits control deadlines without changing session duration'
     assert.equal((await w.send({ ...setting, minutes }, popupSender)).ok, false);
   assert.equal((await w.send({ ...setting, preference: 'unknown' }, popupSender)).ok, false);
   assert.equal((await w.send(setting, gate('x'))).ok, false);
+});
+
+test('reconcile skips clearing non-existent alarms and clears only existing alarms when no longer needed', async () => {
+  const w = blocker();
+  await w.reconcile();
+  assert.deepEqual(
+    w.calls.filter(call => call.type === 'alarms.clear' || call.type === 'alarms.create'),
+    []
+  );
+  w.alarms['access-x'] = { when: now + 60000 };
+  w.alarms['access-midnight'] = { when: now + 43200000 };
+  w.calls.length = 0;
+  await w.reconcile();
+  assert.deepEqual(
+    w.calls.filter(call => call.type === 'alarms.clear').map(call => call.value),
+    ['access-x', 'access-midnight']
+  );
+  assert.equal(w.alarms['access-x'], undefined);
+  assert.equal(w.alarms['access-midnight'], undefined);
+  w.calls.length = 0;
+  await w.reconcile();
+  assert.deepEqual(
+    w.calls.filter(call => call.type === 'alarms.clear'),
+    []
+  );
+});
+
+test('reconcile avoids recreating alarms that already match their scheduled deadline', async () => {
+  const w = blocker({ _access: { x: { remainingMs: 240000 } } });
+  await w.reconcile();
+  assert.deepEqual(
+    w.calls.filter(call => call.type === 'alarms.create').map(call => call.value.name),
+    ['access-midnight']
+  );
+  w.calls.length = 0;
+  await w.reconcile();
+  assert.deepEqual(
+    w.calls.filter(call => call.type === 'alarms.create' || call.type === 'alarms.clear'),
+    []
+  );
 });
