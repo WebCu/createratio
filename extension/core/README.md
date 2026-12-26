@@ -1,6 +1,8 @@
 # Shared core
 
-`core.js` is dependency-free and has no DOM, browser-storage, or network access. It exports CommonJS in Node and exposes `globalThis.Core` in browser bundles.
+`tracker-core.js` and `core.js` are dependency-free and have no DOM, browser-storage, or network access. Each exports CommonJS in Node; in browser bundles, `tracker-core.js` exposes `globalThis.TrackerCore` for tracker content scripts and `core.js` (packaged from `tracker-core.js` + `core.js`) exposes `globalThis.Core` for the background worker and extension pages. Access-guard content scripts load neither module.
+
+Tracker content scripts load only `tracker-core.js`, which provides delivery/scroll-friction limits, clock/duration helpers, `trackingEnabled`, `localDate`/`validLocalDate`, `activeMilliseconds`, and `splitInterval` without parsing or retaining scoring, creation-day, aggregation, preference-editing, or CSV logic. The background worker and extension pages continue to share the packaged `core.js` bundle, which remains the explicit owner of `creationDayFromStored` and `creditCreationDay`.
 
 ```js
 const core = require('./extension/core/core.js');
@@ -111,4 +113,4 @@ node --test extension/core/tests/*.test.js
 ```
 
 Run `pnpm test` for all core and client tests with the pinned toolchain.
-Browser builds package this file unchanged.
+Browser builds package `tracker-core.js` unchanged and assemble `core.js` from `tracker-core.js` and `core.js`.

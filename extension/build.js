@@ -6,6 +6,7 @@ const BROWSERS = ['chrome', 'edge', 'firefox'];
 const { sites, get, validRedirectRuleId } = require('./sites/index.js');
 const { FIELDS } = require('./core/core.js');
 const SITE_SCRIPTS = [...sites.map(site => `sites/${site.id}.js`), 'sites/index.js'];
+const CORE_SCRIPTS = ['core/tracker-core.js', 'core/core.js'];
 const ASSETS = [
   'background/background.js',
   'background/updates.js',
@@ -163,7 +164,9 @@ async function build(browser, outputRoot = path.join(__dirname, '..', 'dist')) {
     path.join(destination, 'settings.html'),
     settings.replace('data-store="chrome"', `data-store="${browser}"`)
   );
-  await fs.copyFile(path.join(__dirname, 'core', 'core.js'), path.join(destination, 'core.js'));
+  await fs.copyFile(path.join(__dirname, 'core', 'tracker-core.js'), path.join(destination, 'tracker-core.js'));
+  const coreSources = await Promise.all(CORE_SCRIPTS.map(script => fs.readFile(path.join(__dirname, script), 'utf8')));
+  await fs.writeFile(path.join(destination, 'core.js'), coreSources.join('\n'));
   await fs.copyFile(path.join(__dirname, '..', 'LICENSE'), path.join(destination, 'LICENSE'));
   await fs.writeFile(path.join(destination, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   return destination;
@@ -185,4 +188,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { BROWSERS, SITE_SCRIPTS, build };
+module.exports = { BROWSERS, SITE_SCRIPTS, CORE_SCRIPTS, build };
