@@ -76,6 +76,9 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
       async get(name) {
         return alarms[name];
       },
+      async getAll() {
+        return Object.entries(alarms).map(([name, options]) => ({ name, scheduledTime: options?.when ?? 0 }));
+      },
       async create(name, options) {
         alarms[name] = options;
       },

@@ -4,7 +4,12 @@ const messages = RuntimeMessages.create(extensionAPI.runtime);
 /** @type {(id: string) => HTMLInputElement} */
 const $ = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 let refreshing = false,
+  refreshPending = false,
   refreshFailed = false;
+/** @type {Record<string, ReplyAccess> | null} */
+let lastAccess = null;
+/** @type {LocalDate | null} */
+let lastDate = null;
 const accessControls = new Map();
 function error(message = '') {
   $('error').textContent = message;
@@ -62,6 +67,7 @@ function createAccessControl(site, state) {
 }
 /** @param {Record<string, ReplyAccess>} access */
 function renderAccess(access) {
+  lastAccess = access;
   if (!accessControls.size && Object.keys(access).length) $('access-sites').replaceChildren();
   for (const [site, state] of Object.entries(access)) {
     let control = accessControls.get(site);
@@ -103,6 +109,7 @@ function renderAccess(access) {
   }
 }
 function render(snapshot) {
+  lastDate = snapshot.date;
   const total = Core.aggregate(snapshot.day),
     score = Core.score(total);
   const hasActivity = ['createSec', 'consumeSec', 'posts', 'replies', 'comments'].some(key => total[key] > 0);
@@ -127,7 +134,10 @@ function render(snapshot) {
   renderAccess(snapshot.access);
 }
 async function refresh() {
-  if (refreshing) return;
+  if (refreshing) {
+    refreshPending = true;
+    return;
+  }
   refreshing = true;
   try {
     const snapshot = await messages.send({ type: 'snapshot' }, 'Unable to load your data.');
@@ -138,6 +148,10 @@ async function refresh() {
     refreshFailed = true;
   } finally {
     refreshing = false;
+    if (refreshPending) {
+      refreshPending = false;
+      void refresh();
+    }
   }
 }
 $('extension-version').textContent = `v${extensionAPI.runtime.getManifest().version}`;
@@ -157,9 +171,41 @@ const sharing = SocialSharing.mount({
     $('share-error').hidden = !message;
   }
 });
+/** @param {Record<string, ReplyAccess> | null} access */
+function hasRunningCountdown(access) {
+  return (
+    !!access &&
+    Object.values(access).some(state => state.enabled !== false && !state.goalAllowed && state.expiresAt !== null)
+  );
+}
+/** @param {Record<string, ReplyAccess> | null} access
+ * @param {number} now */
+function hasExpiredCountdown(access, now) {
+  return (
+    !!access &&
+    Object.values(access).some(
+      state => state.enabled !== false && !state.goalAllowed && state.expiresAt !== null && state.expiresAt <= now
+    )
+  );
+}
+function tick() {
+  if (document.hidden) return;
+  const now = Date.now();
+  if (refreshFailed || (lastDate !== null && lastDate !== Core.localDate(new Date(now)))) {
+    void refresh();
+    return;
+  }
+  if (!hasRunningCountdown(lastAccess)) return;
+  renderAccess(lastAccess);
+  if (hasExpiredCountdown(lastAccess, now)) void refresh();
+}
 extensionAPI.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && Object.hasOwn(changes, '_historyReset')) sharing.clear();
   if (RuntimeMessages.shouldRefresh(changes, area)) void refresh();
 });
-setInterval(refresh, 1000);
+addEventListener('focus', refresh);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void refresh();
+});
+setInterval(tick, 1000);
 void refresh();
