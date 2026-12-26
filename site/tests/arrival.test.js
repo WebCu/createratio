@@ -430,3 +430,51 @@ test('direct content and installation anchors survive enhanced and static layout
     }
   }
 });
+
+test('partial reveal clips the overlay aperture so revealed mobile links receive taps', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../styles.css'), 'utf8');
+  assert.match(css, /\.has-arrival \.arrival-stage\s*\{[^}]*clip-path:\s*var\(--aperture-clip,\s*none\);/);
+
+  const h = harness();
+  h.window.innerWidth = 390;
+  h.stage.clientWidth = 390;
+  h.stage.offsetHeight = 844;
+  h.arrival.offsetHeight = 1114;
+  h.windowEvents.resize.fn();
+  h.flush();
+  assert.equal(h.properties.get('--aperture-clip'), 'none');
+
+  h.scroll(135);
+  h.flush();
+  assert.equal(h.arrivalClasses.has('is-open'), false);
+  const aperture = parseFloat(h.properties.get('--aperture'));
+  const clip = h.properties.get('--aperture-clip');
+  assert.equal(
+    clip,
+    `path(evenodd, "M0 0 H390 V844 H0 Z M${195 - aperture} 422 A${aperture} ${aperture} 0 1 0 ${195 + aperture} 422 A${aperture} ${aperture} 0 1 0 ${195 - aperture} 422 Z")`
+  );
+
+  h.scroll(0);
+  h.flush();
+  assert.equal(h.properties.get('--aperture-clip'), 'none');
+});
+
+test('pointer focus during partial reveal does not jump scroll while keyboard focus still reveals the page', () => {
+  for (const input of ['pointerdown', 'touchstart']) {
+    const h = harness();
+    h.flush();
+    h.scroll(144);
+    h.flush();
+    h.windowEvents[input].fn();
+    h.documentEvents.focusin({ target: h.pageLink });
+    assert.equal(h.scrolls.length, 0, input);
+    assert.equal(h.window.scrollY, 144, input);
+
+    h.windowEvents.keydown.fn({ key: 'Tab' });
+    h.documentEvents.focusin({ target: h.pageLink });
+    assert.equal(h.scrolls.length, 1, input);
+    assert.equal(h.scrolls[0].top, 288, input);
+    h.flush();
+    assert.ok(h.arrivalClasses.has('is-open'), input);
+  }
+});
