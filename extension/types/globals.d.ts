@@ -82,6 +82,7 @@ declare global {
     };
   };
   var Core: typeof import('../core/core.js');
+  var TrackerCore: typeof import('../core/tracker-core.js');
   var Sites: typeof import('../sites/index.js');
   var SITE_MODULES: Record<string, unknown> | undefined;
   var PageQueries: typeof import('../src/content/dom.js');
