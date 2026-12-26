@@ -4,6 +4,7 @@ const messages = RuntimeMessages.create(extensionAPI.runtime);
 /** @type {(id: string) => HTMLInputElement} */
 const $ = id => /** @type {HTMLInputElement} */ (document.getElementById(id));
 let refreshing = false,
+  refreshPending = false,
   refreshFailed = false;
 /** @type {Record<string, ReplyAccess> | null} */
 let lastAccess = null;
@@ -134,7 +135,10 @@ function render(snapshot) {
   renderAccess(snapshot.access);
 }
 async function refresh() {
-  if (refreshing) return;
+  if (refreshing) {
+    refreshPending = true;
+    return;
+  }
   refreshing = true;
   try {
     const snapshot = await messages.send({ type: 'snapshot' }, 'Unable to load your data.');
@@ -145,6 +149,10 @@ async function refresh() {
     refreshFailed = true;
   } finally {
     refreshing = false;
+    if (refreshPending) {
+      refreshPending = false;
+      void refresh();
+    }
   }
 }
 $('extension-version').textContent = `v${extensionAPI.runtime.getManifest().version}`;

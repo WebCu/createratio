@@ -318,3 +318,35 @@ test('popup retries on tick after a failed snapshot and refreshes when becoming 
   assert.equal(p.messages.length, afterSecondFailure + 1);
   assert.equal(p.nodes.error.hidden, true);
 });
+test('popup coalesces storage changes received during an in-flight snapshot into one follow-up refresh', async () => {
+  const today = Core.localDate();
+  let snapshotCalls = 0;
+  const p = page('popup', {}, false, {
+    forward(message) {
+      if (message.type !== 'snapshot') return { ok: true };
+      snapshotCalls++;
+      return {
+        ok: true,
+        date: today,
+        day: { x: { createSec: snapshotCalls <= 2 ? 60 : 180 } },
+        settings: Core.settingsSnapshot(Core.DEFAULT_SETTINGS),
+        access: { x: accessState('x', snapshotCalls <= 2 ? {} : { remainingMs: 60000 }) },
+        websiteTimeEnabled: false
+      };
+    }
+  });
+  await p.ready();
+  assert.equal(p.messages.length, 1);
+  assert.equal(p.nodes['create-min'].textContent, '1.0m');
+  const release = p.holdMessage('snapshot');
+  p.change();
+  assert.equal(p.messages.length, 2);
+  p.change();
+  p.change();
+  assert.equal(p.messages.length, 2);
+  release();
+  await p.ready();
+  assert.equal(p.messages.length, 3);
+  assert.equal(p.nodes['create-min'].textContent, '3.0m');
+  assert.equal(p.nodes['access-sites'].children[0].children[0].children[1].textContent, '1:00 left · paused');
+});
