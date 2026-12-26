@@ -659,7 +659,7 @@ footer div {
       top: 0;
       pointer-events: auto;
     }
-    .page {
+    .arrival + .page {
       margin-top: calc(-1 * var(--arrival-height));
     }
   }
@@ -966,7 +966,7 @@ footer div {
     gap: 20px;
     overflow-wrap: anywhere;
   }
-  .page {
+  .arrival + .page {
     margin-top: 0;
   }
   .arrival-header {
