@@ -1,7 +1,7 @@
 (function (root, factory) {
   const commonJS = typeof module === 'object' && module.exports;
   const api = factory(
-    () => (commonJS ? require('../../core/core.js') : root.Core),
+    () => (commonJS ? require('../../core/tracker-core.js') : root.TrackerCore || root.Core),
     commonJS ? require('../../sites/index.js') : root.Sites
   );
   if (typeof module === 'object' && module.exports) module.exports = api;

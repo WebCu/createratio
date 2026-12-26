@@ -804,3 +804,45 @@ test('stored settings stay unchecked until Core parses them into preferences', t
   ])
     assert.match(rejected.stdout, new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS\\d+: .*${pattern}`));
 });
+
+test('tracker core types expose tracker primitives and reject scoring, creation-day, and CSV calls', t => {
+  const accepted = typeCheck(t, {
+    'accepted.js': [
+      '/** @type {ScrollFrictionStrength} */',
+      'const strength = TrackerCore.DEFAULT_SCROLL_FRICTION_STRENGTH;',
+      '/** @type {LocalDate} */',
+      'const today = TrackerCore.localDate();',
+      'const parts = TrackerCore.splitInterval(TrackerCore.asEpochTime(0), TrackerCore.asEpochTime(1000));',
+      'const pageNow = TrackerCore.asPageTime(performance.now());',
+      "const active = TrackerCore.activeMilliseconds({ start: pageNow, end: pageNow, lastInput: pageNow, visible: true, focused: true, mode: 'create' });",
+      '/** @param {unknown} value */',
+      'function check(value) {',
+      '  if (TrackerCore.validLocalDate(value) && TrackerCore.validScrollFrictionStrength(strength)) return [today, parts, active, value];',
+      '}',
+      ''
+    ].join('\n')
+  });
+  assert.equal(accepted.status, 0, accepted.stdout);
+  const rejected = typeCheck(t, {
+    'rejected.js': [
+      "/** @type {keyof typeof TrackerCore} */ const a = 'score';",
+      "/** @type {keyof typeof TrackerCore} */ const b = 'aggregate';",
+      "/** @type {keyof typeof TrackerCore} */ const c = 'creationDayFromStored';",
+      "/** @type {keyof typeof TrackerCore} */ const d = 'creditCreationDay';",
+      "/** @type {keyof typeof TrackerCore} */ const e = 'csv';",
+      ''
+    ].join('\n')
+  });
+  assert.notEqual(rejected.status, 0);
+  for (const [line, name] of [
+    [1, 'score'],
+    [2, 'aggregate'],
+    [3, 'creationDayFromStored'],
+    [4, 'creditCreationDay'],
+    [5, 'csv']
+  ])
+    assert.match(
+      rejected.stdout,
+      new RegExp(`rejected\\.js\\(${line},\\d+\\): error TS2322: Type '"${name}"' is not assignable`)
+    );
+});
