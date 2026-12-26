@@ -117,9 +117,11 @@ function render(snapshot) {
   $('score-card').setAttribute('data-score', hasActivity ? Core.scoreBand(score) : 'none');
   $('score-status').textContent = !hasActivity
     ? 'A fresh start. Make something today.'
-    : score >= 1
+    : score > 1
       ? 'You’re making more than you’re taking in.'
-      : 'A little more creating gets you to 1.0.';
+      : score === 1
+        ? 'You’re making as much as you’re taking in.'
+        : 'A little more creating gets you to 1.0.';
   $('create-min').textContent = minutes(total.createSec);
   $('consume-min').textContent = minutes(total.consumeSec);
   renderAccess(snapshot.access);
