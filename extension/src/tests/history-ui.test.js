@@ -32,6 +32,35 @@ test('popup and dashboard score cards follow the score colour band, staying neut
     assert.equal(p.nodes['score-card'].attributes['data-score'], 'none');
   }
 });
+test('popup and dashboard distinguish an exact 1.00 tie from scores above 1.00 while keeping the green band', async () => {
+  for (const name of ['popup', 'dashboard']) {
+    const p = page(name, { [Core.localDate()]: { x: { createSec: 60, consumeSec: 60 } } });
+    await p.ready();
+    assert.equal(p.nodes.score.textContent, '1.00');
+    assert.equal(p.nodes.score.style.color, Core.scoreColor(1));
+    assert.equal(p.nodes['score-card'].attributes['data-score'], 'high');
+    assert.equal(p.nodes['score-status'].textContent, 'You’re making as much as you’re taking in.');
+
+    p.setDay({ x: { consumeSec: 120, posts: 1 } });
+    p.refresh();
+    await p.ready();
+    assert.equal(p.nodes.score.textContent, '1.00');
+    assert.equal(p.nodes['score-card'].attributes['data-score'], 'high');
+    assert.equal(p.nodes['score-status'].textContent, 'You’re making as much as you’re taking in.');
+
+    p.setDay({ x: { createSec: 61, consumeSec: 60 } });
+    p.refresh();
+    await p.ready();
+    assert.equal(p.nodes['score-card'].attributes['data-score'], 'high');
+    assert.equal(p.nodes['score-status'].textContent, 'You’re making more than you’re taking in.');
+
+    p.setDay({ x: { createSec: 59, consumeSec: 60 } });
+    p.refresh();
+    await p.ready();
+    assert.equal(p.nodes['score-card'].attributes['data-score'], 'mid');
+    assert.equal(p.nodes['score-status'].textContent, 'A little more creating gets you to 1.0.');
+  }
+});
 test('Settings exports both retained histories in the existing CSV formats', async () => {
   const today = Core.localDate();
   const data = {
