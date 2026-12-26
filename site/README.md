@@ -53,7 +53,7 @@ For proxy mode, also pass `-f docker-compose.dev-proxy.yml` before `down`.
 If your editor replaces mounted files on save, rerun the launcher with
 `--force-recreate`.
 
-Previews serve only public assets and `LICENSE`, not the checkout, environment
+Previews serve only public assets, not the checkout, environment
 files, documentation, or tests. The Docker mounts are read-only; the launcher
 does not load a local `.env`. Export `WEB_PORT` explicitly to override it.
 Compose is for local development, not production hosting.
@@ -65,7 +65,7 @@ pnpm build:site
 ```
 
 Publish **`dist/site/`** with a static host, not the source directory. The build
-copies public assets (including `privacy.html` and `terms.html`) and licenses, fingerprints the
+copies public assets (including `privacy.html` and `terms.html`) and the Plausible license notice, fingerprints the
 locally served Plausible module and analytics loader, and rewrites their imports.
 Website and extension builds are independent. Hosting credentials and
 account-specific deployment configuration do not belong in source control.
@@ -128,5 +128,4 @@ The link also works without JavaScript. The activity graphic and notifications
 are illustrative, not personal data or live measurements.
 
 Run `pnpm test` and the [website verification checks](../docs/testing.md#website).
-The distributed site includes the [MIT license](../LICENSE) and the Plausible
-tracker's license notice.
+The distributed site includes the Plausible tracker's license notice.
