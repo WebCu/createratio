@@ -255,3 +255,98 @@ test('refreshing during an end-session action keeps the same control busy until 
   assert.equal(button.disabled, false);
   assert.equal(button.textContent, 'Request access');
 });
+test('idle popup does not poll snapshots when no countdown is running', async () => {
+  const p = page('popup');
+  await p.ready();
+  assert.equal(p.messages.length, 1);
+  for (let tick = 0; tick < 5; tick++) {
+    p.timer(1000);
+    await p.ready();
+  }
+  assert.equal(p.messages.length, 1);
+});
+test('popup ticks running countdowns locally and refreshes when a session expires or the date rolls over', async () => {
+  let now = new Date().setHours(23, 59, 55, 0);
+  const p = page('popup', {}, false, { now: () => now });
+  await p.ready();
+  p.state.access = { x: accessState('x', { remainingMs: 3000, expiresAt: now + 3000 }) };
+  p.change();
+  await p.ready();
+  const initialMessages = p.messages.length;
+  const status = p.nodes['access-sites'].children[0].children[0].children[1];
+  assert.equal(status.textContent, '0:03 left');
+  now += 1000;
+  p.timer(1000);
+  await p.ready();
+  assert.equal(status.textContent, '0:02 left');
+  assert.equal(p.messages.length, initialMessages);
+  now += 2000;
+  p.state.access = { x: accessState('x') };
+  p.timer(1000);
+  await p.ready();
+  assert.equal(p.messages.length, initialMessages + 1);
+  assert.equal(status.textContent, 'Blocked');
+  now += 3000;
+  p.timer(1000);
+  await p.ready();
+  assert.equal(p.messages.length, initialMessages + 2);
+});
+test('popup retries on tick after a failed snapshot and refreshes when becoming visible', async () => {
+  const p = page('popup');
+  await p.ready();
+  p.state.rejections.set('snapshot', new Error('Worker disconnected.'));
+  p.refresh();
+  await p.ready();
+  assert.equal(p.nodes.error.textContent, 'Worker disconnected.');
+  const afterFailure = p.messages.length;
+  p.state.rejections.delete('snapshot');
+  p.visible(false);
+  p.timer(1000);
+  await p.ready();
+  assert.equal(p.messages.length, afterFailure);
+  p.visible(true);
+  await p.ready();
+  assert.equal(p.messages.length, afterFailure + 1);
+  assert.equal(p.nodes.error.hidden, true);
+  p.state.rejections.set('snapshot', new Error('Worker disconnected.'));
+  p.refresh();
+  await p.ready();
+  const afterSecondFailure = p.messages.length;
+  p.state.rejections.delete('snapshot');
+  p.timer(1000);
+  await p.ready();
+  assert.equal(p.messages.length, afterSecondFailure + 1);
+  assert.equal(p.nodes.error.hidden, true);
+});
+test('popup coalesces storage changes received during an in-flight snapshot into one follow-up refresh', async () => {
+  const today = Core.localDate();
+  let snapshotCalls = 0;
+  const p = page('popup', {}, false, {
+    forward(message) {
+      if (message.type !== 'snapshot') return { ok: true };
+      snapshotCalls++;
+      return {
+        ok: true,
+        date: today,
+        day: { x: { createSec: snapshotCalls <= 2 ? 60 : 180 } },
+        settings: Core.settingsSnapshot(Core.DEFAULT_SETTINGS),
+        access: { x: accessState('x', snapshotCalls <= 2 ? {} : { remainingMs: 60000 }) },
+        websiteTimeEnabled: false
+      };
+    }
+  });
+  await p.ready();
+  assert.equal(p.messages.length, 1);
+  assert.equal(p.nodes['create-min'].textContent, '1.0m');
+  const release = p.holdMessage('snapshot');
+  p.change();
+  assert.equal(p.messages.length, 2);
+  p.change();
+  p.change();
+  assert.equal(p.messages.length, 2);
+  release();
+  await p.ready();
+  assert.equal(p.messages.length, 3);
+  assert.equal(p.nodes['create-min'].textContent, '3.0m');
+  assert.equal(p.nodes['access-sites'].children[0].children[0].children[1].textContent, '1:00 left · paused');
+});
