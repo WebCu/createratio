@@ -76,6 +76,9 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
       async get(name) {
         return alarms[name];
       },
+      async getAll() {
+        return Object.entries(alarms).map(([name, options]) => ({ name, scheduledTime: options?.when ?? 0 }));
+      },
       async create(name, options) {
         alarms[name] = options;
       },
@@ -198,14 +201,12 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
       for (const script of require('../../build.js').SITE_SCRIPTS)
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', script), 'utf8'), context);
       if (options.integrations) context.Sites = options.integrations;
+    } else if (file === 'core.js') {
+      for (const script of require('../../build.js').CORE_SCRIPTS)
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '../..', script), 'utf8'), context);
     } else
       vm.runInContext(
-        fs.readFileSync(
-          file === 'core.js'
-            ? path.join(__dirname, '../../core/core.js')
-            : path.join(__dirname, file === 'messages.js' ? '../shared' : '../background', file),
-          'utf8'
-        ),
+        fs.readFileSync(path.join(__dirname, file === 'messages.js' ? '../shared' : '../background', file), 'utf8'),
         context
       );
   };

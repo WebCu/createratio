@@ -1,8 +1,12 @@
 (function (root, factory) {
-  const api = factory(typeof module === 'object' && module.exports ? require('../sites/index.js') : root.Sites);
-  if (typeof module === 'object' && module.exports) module.exports = api;
+  const commonJS = typeof module === 'object' && module.exports;
+  const api = factory(
+    commonJS ? require('../sites/index.js') : root.Sites,
+    commonJS ? require('./tracker-core.js') : root.TrackerCore
+  );
+  if (commonJS) module.exports = api;
   else root.Core = api;
-})(globalThis, function (integrations) {
+})(globalThis, function (integrations, trackerCore) {
   'use strict';
   const FIELDS = /** @type {const} */ ([
     'consumeSec',
@@ -17,13 +21,32 @@
   ]);
   const catalog = /** @type {typeof Sites} */ (integrations);
   const { sites: SITES, validSiteId } = catalog;
+  const {
+    DELIVERY_LIMITS,
+    SCROLL_FRICTION_LIMITS,
+    DEFAULT_SCROLL_FRICTION_STRENGTH,
+    DEFAULT_TRACKED_SITES,
+    validScrollFrictionStrength,
+    secondsFromMilliseconds,
+    millisecondsFromSeconds,
+    asMilliseconds,
+    asEpochTime,
+    asPageTime,
+    timeAfter,
+    millisecondsBetween,
+    pageOriginFromClocks,
+    epochTimeFromPageTime,
+    trackingEnabled,
+    localDate,
+    validLocalDate,
+    activeMilliseconds,
+    splitInterval
+  } = /** @type {typeof TrackerCore} */ (trackerCore);
   const ACCESS_LIMITS = {
     minMinutes: /** @type {AccessMinutes} */ (1),
     maxMinutes: /** @type {AccessMinutes} */ (240)
   };
   const INTENTION_LIMITS = { minLength: 20, maxLength: 280 };
-  const SCROLL_FRICTION_LIMITS = { minStrength: 50, maxStrength: 95, step: 5 };
-  const DELIVERY_LIMITS = { maxPackets: 64, maxItems: 64, maxSeconds: 3600, maxIdLength: 100, receiptLimit: 512 };
   /** @returns {value is Intention} */
   function validIntention(value) {
     return (
@@ -48,10 +71,6 @@
     return /** @type {Milliseconds} */ (minutes * 60000);
   }
   /** @param {Milliseconds} milliseconds */
-  function secondsFromMilliseconds(milliseconds) {
-    return /** @type {Seconds} */ (milliseconds / 1000);
-  }
-  /** @param {Milliseconds} milliseconds */
   function minutesFromMilliseconds(milliseconds) {
     return /** @type {Minutes} */ (milliseconds / 60000);
   }
@@ -60,16 +79,8 @@
     return /** @type {Seconds} */ (minutes * 60);
   }
   /** @param {Seconds} seconds */
-  function millisecondsFromSeconds(seconds) {
-    return /** @type {Milliseconds} */ (seconds * 1000);
-  }
-  /** @param {Seconds} seconds */
   function minutesFromSeconds(seconds) {
     return /** @type {Minutes} */ (seconds / 60);
-  }
-  /** @param {number} milliseconds */
-  function asMilliseconds(milliseconds) {
-    return /** @type {Milliseconds} */ (milliseconds);
   }
   /** @param {number} seconds */
   function asSeconds(seconds) {
@@ -78,54 +89,6 @@
   /** @param {number} minutes */
   function asMinutes(minutes) {
     return /** @type {Minutes} */ (minutes);
-  }
-  /** @param {number} time */
-  function asEpochTime(time) {
-    return /** @type {EpochTime} */ (time);
-  }
-  /** @param {number} time */
-  function asPageTime(time) {
-    return /** @type {PageTime} */ (time);
-  }
-  /**
-   * @template {EpochTime | PageTime} T
-   * @param {T} time
-   * @param {Milliseconds} duration
-   * @returns {T}
-   */
-  function timeAfter(time, duration) {
-    return /** @type {T} */ (time + duration);
-  }
-  /**
-   * @template {EpochTime | PageTime} T
-   * @param {T} start
-   * @param {NoInfer<T>} end
-   */
-  function millisecondsBetween(start, end) {
-    return asMilliseconds(end - start);
-  }
-  /**
-   * @param {EpochTime} epochTime
-   * @param {PageTime} pageTime
-   */
-  function pageOriginFromClocks(epochTime, pageTime) {
-    return asEpochTime(epochTime - pageTime);
-  }
-  /**
-   * @param {PageTime} pageTime
-   * @param {EpochTime} pageOrigin
-   */
-  function epochTimeFromPageTime(pageTime, pageOrigin) {
-    return asEpochTime(pageOrigin + pageTime);
-  }
-  /** @returns {value is ScrollFrictionStrength} */
-  function validScrollFrictionStrength(value) {
-    return (
-      Number.isInteger(value) &&
-      value >= SCROLL_FRICTION_LIMITS.minStrength &&
-      value <= SCROLL_FRICTION_LIMITS.maxStrength &&
-      value % SCROLL_FRICTION_LIMITS.step === 0
-    );
   }
   /** @type {Record<AccessPreference, true>} */
   const ACCESS_PREFERENCES = { accessMinutes: true, waitMinutes: true };
@@ -138,8 +101,8 @@
     allowAboveGoal: false,
     intentionHistoryEnabled: false,
     scrollFrictionEnabled: true,
-    scrollFrictionStrength: /** @type {ScrollFrictionStrength} */ (50),
-    trackedSites: /** @type {string[]} */ (SITES.filter(site => site.defaultEnabled).map(site => site.id))
+    scrollFrictionStrength: DEFAULT_SCROLL_FRICTION_STRENGTH,
+    trackedSites: DEFAULT_TRACKED_SITES
   };
   /**
    * @param {unknown} value
@@ -278,9 +241,6 @@
     else delete siteOverrides[site];
     return { ...DEFAULT_SETTINGS, ...stored, siteOverrides };
   }
-  function trackingEnabled(site, settings = {}) {
-    return SITES.some(definition => definition.id === site) && trackingSelection(settings).includes(site);
-  }
   function recordedSites(day = {}) {
     return Object.keys(isRecord(day) ? day : {}).filter(validSiteId);
   }
@@ -385,22 +345,6 @@
   function badgeText(value) {
     return value >= 100 ? '99+' : value >= 10 ? value.toFixed(0) : value.toFixed(1);
   }
-  function localDate(date = new Date()) {
-    return /** @type {LocalDate} */ (
-      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-    );
-  }
-  /** @returns {value is LocalDate} */
-  function validLocalDate(value) {
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const [year, month, day] = value.split('-').map(Number);
-    const date = new Date(0);
-    date.setHours(12, 0, 0, 0);
-    date.setFullYear(year, month - 1, day);
-    return (
-      value.length === 10 && date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
-    );
-  }
   function recentDates(count = 7, now = new Date()) {
     return Array.from({ length: count }, (_, i) => {
       const d = new Date(now);
@@ -413,34 +357,6 @@
   }
   function classifyPage(state) {
     return catalog.forURL(state.url)?.classifyPage(state) || 'neutral';
-  }
-  /** @param {{ start: PageTime, end: PageTime, lastInput: PageTime | null, visible: boolean, focused: boolean, mode: string }} sample */
-  function activeMilliseconds({ start, end, lastInput, visible, focused, mode }) {
-    if (
-      lastInput === null ||
-      !visible ||
-      !focused ||
-      !['create', 'consume'].includes(mode) ||
-      end < start ||
-      end - start > 15000
-    )
-      return 0;
-    return Math.max(0, Math.min(end, lastInput + 30000) - Math.max(start, lastInput));
-  }
-  /**
-   * @param {EpochTime} start
-   * @param {EpochTime} end
-   */
-  function splitInterval(start, end) {
-    const parts = [];
-    for (let cursor = start; cursor < end; ) {
-      const date = new Date(cursor);
-      const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
-      const partEnd = asEpochTime(Math.min(end, midnight));
-      parts.push({ date: localDate(date), sec: secondsFromMilliseconds(millisecondsBetween(cursor, partEnd)) });
-      cursor = partEnd;
-    }
-    return parts;
   }
   function csv(all) {
     const columns = ['date', 'site', ...FIELDS, 'score'];
