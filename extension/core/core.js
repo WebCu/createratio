@@ -385,6 +385,11 @@
   function badgeText(value) {
     return value >= 100 ? '99+' : value >= 10 ? value.toFixed(0) : value.toFixed(1);
   }
+  /** @param {Milliseconds} milliseconds */
+  function countdown(milliseconds) {
+    const seconds = Math.max(0, Math.ceil(secondsFromMilliseconds(milliseconds)));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
   function localDate(date = new Date()) {
     return /** @type {LocalDate} */ (
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -504,6 +509,7 @@
     scoreBand,
     scoreColor,
     badgeText,
+    countdown,
     localDate,
     validLocalDate,
     recentDates,

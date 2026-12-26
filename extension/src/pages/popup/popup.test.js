@@ -113,6 +113,10 @@ test('popup shows active and paused budgets and retains request/end access actio
   p.change();
   await p.ready();
   assert.doesNotMatch(p.nodes['access-sites'].children[0].children[0].children[1].textContent, /paused/);
+  p.state.access.x = accessState('x', { remainingMs: 60000, expiresAt: Date.now() - 5000 });
+  p.change();
+  await p.ready();
+  assert.equal(p.nodes['access-sites'].children[0].children[0].children[1].textContent, '0:00 left');
 });
 test('popup opens Off sites directly without requesting a session', async () => {
   const p = page('popup');
