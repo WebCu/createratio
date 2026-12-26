@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
-const { BROWSERS, SITE_SCRIPTS, build } = require('../../build.js');
+const { BROWSERS, SITE_SCRIPTS, CORE_SCRIPTS, build } = require('../../build.js');
 
 async function temporaryOutput(t) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'c3-build-'));
@@ -15,7 +15,10 @@ async function temporaryOutput(t) {
 
 test('all browser bundles include the exact shared core and every referenced asset', async t => {
   const root = await temporaryOutput(t);
-  const core = await fs.readFile(path.join(__dirname, '../../core/core.js'), 'utf8');
+  const trackerCore = await fs.readFile(path.join(__dirname, '../../core/tracker-core.js'), 'utf8');
+  const core = (
+    await Promise.all(CORE_SCRIPTS.map(script => fs.readFile(path.join(__dirname, '../..', script), 'utf8')))
+  ).join('\n');
   const license = await fs.readFile(path.join(__dirname, '../../../LICENSE'), 'utf8');
   for (const browser of BROWSERS) {
     const output = await build(browser, root);
@@ -59,6 +62,7 @@ test('all browser bundles include the exact shared core and every referenced ass
       ...manifest.declarative_net_request.rule_resources.map(entry => entry.path)
     ];
     for (const asset of assets) assert.ok((await fs.stat(path.join(output, asset))).isFile(), `${browser}: ${asset}`);
+    assert.equal(await fs.readFile(path.join(output, 'tracker-core.js'), 'utf8'), trackerCore);
     assert.equal(await fs.readFile(path.join(output, 'core.js'), 'utf8'), core);
     assert.equal(await fs.readFile(path.join(output, 'LICENSE'), 'utf8'), license);
     assert.deepEqual(manifest.permissions, ['storage', 'alarms', 'declarativeNetRequestWithHostAccess', 'scripting']);
@@ -118,12 +122,13 @@ test('all browser bundles include the exact shared core and every referenced ass
     assert.equal(manifest.content_scripts[0].run_at, 'document_start');
     assert.deepEqual(manifest.content_scripts[0].js, ['sites.js', 'messages.js', 'lifecycle.js', 'access-guard.js']);
     assert.equal(manifest.content_scripts[1].world, 'MAIN');
+    assert.equal(manifest.content_scripts[2].js.includes('core.js'), false);
     assert.equal(
-      manifest.content_scripts[2].js.indexOf('sites.js') < manifest.content_scripts[2].js.indexOf('core.js'),
+      manifest.content_scripts[2].js.indexOf('sites.js') < manifest.content_scripts[2].js.indexOf('tracker-core.js'),
       true
     );
     assert.equal(
-      manifest.content_scripts[2].js.indexOf('core.js') < manifest.content_scripts[2].js.indexOf('messages.js'),
+      manifest.content_scripts[2].js.indexOf('tracker-core.js') < manifest.content_scripts[2].js.indexOf('messages.js'),
       true
     );
     assert.equal(
@@ -169,7 +174,7 @@ test('organized runtime sources ship unchanged at flat bundle paths with icons p
   ];
   for (const browser of BROWSERS) {
     const output = await build(browser, root);
-    const expectedFiles = ['manifest.json', 'sites.js', 'core.js', 'LICENSE', 'block-rules.json'];
+    const expectedFiles = ['manifest.json', 'sites.js', 'tracker-core.js', 'core.js', 'LICENSE', 'block-rules.json'];
     for (const directory of directories) {
       const source = path.join(__dirname, '..', directory);
       for (const file of await fs.readdir(source)) {
@@ -302,6 +307,29 @@ test('built plugin catalog and core execute in browser worlds and rebuilt bundle
   const root = await temporaryOutput(t);
   const output = await build('chrome', root);
   const originalBundle = await fs.readFile(path.join(output, 'sites.js'), 'utf8');
+  const trackerContext = vm.createContext({ URL });
+  for (const file of ['sites.js', 'tracker-core.js'])
+    vm.runInContext(await fs.readFile(path.join(output, file), 'utf8'), trackerContext);
+  assert.equal(trackerContext.Core, undefined);
+  assert.equal(trackerContext.TrackerCore.trackingEnabled('x'), true);
+  assert.equal(trackerContext.TrackerCore.validLocalDate('2026-10-11'), true);
+  assert.equal(trackerContext.TrackerCore.validScrollFrictionStrength(50), true);
+  for (const omitted of [
+    'FIELDS',
+    'score',
+    'aggregate',
+    'sumStats',
+    'creationDayFromStored',
+    'creditCreationDay',
+    'csv',
+    'settingsSnapshot',
+    'siteSettings',
+    'updatePreferences',
+    'recentDates',
+    'classifyPage',
+    'siteForURL'
+  ])
+    assert.equal(trackerContext.TrackerCore[omitted], undefined, omitted);
   const context = vm.createContext({ URL });
   for (const file of ['sites.js', 'core.js'])
     vm.runInContext(await fs.readFile(path.join(output, file), 'utf8'), context);

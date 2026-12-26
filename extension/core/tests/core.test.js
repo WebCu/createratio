@@ -778,9 +778,13 @@ test('default activation follows module declarations without treating familiar I
     { id: 'reading' }
   ];
   const context = vm.createContext({ Sites: { sites } });
+  vm.runInContext(fs.readFileSync(require.resolve('../tracker-core.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(require.resolve('../core.js'), 'utf8'), context);
+  assert.deepEqual(Array.from(context.TrackerCore.DEFAULT_TRACKED_SITES), ['example']);
   assert.deepEqual(Array.from(context.Core.DEFAULT_SETTINGS.trackedSites), ['example']);
+  assert.equal(context.TrackerCore.trackingEnabled('x'), false);
   assert.equal(context.Core.trackingEnabled('x'), false);
+  assert.equal(context.TrackerCore.trackingEnabled('example'), true);
   assert.equal(context.Core.trackingEnabled('example'), true);
   assert.equal(context.Core.trackingEnabled('reading'), false);
   assert.equal(context.Core.trackingEnabled('x', { trackedSites: ['x'] }), true);
@@ -1011,4 +1015,65 @@ test('restored prototype-named site overrides stay own entries', () => {
     unknown: 'keep'
   });
   assert.equal(C.siteSettings('__proto__', saved).accessMinutes, 30);
+});
+
+test('tracker core exposes only tracker runtime helpers and omits scoring, creation-day, and CSV logic', () => {
+  const TrackerCore = require('../tracker-core.js');
+  const expectedKeys = [
+    'DELIVERY_LIMITS',
+    'SCROLL_FRICTION_LIMITS',
+    'DEFAULT_SCROLL_FRICTION_STRENGTH',
+    'DEFAULT_TRACKED_SITES',
+    'validScrollFrictionStrength',
+    'secondsFromMilliseconds',
+    'millisecondsFromSeconds',
+    'asMilliseconds',
+    'asEpochTime',
+    'asPageTime',
+    'timeAfter',
+    'millisecondsBetween',
+    'pageOriginFromClocks',
+    'epochTimeFromPageTime',
+    'trackingEnabled',
+    'localDate',
+    'validLocalDate',
+    'activeMilliseconds',
+    'splitInterval'
+  ];
+  assert.deepEqual(Object.keys(TrackerCore).sort(), expectedKeys.sort());
+  assert.equal(TrackerCore.DEFAULT_SCROLL_FRICTION_STRENGTH, C.DEFAULT_SETTINGS.scrollFrictionStrength);
+  assert.deepEqual(TrackerCore.DEFAULT_TRACKED_SITES, C.DEFAULT_SETTINGS.trackedSites);
+  for (const key of expectedKeys) {
+    if (key === 'DEFAULT_SCROLL_FRICTION_STRENGTH' || key === 'DEFAULT_TRACKED_SITES') continue;
+    assert.equal(TrackerCore[key], C[key], key);
+  }
+  for (const omitted of [
+    'FIELDS',
+    'SITES',
+    'ACCESS_LIMITS',
+    'INTENTION_LIMITS',
+    'DEFAULT_SETTINGS',
+    'settingsSnapshot',
+    'siteSettings',
+    'updatePreferences',
+    'recordedSites',
+    'emptyStats',
+    'statsSnapshot',
+    'sumStats',
+    'aggregate',
+    'creationDayFromStored',
+    'creditCreationDay',
+    'score',
+    'validDailyTarget',
+    'dailyTarget',
+    'aboveDailyTarget',
+    'scoreBand',
+    'scoreColor',
+    'badgeText',
+    'recentDates',
+    'siteForURL',
+    'classifyPage',
+    'csv'
+  ])
+    assert.equal(Object.hasOwn(TrackerCore, omitted), false, omitted);
 });
