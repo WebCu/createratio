@@ -8,6 +8,7 @@
   --creating: #c3b1e8;
   --consuming: #dfd4f1;
   --arrival-height: 100vh;
+  --arrival-travel: clamp(160px, 32vh, 300px);
   font-family: "Trebuchet MS", "DejaVu Sans", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -442,8 +443,7 @@ footer div {
 }
 .arrival-stage {
   position: relative;
-  height: min(90vh, 800px);
-  min-height: 440px;
+  height: var(--arrival-height);
   overflow: hidden;
   background: var(--lavender);
   display: grid;
@@ -645,8 +645,27 @@ footer div {
   right: 11%;
   bottom: 12%;
 }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  @supports (mask-image: radial-gradient(circle, transparent, black)) or
+    (-webkit-mask-image: radial-gradient(circle, transparent, black)) {
+    .arrival {
+      height: calc(var(--arrival-height) + var(--arrival-travel));
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .arrival-stage {
+      position: sticky;
+      top: 0;
+      pointer-events: auto;
+    }
+    .page {
+      margin-top: calc(-1 * var(--arrival-height));
+    }
+  }
+}
 .has-arrival .arrival {
-  height: calc(var(--arrival-height) + clamp(160px, 32vh, 300px));
+  height: calc(var(--arrival-height) + var(--arrival-travel));
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -654,8 +673,6 @@ footer div {
 .has-arrival .arrival-stage {
   position: sticky;
   top: 0;
-  height: var(--arrival-height);
-  min-height: 0;
   pointer-events: auto;
   -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--aperture), #000 calc(var(--aperture) + 1px));
   mask-image: radial-gradient(circle at 50% 50%, transparent var(--aperture), #000 calc(var(--aperture) + 1px));
@@ -737,9 +754,7 @@ footer div {
 @supports (height: 100svh) {
   :root {
     --arrival-height: 100svh;
-  }
-  .has-arrival .arrival {
-    height: calc(var(--arrival-height) + clamp(160px, 32svh, 300px));
+    --arrival-travel: clamp(160px, 32svh, 300px);
   }
 }
 
@@ -937,14 +952,22 @@ footer div {
 @media (max-height: 38rem), (max-width: 20rem), (prefers-reduced-motion: reduce) {
   .arrival {
     --arrival-layout: compact;
+    height: auto;
+    z-index: auto;
+    pointer-events: auto;
   }
   .arrival-stage {
+    position: relative;
+    top: auto;
     height: auto;
     min-height: min(70vh, 640px);
     padding: 20px clamp(16px, 5vw, 32px);
     grid-template-rows: auto 1fr auto;
     gap: 20px;
     overflow-wrap: anywhere;
+  }
+  .page {
+    margin-top: 0;
   }
   .arrival-header {
     position: static;

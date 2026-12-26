@@ -45,6 +45,20 @@ test('hover wiggle is limited to opening distractions, not the stats card', () =
   assert.doesNotMatch(css, /\.example:hover/);
 });
 
+test('the opening stage and page match reveal geometry before arrival.js runs', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../styles.css'), 'utf8');
+  assert.match(css, /\.arrival-stage\s*\{[^}]*height:\s*var\(--arrival-height\);/);
+  assert.doesNotMatch(css, /\.arrival-stage\s*\{[^}]*height:\s*min\(90vh,\s*800px\);/);
+  assert.match(
+    css,
+    /@media \(scripting: enabled\) and \(prefers-reduced-motion: no-preference\)\s*\{\s*@supports \(mask-image: radial-gradient\(circle, transparent, black\)\) or\s*\(-webkit-mask-image: radial-gradient\(circle, transparent, black\)\)\s*\{[\s\S]*?\.arrival\s*\{[^}]*height:\s*calc\(var\(--arrival-height\) \+ var\(--arrival-travel\)\);[\s\S]*?\.arrival-stage\s*\{[^}]*position:\s*sticky;[\s\S]*?\.page\s*\{[^}]*margin-top:\s*calc\(-1 \* var\(--arrival-height\)\);/
+  );
+  assert.match(
+    css,
+    /@media \(max-height: 38rem\), \(max-width: 20rem\), \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.arrival\s*\{[^}]*height:\s*auto;[\s\S]*?\.arrival-stage\s*\{[^}]*position:\s*relative;[\s\S]*?\.page\s*\{[^}]*margin-top:\s*0;/
+  );
+});
+
 test('clicking the cue slowly reveals the homepage and stops at the end of the opening', () => {
   const h = harness();
   h.flush();
