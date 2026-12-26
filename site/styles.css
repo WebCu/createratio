@@ -645,25 +645,6 @@ footer div {
   right: 11%;
   bottom: 12%;
 }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  @supports (mask-image: radial-gradient(circle, transparent, black)) or
-    (-webkit-mask-image: radial-gradient(circle, transparent, black)) {
-    .arrival {
-      height: calc(var(--arrival-height) + var(--arrival-travel));
-      position: relative;
-      z-index: 2;
-      pointer-events: none;
-    }
-    .arrival-stage {
-      position: sticky;
-      top: 0;
-      pointer-events: auto;
-    }
-    .arrival + .page {
-      margin-top: calc(-1 * var(--arrival-height));
-    }
-  }
-}
 .has-arrival .arrival {
   height: calc(var(--arrival-height) + var(--arrival-travel));
   position: relative;
@@ -953,22 +934,14 @@ footer div {
 @media (max-height: 38rem), (max-width: 20rem), (prefers-reduced-motion: reduce) {
   .arrival {
     --arrival-layout: compact;
-    height: auto;
-    z-index: auto;
-    pointer-events: auto;
   }
   .arrival-stage {
-    position: relative;
-    top: auto;
     height: auto;
     min-height: min(70vh, 640px);
     padding: 20px clamp(16px, 5vw, 32px);
     grid-template-rows: auto 1fr auto;
     gap: 20px;
     overflow-wrap: anywhere;
-  }
-  .arrival + .page {
-    margin-top: 0;
   }
   .arrival-header {
     position: static;
