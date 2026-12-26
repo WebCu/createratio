@@ -178,3 +178,146 @@ test('hidden Settings and access pages do not amplify active-budget writes', asy
     await browser.cleanup();
   }
 });
+
+test('Settings saves broadcast refresh once per supported tab and skip unrelated tabs', async () => {
+  const { launch, evaluate, eventually, seedAccess, withFailureArtifacts } = await import('./chromium.mjs');
+  const { scrollFixture } = await import('./scrolling.mjs');
+  const browser = await launch(path.resolve(__dirname, '../../dist/chrome'));
+  try {
+    await withFailureArtifacts(browser, 'Settings save refresh broadcast deduplication', async () => {
+      const scroll = scrollFixture(browser);
+      await seedAccess(browser, ['x', 'linkedin'], { scrollFrictionEnabled: true, scrollFrictionStrength: 50 });
+      const xTab = await browser.page('https://x.com/home');
+      await eventually(
+        () => evaluate(browser, xTab.session, '!!document.querySelector("#synthetic-site")'),
+        'X tab loaded'
+      );
+      await eventually(() => scroll.isEnabled(xTab), 'initial scroll resistance enabled');
+      const liTab = await browser.page('https://www.linkedin.com/feed/');
+      await eventually(
+        () => evaluate(browser, liTab.session, '!!document.querySelector("#synthetic-site")'),
+        'LinkedIn tab loaded'
+      );
+      const unrelated1 = await browser.page('https://example.com/');
+      await eventually(
+        () => evaluate(browser, unrelated1.session, 'document.readyState === "complete"'),
+        'first unrelated tab loaded'
+      );
+      const unrelated2 = await browser.page('https://example.org/');
+      await eventually(
+        () => evaluate(browser, unrelated2.session, 'document.readyState === "complete"'),
+        'second unrelated tab loaded'
+      );
+      const settings = await browser.page(browser.origin + '/settings.html');
+      await eventually(
+        () => evaluate(browser, settings.session, '!!document.querySelector("#track-x")'),
+        'Settings rendered'
+      );
+      const instrument = source => `(() => {
+        globalThis.__refreshLog = [];
+        const orig = chrome.tabs.sendMessage.bind(chrome.tabs);
+        chrome.tabs.sendMessage = function(tabId, message, ...rest) {
+          if (message?.type === 'refresh') globalThis.__refreshLog.push({ source: ${JSON.stringify(source)}, tabId });
+          return orig(tabId, message, ...rest);
+        };
+      })()`;
+      await evaluate(browser, browser.worker, instrument('worker'));
+      await evaluate(browser, settings.session, instrument('settings'));
+      const supportedIds = new Set(
+        await evaluate(
+          browser,
+          browser.worker,
+          `chrome.tabs.query({ url: ['https://x.com/*', 'https://www.linkedin.com/*'] }).then(tabs => tabs.map(tab => tab.id))`
+        )
+      );
+      assert.equal(supportedIds.size, 2);
+      async function runSave(label, action, expectedSupported) {
+        await evaluate(browser, browser.worker, 'globalThis.__refreshLog.length = 0');
+        await evaluate(browser, settings.session, 'globalThis.__refreshLog.length = 0');
+        await evaluate(browser, settings.session, action);
+        await eventually(
+          () => evaluate(browser, settings.session, '!!document.querySelector("#save-status").textContent'),
+          `${label} saved`
+        );
+        await eventually(
+          () => evaluate(browser, browser.worker, `globalThis.__refreshLog.length >= ${expectedSupported}`),
+          `${label} broadcast reached supported tabs`
+        );
+        await new Promise(resolve => setTimeout(resolve, 150));
+        const workerLog = await evaluate(browser, browser.worker, 'globalThis.__refreshLog');
+        const settingsLog = await evaluate(browser, settings.session, 'globalThis.__refreshLog');
+        assert.deepEqual(settingsLog, [], `${label}: Settings must not broadcast tab refreshes directly`);
+        const all = [...workerLog, ...settingsLog];
+        assert.equal(
+          all.filter(entry => !supportedIds.has(entry.tabId)).length,
+          0,
+          `${label}: unrelated tabs must not receive refresh messages`
+        );
+        assert.equal(
+          all.filter(entry => supportedIds.has(entry.tabId)).length,
+          expectedSupported,
+          `${label}: unexpected supported-tab refresh count`
+        );
+      }
+      await runSave(
+        'scroll-friction-off',
+        `(() => { const el = document.querySelector('#scroll-friction-enabled'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        2
+      );
+      await browser.cdp.send('Page.bringToFront', {}, xTab.session);
+      await eventually(async () => (await scroll.isEnabled(xTab)) === false, 'scroll resistance disabled on X tab');
+      await browser.cdp.send('Page.bringToFront', {}, settings.session);
+      await eventually(
+        () =>
+          evaluate(
+            browser,
+            browser.worker,
+            'chrome.storage.local.get("_access").then(value => value._access?.x?.expiresAt === 0)'
+          ),
+        'X access paused while back on Settings'
+      );
+      await new Promise(resolve => setTimeout(resolve, 150));
+      await runSave(
+        'scroll-friction-on',
+        `(() => { const el = document.querySelector('#scroll-friction-enabled'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        2
+      );
+      await browser.cdp.send('Page.bringToFront', {}, xTab.session);
+      await eventually(async () => (await scroll.isEnabled(xTab)) === true, 'scroll resistance re-enabled on X tab');
+      await browser.cdp.send('Page.bringToFront', {}, settings.session);
+      await eventually(
+        () =>
+          evaluate(
+            browser,
+            browser.worker,
+            'chrome.storage.local.get("_access").then(value => value._access?.x?.expiresAt === 0)'
+          ),
+        'X access paused before remaining saves'
+      );
+      await new Promise(resolve => setTimeout(resolve, 150));
+      await runSave(
+        'scroll-friction-strength',
+        `(() => { const el = document.querySelector('#scroll-friction-strength'); el.value = '75'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        2
+      );
+      await runSave(
+        'allow-above-goal',
+        `(() => { const el = document.querySelector('#allow-above-goal'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        2
+      );
+      await runSave(
+        'tracking-off',
+        `(() => { const el = document.querySelector('#track-x'); el.checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        4
+      );
+      await runSave(
+        'tracking-on',
+        `(() => { const el = document.querySelector('#track-x'); el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+        2
+      );
+      assert.deepEqual(browser.errors, []);
+    });
+  } finally {
+    await browser.cleanup();
+  }
+});

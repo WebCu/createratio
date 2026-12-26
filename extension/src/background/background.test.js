@@ -1894,3 +1894,53 @@ test('a lost ingest acknowledgement retries the identical packet through the wor
   assert.equal(w.data['2026-10-11'].x.posts, 1);
   assert.equal(w.data['2026-10-11'].x.consumeSec, 5);
 });
+
+test('settings saves broadcast refresh once per supported tab and ignore unrelated tabs', async () => {
+  const settingsPage = { id: 'test-extension', url: 'chrome-extension://test-extension/settings.html', frameId: 0 };
+  const allTabs = [
+    { id: 1, url: 'https://x.com/home' },
+    { id: 2, url: 'https://www.linkedin.com/feed/' },
+    { id: 3, url: 'https://example.com/' },
+    { id: 4, url: 'chrome-extension://test-extension/settings.html' }
+  ];
+  const matches = ['https://x.com/*', 'https://www.linkedin.com/*'];
+  for (const browser of ['chrome', 'browser']) {
+    const queries = [],
+      sent = [];
+    const w = worker({}, browser, new Date(2026, 9, 11, 12).getTime(), {
+      emitStorageChanges: true,
+      contentScripts: [{ matches }, { matches: ['https://x.com/*'] }],
+      queryTabs(query) {
+        queries.push(structuredClone(query));
+        if (!Array.isArray(query.url)) return allTabs;
+        return allTabs.filter(tab => query.url.some(pattern => tab.url.startsWith(pattern.slice(0, -1))));
+      },
+      sendTabMessage(id, message) {
+        sent.push({ id, ...structuredClone(message) });
+      }
+    });
+    for (const command of [
+      { type: 'scroll-friction-setting', enabled: false, strength: 50 },
+      { type: 'scroll-friction-setting', enabled: true, strength: 75 },
+      { type: 'access-goal-setting', enabled: true },
+      { type: 'tracking', site: 'x', enabled: false }
+    ]) {
+      queries.length = 0;
+      sent.length = 0;
+      assert.equal((await w.send(command, settingsPage)).ok, true);
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(
+        queries.some(query => !Array.isArray(query.url)),
+        false
+      );
+      assert.deepEqual(
+        queries.filter(query => JSON.stringify(query.url) === JSON.stringify(matches)),
+        [{ url: matches }]
+      );
+      assert.deepEqual(sent, [
+        { id: 1, type: 'refresh' },
+        { id: 2, type: 'refresh' }
+      ]);
+    }
+  }
+});
