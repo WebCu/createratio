@@ -178,6 +178,15 @@ test('legal pages are discoverable and their local links and anchors resolve', a
       }
     }
   }
+  const privacy = (await request('/privacy.html')).body;
+  assert.ok(
+    privacy.includes('href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"'),
+    'privacy links to current Chrome Web Store Limited Use policy'
+  );
+  assert.ok(
+    !privacy.includes('https://developer.chrome.com/docs/webstore/program-policies/user-data"'),
+    'privacy does not link to deprecated Chrome Web Store user-data URL'
+  );
   for (const page of ['popup', 'settings', 'blocked']) {
     const html = await readFile(path.join(root, 'extension/src/pages', page, `${page}.html`), 'utf8');
     assert.ok(html.includes(`href="${origin}/privacy.html"`), `${page} links to privacy`);
