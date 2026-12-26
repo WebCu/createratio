@@ -158,11 +158,13 @@ function renderRatio(days) {
   $('score-card').setAttribute('data-score', hasActivity ? Core.scoreBand(score) : 'none');
   $('score-status').textContent = !hasActivity
     ? 'A fresh start. Make something today.'
-    : score >= 1
+    : score > 1
       ? 'You’re making more than you’re taking in.'
-      : score >= 0.5
-        ? 'A little more creating gets you to 1.0.'
-        : 'One thoughtful reply is a great start.';
+      : score === 1
+        ? 'You’re making as much as you’re taking in.'
+        : score >= 0.5
+          ? 'A little more creating gets you to 1.0.'
+          : 'One thoughtful reply is a great start.';
   $('create-min').textContent = minutes(total.createSec);
   $('consume-min').textContent = minutes(total.consumeSec);
   for (const key of ['posts', 'replies', 'comments', 'likes', 'quotes', 'reposts', 'bookmarks'])
