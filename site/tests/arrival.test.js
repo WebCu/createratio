@@ -248,6 +248,9 @@ function harness({
     getElementById: id => (id === 'main' ? main : ['install', 'your-space'].includes(id) ? anchor : null),
     addEventListener(name, fn) {
       documentEvents[name] = fn;
+    },
+    removeEventListener(name, fn) {
+      if (documentEvents[name] === fn) delete documentEvents[name];
     }
   };
   vm.runInNewContext(source, {
@@ -292,6 +295,7 @@ function harness({
     properties,
     scrolls,
     window,
+    document,
     arrival,
     stage,
     pageLink,
@@ -491,13 +495,18 @@ test('pointer focus during partial reveal does not jump scroll while keyboard fo
   }
 });
 
-test('arrival.js enables reveal geometry before first paint while loading and restores static flow if initialization fails', () => {
+test('arrival.js enables reveal geometry before first paint, initializes at interactive before DOMContentLoaded, and restores static flow if initialization fails', () => {
   const ready = harness({ readyState: 'loading' });
   assert.equal(ready.classes.has('has-arrival'), true);
   assert.equal(ready.windowEvents.scroll, undefined);
-  ready.documentEvents.DOMContentLoaded();
+  ready.documentEvents.readystatechange();
+  assert.equal(ready.windowEvents.scroll, undefined);
+  ready.document.readyState = 'interactive';
+  ready.documentEvents.readystatechange();
   assert.equal(ready.classes.has('has-arrival'), true);
   assert.equal(typeof ready.windowEvents.scroll.fn, 'function');
+  assert.equal(ready.documentEvents.readystatechange, undefined);
+  assert.equal(ready.documentEvents.DOMContentLoaded, undefined);
 
   for (const options of [
     { readyState: 'loading', reduced: true },
@@ -514,7 +523,8 @@ test('arrival.js enables reveal geometry before first paint while loading and re
   ]) {
     const h = harness(options);
     assert.equal(h.classes.has('has-arrival'), true);
-    h.documentEvents.DOMContentLoaded();
+    h.document.readyState = 'interactive';
+    h.documentEvents.readystatechange();
     assert.equal(h.classes.has('has-arrival'), false);
   }
 });

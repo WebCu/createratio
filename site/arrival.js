@@ -148,23 +148,28 @@
     if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' }));
   }
 
+  function safeInitialize() {
+    try {
+      initialize();
+    } catch {
+      document.documentElement.classList.remove('has-arrival');
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.documentElement.classList.toggle(
       'has-arrival',
       !reducedMotion.matches && supportsMask && !compactViewport.matches
     );
-    document.addEventListener(
-      'DOMContentLoaded',
-      () => {
-        try {
-          initialize();
-        } catch {
-          document.documentElement.classList.remove('has-arrival');
-        }
-      },
-      { once: true }
-    );
+    const onReady = () => {
+      if (document.readyState === 'loading') return;
+      document.removeEventListener('readystatechange', onReady);
+      document.removeEventListener('DOMContentLoaded', onReady);
+      safeInitialize();
+    };
+    document.addEventListener('readystatechange', onReady);
+    document.addEventListener('DOMContentLoaded', onReady);
   } else {
-    initialize();
+    safeInitialize();
   }
 })();
