@@ -42,7 +42,7 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/index.html?preview=1', 'site/index.html', 'text/html'],
     ['/privacy.html', 'site/privacy.html', 'text/html'],
     ['/terms.html', 'site/terms.html', 'text/html'],
-    ['/llms.txt', 'site/llms.txt', 'text/plain'],
+    ['/llms.txt', 'site/llms.txt', 'text/plain; charset=utf-8'],
     ['/robots.txt', 'site/robots.txt', 'text/plain'],
     ['/sitemap.xml', 'site/sitemap.xml', 'application/xml'],
     ['/styles.css', 'site/styles.css', 'text/css'],
@@ -85,7 +85,7 @@ test('built preview delivers discoverable agent and crawler assets without expos
   assert.equal(new URL(schema.url).protocol, 'https:');
   for (const link of schema.downloadUrl) assert.ok(homepage.includes(`href="${link}"`));
   for (const [url, type] of [
-    ['/llms.txt', 'text/plain'],
+    ['/llms.txt', 'text/plain; charset=utf-8'],
     ['/robots.txt', 'text/plain'],
     ['/sitemap.xml', 'application/xml']
   ]) {
