@@ -170,6 +170,9 @@ const SiteAccess = (() => {
       stored.settings?.allowAboveGoal === true &&
       Core.aboveDailyTarget(Core.score(Core.aggregate(stored[date])), Core.dailyTarget(stored.settings));
     const current = await api.declarativeNetRequest.getSessionRules();
+    const existingAlarms = api.alarms.getAll
+      ? new Map((await api.alarms.getAll()).map(alarm => [alarm.name, alarm.scheduledTime]))
+      : null;
     const access = accessState(stored._access);
     const dayStart = Core.asEpochTime(new Date(clock.getFullYear(), clock.getMonth(), clock.getDate()).getTime());
     const midnight = Core.asEpochTime(new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1).getTime());
@@ -201,8 +204,11 @@ const SiteAccess = (() => {
       });
       if (decision.rules === 'unrestricted') rules.push(...definition.unrestrictedRules);
       else if (decision.rules === 'session') rules.push(...definition.sessionRules);
-      if (decision.alarmAt !== null) await api.alarms.create('access-' + site, { when: decision.alarmAt });
-      else await api.alarms.clear('access-' + site);
+      const alarmName = 'access-' + site;
+      if (decision.alarmAt !== null) {
+        if (!existingAlarms || existingAlarms.get(alarmName) !== decision.alarmAt)
+          await api.alarms.create(alarmName, { when: decision.alarmAt });
+      } else if (!existingAlarms || existingAlarms.has(alarmName)) await api.alarms.clear(alarmName);
       if (decision.expire) expired.push(site);
       if (decision.clearWindows) delete windows[site];
       else if (decision.window) updateWindows(windows, site, decision.window.start, decision.window.end);
@@ -237,8 +243,10 @@ const SiteAccess = (() => {
       ...(JSON.stringify(windows) !== originalWindows ? { _accessWindows: windows } : {})
     };
     if (Object.keys(changes).length) await api.storage.local.set(changes);
-    if (GATED_SITE_IDS.some(site => access[site]?.date)) await api.alarms.create('access-midnight', { when: midnight });
-    else await api.alarms.clear('access-midnight');
+    if (GATED_SITE_IDS.some(site => access[site]?.date)) {
+      if (!existingAlarms || existingAlarms.get('access-midnight') !== midnight)
+        await api.alarms.create('access-midnight', { when: midnight });
+    } else if (!existingAlarms || existingAlarms.has('access-midnight')) await api.alarms.clear('access-midnight');
     await Promise.all(expired.map(closeTabs));
     if (restart) await api.storage.session.set({ _accessInitialized: true });
     return Object.fromEntries(
