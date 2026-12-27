@@ -72,6 +72,12 @@ test('every published HTML page has consistent social metadata, icons, and site 
   assert.ok(fs.existsSync(path.join(output, 'og-card.png')));
   assert.ok(fs.existsSync(path.join(output, 'favicon-48.png')));
   assert.ok(fs.existsSync(path.join(output, 'apple-touch-icon.png')));
+  const articlePages = new Set([
+    'intentional-browsing.html',
+    'slow-scrolling.html',
+    'creation-vs-consumption-ratio.html',
+    'vs-site-blockers.html'
+  ]);
   for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
@@ -81,7 +87,7 @@ test('every published HTML page has consistent social metadata, icons, and site 
     assert.deepEqual(metadata(html, 'property', 'og:url'), [canonical(html)], filename);
     assert.deepEqual(
       metadata(html, 'property', 'og:type'),
-      [['intentional-browsing.html', 'slow-scrolling.html'].includes(filename) ? 'article' : 'website'],
+      [articlePages.has(filename) ? 'article' : 'website'],
       filename
     );
     assert.deepEqual(metadata(html, 'property', 'og:site_name'), ['CreateRatio'], filename);
@@ -210,7 +216,12 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
       .replace(/\s+/g, ' ')
       .trim();
   };
-  for (const filename of ['intentional-browsing.html', 'slow-scrolling.html']) {
+  for (const filename of [
+    'intentional-browsing.html',
+    'slow-scrolling.html',
+    'creation-vs-consumption-ratio.html',
+    'vs-site-blockers.html'
+  ]) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const scriptTags = attributes(html, 'script');
     assert.equal(scriptTags.length, 2, `${filename}: only Article and FAQPage JSON-LD script tags are present`);
@@ -261,6 +272,11 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
     }
     assert.match(html, /<link rel="alternate" type="text\/plain" href="llms\.txt"/, filename);
   }
+  const compareHtml = fs.readFileSync(path.join(output, 'vs-site-blockers.html'), 'utf8');
+  const tableMatch = compareHtml.match(/<table class="compare-table">([\s\S]*?)<\/table>/);
+  assert.ok(tableMatch, 'vs-site-blockers.html includes a structured comparison matrix table');
+  assert.equal([...tableMatch[1].matchAll(/<th scope="col"/g)].length, 4, 'comparison matrix has 4 column headers');
+  assert.ok([...tableMatch[1].matchAll(/<th scope="row">/g)].length >= 8, 'comparison matrix has structured rows');
 });
 
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
@@ -316,14 +332,43 @@ test('published HTML pages form a connected internal link graph with legal page 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
   assert.ok(indexLinks.includes('intentional-browsing.html'), 'index.html links to intentional-browsing.html');
   assert.ok(indexLinks.includes('slow-scrolling.html'), 'index.html links to slow-scrolling.html');
+  assert.ok(
+    indexLinks.includes('creation-vs-consumption-ratio.html'),
+    'index.html links to creation-vs-consumption-ratio.html'
+  );
+  assert.ok(indexLinks.includes('vs-site-blockers.html'), 'index.html links to vs-site-blockers.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
   const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
   assert.ok(privacyLinks.includes('ios-privacy.html'), 'privacy.html links to ios-privacy.html');
 
+  const guideLinks = attributes(pages['intentional-browsing.html'], 'a').map(link => link.href);
+  assert.ok(guideLinks.includes('slow-scrolling.html'), 'intentional-browsing.html links to slow-scrolling.html');
+  assert.ok(
+    guideLinks.includes('creation-vs-consumption-ratio.html'),
+    'intentional-browsing.html links to creation-vs-consumption-ratio.html'
+  );
+  assert.ok(guideLinks.includes('vs-site-blockers.html'), 'intentional-browsing.html links to vs-site-blockers.html');
+  const ratioLinks = attributes(pages['creation-vs-consumption-ratio.html'], 'a').map(link => link.href);
+  assert.ok(
+    ratioLinks.includes('intentional-browsing.html'),
+    'creation-vs-consumption-ratio.html links to intentional-browsing.html'
+  );
+
   for (const [filename, expectedNav] of [
-    ['intentional-browsing.html', ['./', 'intentional-browsing.html', 'privacy.html', 'terms.html']],
-    ['slow-scrolling.html', ['./', 'intentional-browsing.html', 'slow-scrolling.html', 'privacy.html', 'terms.html']]
+    [
+      'intentional-browsing.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+    ],
+    ['slow-scrolling.html', ['./', 'intentional-browsing.html', 'slow-scrolling.html', 'privacy.html', 'terms.html']],
+    [
+      'creation-vs-consumption-ratio.html',
+      ['./', 'intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'privacy.html', 'terms.html']
+    ],
+    [
+      'vs-site-blockers.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+    ]
   ]) {
     const guideHtml = pages[filename];
     const guideHeader = guideHtml.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
@@ -334,7 +379,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     assert.deepEqual(
       guideNavLinks.map(link => link.href),
       expectedNav,
-      `${filename} header navigation links expected pages`
+      `${filename} header navigation links expected destinations`
     );
     assert.deepEqual(
       guideNavLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
@@ -352,6 +397,8 @@ test('published HTML pages form a connected internal link graph with legal page 
       './',
       'intentional-browsing.html',
       'slow-scrolling.html',
+      'creation-vs-consumption-ratio.html',
+      'vs-site-blockers.html',
       'privacy.html',
       'terms.html',
       'llms.txt'
@@ -367,8 +414,6 @@ test('published HTML pages form a connected internal link graph with legal page 
       `${filename} marks only itself as current in footer`
     );
   }
-  const intentionalLinks = attributes(pages['intentional-browsing.html'], 'a').map(link => link.href);
-  assert.ok(intentionalLinks.includes('slow-scrolling.html'), 'intentional-browsing.html links to slow-scrolling.html');
 
   for (const [filename, expectedCurrent] of [
     ['privacy.html', ['privacy.html']],

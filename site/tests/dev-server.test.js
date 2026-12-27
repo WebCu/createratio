@@ -42,6 +42,8 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/index.html?preview=1', 'site/index.html', 'text/html'],
     ['/intentional-browsing.html', 'site/intentional-browsing.html', 'text/html'],
     ['/slow-scrolling.html', 'site/slow-scrolling.html', 'text/html'],
+    ['/creation-vs-consumption-ratio.html', 'site/creation-vs-consumption-ratio.html', 'text/html'],
+    ['/vs-site-blockers.html', 'site/vs-site-blockers.html', 'text/html'],
     ['/privacy.html', 'site/privacy.html', 'text/html'],
     ['/ios-privacy.html', 'site/ios-privacy.html', 'text/html'],
     ['/terms.html', 'site/terms.html', 'text/html'],
