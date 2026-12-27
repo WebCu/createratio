@@ -166,8 +166,12 @@ function harness({
   const storage = new Map(seen ? [['createratio.arrivalSeen', '1']] : []);
   const hintEvents = {};
   const replayEvents = {};
+  const hintFocusCalls = [];
   const scrollHint = {
     hidden: false,
+    focus(options) {
+      hintFocusCalls.push(options);
+    },
     addEventListener(name, fn) {
       hintEvents[name] = fn;
     }
@@ -334,6 +338,7 @@ function harness({
     flush,
     scroll,
     scrollHint,
+    hintFocusCalls,
     replayLink,
     storage,
     timers,
@@ -600,6 +605,8 @@ test('first visit records localStorage when revealed, returning visitors skip be
   assert.equal(returning.classes.has('arrival-skipped'), false);
   assert.equal(returning.classes.has('has-arrival'), true);
   assert.equal(returning.window.scrollY, 0);
+  assert.equal(returning.hintFocusCalls.length, 1);
+  assert.equal(returning.hintFocusCalls[0].preventScroll, true);
 
   const reduced = harness({ readyState: 'loading', reduced: true });
   assert.equal(reduced.classes.has('arrival-skipped'), true);

@@ -127,6 +127,7 @@
       configure();
       window.scrollTo({ top: 0, behavior: 'instant' });
       if (enabled) measure();
+      scrollHint?.focus?.({ preventScroll: true });
     }
 
     function render() {
