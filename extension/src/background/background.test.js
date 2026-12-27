@@ -10,7 +10,10 @@ test('initializes Chromium and Firefox backgrounds with their available storage 
     w.install();
     assert.equal((await w.send({ type: 'snapshot' })).ok, true);
     assert.deepEqual(w.accessLevels, browser === 'chrome' ? ['TRUSTED_CONTEXTS'] : []);
-    assert.equal(w.alarms['daily-badge'].periodInMinutes, 1);
+    const clock = new Date(w.now);
+    assert.deepEqual(w.alarms['daily-badge'], {
+      when: new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1).getTime()
+    });
     assert.equal((await w.send(packet('first'))).ok, true);
     assert.equal(w.data[C.localDate()].x.consumeSec, 5);
   }
@@ -1943,4 +1946,64 @@ test('settings saves broadcast refresh once per supported tab and ignore unrelat
       ]);
     }
   }
+});
+
+test('daily-badge schedules one-shot local-midnight alarm, resets badge on rollover, and avoids redundant writes', async () => {
+  const now = new Date(2026, 9, 12, 23, 59, 30).getTime();
+  const oct13 = new Date(2026, 9, 13).getTime();
+  const oct14 = new Date(2026, 9, 14).getTime();
+  const created = [];
+  const w = worker({ [C.localDate(new Date(now))]: { x: { posts: 1 } } }, 'chrome', now, {
+    onAlarmCreate(name, entry) {
+      if (name === 'daily-badge') created.push(structuredClone(entry));
+    }
+  });
+  const before = await w.send({ type: 'snapshot' });
+  assert.equal(before.ok, true);
+  assert.equal(w.badge.text, C.badgeText(C.score(C.aggregate(before.day))));
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct13 });
+  assert.equal(created.length, 1);
+  await w.send({ type: 'snapshot' });
+  assert.equal(created.length, 1);
+  w.advance(60000);
+  w.alarm('daily-badge');
+  await w.send({ type: 'access-status' });
+  assert.equal(w.badge.text, C.badgeText(0));
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct14 });
+  assert.equal(created.length, 2);
+});
+
+test('daily-badge replaces a legacy 1-minute periodic alarm on startup and upgrade', async () => {
+  const now = new Date(2026, 9, 12, 12, 0, 0).getTime();
+  const oct13 = new Date(2026, 9, 13).getTime();
+  for (const browser of ['chrome', 'browser']) {
+    const w = worker({}, browser, now, {
+      alarms: { 'daily-badge': { periodInMinutes: 1, when: now + 60000 } }
+    });
+    w.install();
+    assert.equal((await w.send({ type: 'access-status' })).ok, true);
+    assert.deepEqual(w.alarms['daily-badge'], { when: oct13 });
+  }
+});
+
+test('worker startup after missed midnight refreshes badge and reschedules daily-badge without onStartup', async () => {
+  const now = new Date(2026, 9, 13, 9, 0, 0).getTime();
+  const oct13 = new Date(2026, 9, 13).getTime();
+  const oct14 = new Date(2026, 9, 14).getTime();
+  const w = worker({ '2026-10-12': { x: { posts: 1 } } }, 'chrome', now, {
+    alarms: { 'daily-badge': { when: oct13 } }
+  });
+  assert.equal((await w.send({ type: 'access-status' })).ok, true);
+  assert.equal(w.badge.text, C.badgeText(0));
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct14 });
+});
+
+test('daily-badge firing slightly before midnight re-arms for the upcoming midnight', async () => {
+  const oct13 = new Date(2026, 9, 13).getTime();
+  const w = worker({}, 'chrome', oct13 - 50);
+  assert.equal((await w.send({ type: 'snapshot' })).ok, true);
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct13 });
+  w.alarm('daily-badge');
+  assert.equal((await w.send({ type: 'access-status' })).ok, true);
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct13 });
 });

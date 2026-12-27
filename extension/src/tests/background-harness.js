@@ -15,7 +15,7 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     websitePermissions = false;
   const badge = {},
     accessLevels = [],
-    alarms = {},
+    alarms = options.alarms ? structuredClone(options.alarms) : {},
     tabs = [],
     events = {},
     errors = [];
@@ -74,13 +74,26 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
         }
       },
       async get(name) {
-        return alarms[name];
+        const entry = alarms[name];
+        return entry
+          ? {
+              name,
+              scheduledTime: entry.when ?? 0,
+              ...(entry.periodInMinutes === undefined ? {} : { periodInMinutes: entry.periodInMinutes })
+            }
+          : undefined;
       },
       async getAll() {
-        return Object.entries(alarms).map(([name, options]) => ({ name, scheduledTime: options?.when ?? 0 }));
+        return Object.entries(alarms).map(([name, entry]) => ({
+          name,
+          scheduledTime: entry?.when ?? 0,
+          ...(entry?.periodInMinutes === undefined ? {} : { periodInMinutes: entry.periodInMinutes })
+        }));
       },
-      async create(name, options) {
-        alarms[name] = options;
+      async create(name, entry) {
+        const cloned = structuredClone(entry);
+        options.onAlarmCreate?.(name, cloned);
+        alarms[name] = cloned;
       },
       async clear(name) {
         delete alarms[name];
@@ -284,7 +297,10 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     },
     install: () => installed(),
     startup: () => started(),
-    alarm: name => alarmListener({ name }),
+    alarm: name => {
+      if (alarms[name] && alarms[name].periodInMinutes === undefined) delete alarms[name];
+      return alarmListener({ name });
+    },
     send(message, sender = { id: 'test-extension', tab: { id: 1 }, frameId: 0, url: 'https://x.com/home' }) {
       return new Promise(resolve => listener(message, sender, result => resolve(structuredClone(result))));
     }
