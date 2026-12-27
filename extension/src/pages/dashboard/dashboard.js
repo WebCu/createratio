@@ -13,6 +13,8 @@ let reportURL = null,
   reportTimer = null,
   reportVersion = 0;
 let errorVersion = 0;
+/** @type {Set<HistoryKind>} */
+const exporting = new Set();
 function nextDay() {
   const now = new Date();
   setTimeout(
@@ -119,7 +121,7 @@ function renderWebsites(days) {
     row.append(name, time, share);
     $('website-sites').append(row);
   });
-  $('website-export').disabled = false;
+  $('website-export').disabled = exporting.has('websites');
 }
 function renderIntentions() {
   const entries = intentions;
@@ -183,7 +185,7 @@ function renderRatio(days) {
     }
     $('sites').append(row);
   }
-  $('export').disabled = false;
+  $('export').disabled = exporting.has('ratio');
   chart(days);
 }
 async function refresh(requested = false) {
@@ -256,10 +258,13 @@ $('website-range').addEventListener('change', () => {
   void refresh(true);
 });
 /** @param {HistoryKind} kind */
-async function exportHistory(kind) {
+async function exportHistory(kind, button) {
+  if (button.disabled || exporting.has(kind)) return;
   const version = reportVersion;
   const websites = kind === 'websites';
   const failure = websites ? 'Unable to export website time.' : 'Unable to export history.';
+  exporting.add(kind);
+  button.disabled = true;
   try {
     if (websites) {
       await messages.send({ type: 'snapshot' }, failure);
@@ -278,6 +283,9 @@ async function exportHistory(kind) {
     error();
   } catch (e) {
     error(e.message);
+  } finally {
+    exporting.delete(kind);
+    button.disabled = false;
   }
 }
 const sharing = SocialSharing.mount({
@@ -322,8 +330,8 @@ $('report-export').addEventListener('click', async () => {
     button.disabled = false;
   }
 });
-$('website-export').addEventListener('click', () => exportHistory('websites'));
-$('export').addEventListener('click', () => exportHistory('ratio'));
+$('website-export').addEventListener('click', () => exportHistory('websites', $('website-export')));
+$('export').addEventListener('click', () => exportHistory('ratio', $('export')));
 extensionAPI.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && Object.hasOwn(changes, '_historyReset')) {
     reportVersion++;
