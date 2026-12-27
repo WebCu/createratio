@@ -523,28 +523,27 @@ test('published HTML pages form a connected internal link graph with legal page 
     'blog/creation-vs-consumption-ratio.html links to intentional-browsing.html'
   );
 
-  for (const [filename, currentHref, expectedNav] of [
-    ['blog/index.html', './', ['../', './', 'vs-site-blockers.html', '../privacy.html', '../terms.html']],
-    [
-      'blog/intentional-browsing.html',
-      'intentional-browsing.html',
-      ['../', './', 'intentional-browsing.html', '../privacy.html', '../terms.html']
-    ],
-    [
-      'blog/slow-scrolling.html',
-      'slow-scrolling.html',
-      ['../', './', 'slow-scrolling.html', '../privacy.html', '../terms.html']
-    ],
-    [
-      'blog/creation-vs-consumption-ratio.html',
-      'creation-vs-consumption-ratio.html',
-      ['../', './', 'creation-vs-consumption-ratio.html', '../privacy.html', '../terms.html']
-    ],
-    [
-      'blog/vs-site-blockers.html',
-      'vs-site-blockers.html',
-      ['../', './', 'vs-site-blockers.html', '../privacy.html', '../terms.html']
-    ]
+  const blogNav = ['../ios.html', '../#install', './', '../#faq', 'https://github.com/WebCu/createratio'];
+  const blogFooterTargets = [
+    '../',
+    '../ios.html',
+    '../#install',
+    './',
+    '../#faq',
+    '../privacy.html',
+    '../ios-privacy.html',
+    '../terms.html',
+    'https://github.com/WebCu/createratio',
+    'https://github.com/WebCu/createratio/blob/main/LICENSE',
+    '../llms.txt'
+  ];
+
+  for (const [filename, expectedCurrent] of [
+    ['blog/index.html', ['./']],
+    ['blog/intentional-browsing.html', []],
+    ['blog/slow-scrolling.html', []],
+    ['blog/creation-vs-consumption-ratio.html', []],
+    ['blog/vs-site-blockers.html', []]
   ]) {
     const guideHtml = pages[filename];
     const guideHeader = guideHtml.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
@@ -554,48 +553,54 @@ test('published HTML pages form a connected internal link graph with legal page 
     const guideNavLinks = attributes(guideNav, 'a');
     assert.deepEqual(
       guideNavLinks.map(link => link.href),
-      expectedNav,
+      blogNav,
       `${filename} header navigation links expected destinations`
     );
     assert.deepEqual(
       guideNavLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [currentHref],
-      `${filename} marks only itself as current in header navigation`
+      expectedCurrent,
+      `${filename} marks active page in header navigation`
     );
     const guideCta = guideHtml.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
     assert.ok(guideCta, `${filename} has install CTA`);
     const guideCtaLinks = attributes(guideCta, 'a').map(link => link.href);
     assert.ok(guideCtaLinks.includes('../#install'), `${filename} install CTA links to landing page install section`);
-    const guideFooter = guideHtml.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
-    assert.ok(guideFooter, `${filename} has footer`);
+    const guideFooter = guideHtml.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(guideFooter, `${filename} has unified 3-column footer`);
     const guideFooterLinks = attributes(guideFooter, 'a');
-    for (const target of [
-      '../',
-      './',
-      'intentional-browsing.html',
-      'slow-scrolling.html',
-      'creation-vs-consumption-ratio.html',
-      'vs-site-blockers.html',
-      '../privacy.html',
-      '../terms.html',
-      '../llms.txt'
-    ]) {
-      assert.ok(
-        guideFooterLinks.some(link => link.href === target),
-        `${filename} footer links to ${target}`
-      );
-    }
+    assert.deepEqual(
+      guideFooterLinks.map(link => link.href),
+      blogFooterTargets,
+      `${filename} footer links unified destinations`
+    );
     assert.deepEqual(
       guideFooterLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [currentHref],
-      `${filename} marks only itself as current in footer`
+      expectedCurrent,
+      `${filename} marks active page in footer`
     );
+    assert.doesNotMatch(guideFooter, /data-replay-intro/, `${filename} footer omits homepage-only Replay intro link`);
   }
 
-  for (const [filename, expectedCurrent] of [
-    ['privacy.html', ['privacy.html']],
-    ['terms.html', ['terms.html']],
-    ['ios-privacy.html', []]
+  const rootSubpageNav = ['ios.html', './#install', 'blog/', './#faq', 'https://github.com/WebCu/createratio'];
+  const rootSubpageFooter = [
+    './',
+    'ios.html',
+    './#install',
+    'blog/',
+    './#faq',
+    'privacy.html',
+    'ios-privacy.html',
+    'terms.html',
+    'https://github.com/WebCu/createratio',
+    'https://github.com/WebCu/createratio/blob/main/LICENSE',
+    'llms.txt'
+  ];
+
+  for (const [filename, expectedNavCurrent, expectedFooterCurrent] of [
+    ['ios.html', ['ios.html'], ['ios.html']],
+    ['privacy.html', [], ['privacy.html']],
+    ['terms.html', [], ['terms.html']],
+    ['ios-privacy.html', [], ['ios-privacy.html']]
   ]) {
     const html = pages[filename];
     const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
@@ -605,37 +610,40 @@ test('published HTML pages form a connected internal link graph with legal page 
     const navLinks = attributes(nav, 'a');
     assert.deepEqual(
       navLinks.map(link => link.href),
-      ['./', 'privacy.html', 'terms.html'],
-      `${filename} header navigation links Home, Privacy, and Terms`
+      rootSubpageNav,
+      `${filename} header navigation links unified destinations`
     );
     assert.deepEqual(
       navLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      expectedCurrent,
-      `${filename} marks only itself as current in header navigation`
+      expectedNavCurrent,
+      `${filename} marks active page in header navigation`
     );
 
-    const cta = html.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
-    assert.ok(cta, `${filename} has install CTA`);
-    const ctaLinks = attributes(cta, 'a').map(link => link.href);
-    assert.ok(ctaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
-    assert.ok(
-      ctaLinks.includes('./#how-it-works'),
-      `${filename} install CTA links to landing page how-it-works section`
-    );
+    if (filename !== 'ios.html') {
+      const cta = html.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
+      assert.ok(cta, `${filename} has install CTA`);
+      const ctaLinks = attributes(cta, 'a').map(link => link.href);
+      assert.ok(ctaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
+      assert.ok(
+        ctaLinks.includes('./#how-it-works'),
+        `${filename} install CTA links to landing page how-it-works section`
+      );
+    }
 
-    const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
-    assert.ok(footer, `${filename} has footer`);
+    const footer = html.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, `${filename} has unified 3-column footer`);
     const footerLinks = attributes(footer, 'a');
     assert.deepEqual(
       footerLinks.map(link => link.href),
-      ['./', 'privacy.html', 'terms.html', 'https://github.com/WebCu/createratio'],
-      `${filename} footer links Home, Privacy policy, Terms of use, and GitHub`
+      rootSubpageFooter,
+      `${filename} footer links unified destinations`
     );
     assert.deepEqual(
       footerLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      expectedCurrent,
-      `${filename} marks only itself as current in footer`
+      expectedFooterCurrent,
+      `${filename} marks active page in footer`
     );
+    assert.doesNotMatch(footer, /data-replay-intro/, `${filename} footer omits homepage-only Replay intro link`);
   }
 
   for (const [filename, html] of Object.entries(pages)) {

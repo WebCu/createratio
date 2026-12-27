@@ -8,6 +8,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createDevServer } = require('../dev-server.js');
 const { buildSite } = require('../build.js');
+const { renderHtmlPage } = require('../partials.js');
 
 const root = path.resolve(__dirname, '../..');
 
@@ -76,7 +77,10 @@ test('preview serves every public asset with its MIME type and no caching', asyn
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);
-    const bytes = await readFile(path.join(root, file));
+    const raw = await readFile(path.join(root, file));
+    const bytes = type.startsWith('text/html')
+      ? Buffer.from(renderHtmlPage(raw.toString('utf8'), file.slice('site/'.length)), 'utf8')
+      : raw;
     assert.equal(response.status, 200, url);
     assert.deepEqual(response.buffer, bytes, url);
     assert.ok(response.headers['content-type'].startsWith(type), url);
@@ -146,6 +150,9 @@ test('preview rejects non-public files, traversal, and write methods', async t =
     '/README.md',
     '/tests/',
     '/dev-server.js',
+    '/partials.js',
+    '/partials/header.html',
+    '/partials/footer.html',
     '/LICENSE',
     '/../LICENSE',
     '/%2e%2e/LICENSE',

@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { loadPartials, renderHtmlPage } = require('./partials.js');
 
 const REDIRECT_HTML_PAGES = {
   'intentional-browsing.html': 'blog/intentional-browsing.html',
@@ -62,16 +63,23 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .readFileSync(path.join(__dirname, 'analytics.js'), 'utf8')
     .replace("'@plausible-analytics/tracker'", JSON.stringify(tracker));
   const analytics = writeHashedScript('analytics', analyticsSource);
+  const partials = loadPartials(path.join(__dirname, 'partials'));
   const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const source = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const html = source
+  const html = renderHtmlPage(source, 'index.html', { partials })
     .replace('src="analytics.js"', `src="${analytics}"`)
     .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of STATIC_ASSETS) {
+    const sourcePath = path.join(__dirname, name);
     const destination = path.join(output, name);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(__dirname, name), destination);
+    if (name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name)) {
+      const rendered = renderHtmlPage(fs.readFileSync(sourcePath, 'utf8'), name, { partials });
+      fs.writeFileSync(destination, rendered);
+    } else {
+      fs.copyFileSync(sourcePath, destination);
+    }
   }
   fs.copyFileSync(path.join(path.dirname(trackerSource), 'LICENSE.md'), path.join(output, 'plausible-MIT.txt'));
 }
