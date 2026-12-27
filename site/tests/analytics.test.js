@@ -69,7 +69,6 @@ test('the website build ships only public assets and the licensed official track
   assert.deepEqual(
     files,
     [
-      'LICENSE',
       analytics,
       'apple-touch-icon.png',
       'arrival.js',

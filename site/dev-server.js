@@ -19,11 +19,10 @@ const assets = {
   '/favicon.svg': { filename: 'favicon.svg', contentType: 'image/svg+xml' },
   '/favicon-48.png': { filename: 'favicon-48.png', contentType: 'image/png' },
   '/apple-touch-icon.png': { filename: 'apple-touch-icon.png', contentType: 'image/png' },
-  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' },
-  '/LICENSE': { filename: 'LICENSE', contentType: 'text/plain; charset=utf-8' }
+  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' }
 };
 
-function createDevServer(directory = site, license = path.resolve(__dirname, '../LICENSE')) {
+function createDevServer(directory = site) {
   return http.createServer(async (request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' });
@@ -38,7 +37,7 @@ function createDevServer(directory = site, license = path.resolve(__dirname, '..
       return;
     }
     try {
-      const file = asset.filename === 'LICENSE' ? license : path.join(directory, asset.filename);
+      const file = path.join(directory, asset.filename);
       const body = await readFile(file);
       response.writeHead(200, {
         'Content-Type': asset.contentType,
@@ -56,10 +55,9 @@ function createDevServer(directory = site, license = path.resolve(__dirname, '..
 
 if (require.main === module) {
   const directory = process.argv[2] ? path.resolve(process.argv[2]) : site;
-  const license = process.argv[2] ? path.join(directory, 'LICENSE') : path.resolve(__dirname, '../LICENSE');
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.WEB_PORT || 4173);
-  const server = createDevServer(directory, license);
+  const server = createDevServer(directory);
   server.on('error', error => {
     console.error(`Preview failed: ${error.message}`);
     process.exitCode = 1;
