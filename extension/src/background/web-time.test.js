@@ -850,3 +850,19 @@ test('history reset while disabled checkpoints only when stale session state exi
   assert.equal(stale.counts.sessionSet, 1);
   assert.deepEqual(stale.session._websiteTimePending, []);
 });
+
+test('startup while disabled retries a previously failed checkpoint so re-enabling samples immediately', async () => {
+  const h = harness({}, {});
+  const sessionSet = h.api.storage.session.set;
+  h.api.storage.session.set = async () => {
+    throw new Error('Checkpoint unavailable');
+  };
+  await assert.rejects(h.tracker.setEnabled(false), /Checkpoint unavailable/);
+  h.api.storage.session.set = sessionSet;
+  await h.tracker.start(true);
+  assert.equal(h.counts.sessionSet, 1);
+  await h.tracker.setEnabled(true);
+  h.advance(5000);
+  await h.tick();
+  assert.equal(h.data['_websiteTime:2026-10-11']['example.com'], 5);
+});

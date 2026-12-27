@@ -191,7 +191,7 @@
         : session._websiteTimePending != null;
       await updateMonitoring({
         clearAlarm: !enabled && (wasEnabled || storedEnabled),
-        persist: enabled || hasSessionSample || (stale && hasSessionPending)
+        persist: enabled || checkpointFailed || hasSessionSample || (stale && hasSessionPending)
       });
     }
     async function setEnabled(value) {
