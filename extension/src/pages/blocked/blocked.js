@@ -139,7 +139,7 @@ function tick() {
  * @param {{ reason?: string }} [extra] */
 async function send(type, extra = {}) {
   const result = await messages.send({ type, site, ...extra }, 'Unable to check access. The site stays blocked.');
-  if (!result.access?.[site]) throw new Error('Open this page by visiting X or LinkedIn.');
+  if (!result.access?.[site]) throw new Error('Open this page by visiting a supported site.');
   if ('intentionHistoryEnabled' in result && typeof result.intentionHistoryEnabled === 'boolean')
     $('reason-hint').textContent = result.intentionHistoryEnabled
       ? 'Be specific. Your intention is saved on this device. Review or clear it in the dashboard.'
