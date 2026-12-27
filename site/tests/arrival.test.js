@@ -198,6 +198,7 @@ function harness({
       values.delete(name);
     }
   });
+  let storageWrites = 0;
   const localStorage = {
     getItem(key) {
       if (throwStorage) throw new Error('storage disabled');
@@ -205,6 +206,7 @@ function harness({
     },
     setItem(key, value) {
       if (throwStorage) throw new Error('storage disabled');
+      storageWrites += 1;
       storage.set(key, String(value));
     },
     removeItem(key) {
@@ -341,6 +343,9 @@ function harness({
     hintFocusCalls,
     replayLink,
     storage,
+    get storageWrites() {
+      return storageWrites;
+    },
     timers,
     clickReplay(options = {}) {
       const event = {
@@ -635,6 +640,8 @@ test('first visit records localStorage when revealed, returning visitors skip be
     staticOpening.scroll(400);
     assert.equal(staticOpening.storage.get('createratio.arrivalSeen'), undefined);
     staticOpening.scroll(800);
+    staticOpening.scroll(1200);
     assert.equal(staticOpening.storage.get('createratio.arrivalSeen'), '1');
+    assert.equal(staticOpening.storageWrites, 1);
   }
 });

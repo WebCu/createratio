@@ -15,13 +15,18 @@
     }
   }
 
+  let introRecorded = false;
+
   function markIntroSeen() {
+    if (introRecorded) return;
     try {
       window.localStorage?.setItem(SEEN_KEY, '1');
+      introRecorded = true;
     } catch {}
   }
 
   function clearIntroSeen() {
+    introRecorded = false;
     try {
       window.localStorage?.removeItem(SEEN_KEY);
     } catch {}
