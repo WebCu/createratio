@@ -45,6 +45,7 @@
 
     const clamp = value => Math.max(0, Math.min(1, value));
     let enabled = false;
+    let skipped = false;
     let skipForVisit = hasSeenIntro();
     let replaying = false;
     let start = 0;
@@ -160,7 +161,14 @@
     }
 
     function schedule() {
-      if (enabled && !frame) frame = requestAnimationFrame(render);
+      if (enabled) {
+        if (!frame) frame = requestAnimationFrame(render);
+        return;
+      }
+      if (!skipped && space.getBoundingClientRect().top <= 0) {
+        replaying = false;
+        markIntroSeen();
+      }
     }
 
     function measure() {
@@ -175,7 +183,7 @@
 
     function configure() {
       stopAutomaticScroll();
-      const skipped = !replaying && (skipForVisit || reducedMotion.matches);
+      skipped = !replaying && (skipForVisit || reducedMotion.matches);
       document.documentElement.classList.toggle('arrival-skipped', skipped);
       enabled =
         !skipped &&

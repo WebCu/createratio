@@ -629,4 +629,12 @@ test('first visit records localStorage when revealed, returning visitors skip be
   const compact = harness({ compact: true });
   assert.equal(compact.clickHint().defaultPrevented, false);
   assert.equal(compact.storage.get('createratio.arrivalSeen'), '1');
+
+  for (const options of [{ compact: true }, { supportsMask: false }]) {
+    const staticOpening = harness(options);
+    staticOpening.scroll(400);
+    assert.equal(staticOpening.storage.get('createratio.arrivalSeen'), undefined);
+    staticOpening.scroll(800);
+    assert.equal(staticOpening.storage.get('createratio.arrivalSeen'), '1');
+  }
 });
