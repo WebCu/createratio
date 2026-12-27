@@ -5,11 +5,17 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { buildSite, PUBLISHED_HTML_PAGES } = require('../build.js');
+const { buildSite, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('../build.js');
 const { checkSiteSeo } = require('../check-seo.js');
 const { createDevServer } = require('../dev-server.js');
 
 const origin = 'https://createratio.com';
+
+function canonicalFor(filename) {
+  if (filename === 'index.html') return `${origin}/`;
+  if (filename.endsWith('/index.html')) return `${origin}/${filename.slice(0, -'index.html'.length)}`;
+  return `${origin}/${filename}`;
+}
 
 function attributes(html, tag) {
   return [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'gi'))].map(([element]) =>
@@ -41,9 +47,9 @@ test('every published HTML page has unique metadata and an indexable production 
   const titles = new Set();
   const descriptions = new Set();
   const canonicals = new Set();
-  for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
+  for (const filename of PUBLISHED_HTML_PAGES) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
-    const expected = `${origin}/${filename === 'index.html' ? '' : filename}`;
+    const expected = canonicalFor(filename);
     assert.equal(canonical(html), expected, filename);
     const pageTitles = [...html.matchAll(/<title>([^<]+)<\/title>/g)].map(([, title]) => title.trim());
     assert.equal(pageTitles.length, 1, filename);
@@ -73,12 +79,12 @@ test('every published HTML page has consistent social metadata, icons, and site 
   assert.ok(fs.existsSync(path.join(output, 'favicon-48.png')));
   assert.ok(fs.existsSync(path.join(output, 'apple-touch-icon.png')));
   const articlePages = new Set([
-    'intentional-browsing.html',
-    'slow-scrolling.html',
-    'creation-vs-consumption-ratio.html',
-    'vs-site-blockers.html'
+    'blog/intentional-browsing.html',
+    'blog/slow-scrolling.html',
+    'blog/creation-vs-consumption-ratio.html',
+    'blog/vs-site-blockers.html'
   ]);
-  for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
+  for (const filename of PUBLISHED_HTML_PAGES) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
     const description = metadata(html, 'name', 'description')[0];
@@ -101,16 +107,17 @@ test('every published HTML page has consistent social metadata, icons, and site 
     assert.deepEqual(metadata(html, 'name', 'twitter:image'), [ogImage], filename);
     assert.equal(metadata(html, 'name', 'twitter:image:alt').length, 1, filename);
     const links = attributes(html, 'link');
+    const rootPrefix = filename.includes('/') ? '../' : '';
     assert.ok(
-      links.some(link => link.rel === 'icon' && link.href === 'favicon.svg'),
+      links.some(link => link.rel === 'icon' && link.href === `${rootPrefix}favicon.svg`),
       filename
     );
     assert.ok(
-      links.some(link => link.rel === 'icon' && link.href === 'favicon-48.png'),
+      links.some(link => link.rel === 'icon' && link.href === `${rootPrefix}favicon-48.png`),
       filename
     );
     assert.ok(
-      links.some(link => link.rel === 'apple-touch-icon' && link.href === 'apple-touch-icon.png'),
+      links.some(link => link.rel === 'apple-touch-icon' && link.href === `${rootPrefix}apple-touch-icon.png`),
       filename
     );
   }
@@ -217,10 +224,10 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
       .trim();
   };
   for (const filename of [
-    'intentional-browsing.html',
-    'slow-scrolling.html',
-    'creation-vs-consumption-ratio.html',
-    'vs-site-blockers.html'
+    'blog/intentional-browsing.html',
+    'blog/slow-scrolling.html',
+    'blog/creation-vs-consumption-ratio.html',
+    'blog/vs-site-blockers.html'
   ]) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const scriptTags = attributes(html, 'script');
@@ -270,22 +277,57 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
       assert.equal(item.acceptedAnswer['@type'], 'Answer', filename);
       assert.ok(item.acceptedAnswer.text.trim().length > 0, filename);
     }
-    assert.match(html, /<link rel="alternate" type="text\/plain" href="llms\.txt"/, filename);
+    assert.match(html, /<link rel="alternate" type="text\/plain" href="\.\.\/llms\.txt"/, filename);
   }
-  const compareHtml = fs.readFileSync(path.join(output, 'vs-site-blockers.html'), 'utf8');
+  const blogIndexHtml = fs.readFileSync(path.join(output, 'blog/index.html'), 'utf8');
+  const blogScriptTags = attributes(blogIndexHtml, 'script');
+  assert.equal(blogScriptTags.length, 1, 'blog/index.html has only a Blog JSON-LD script block');
+  assert.equal(blogScriptTags[0].type, 'application/ld+json');
+  assert.equal(blogScriptTags[0].src, undefined);
+  const blogSchema = JSON.parse(blogIndexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(blogSchema['@context'], 'https://schema.org');
+  assert.equal(blogSchema['@type'], 'Blog');
+  assert.equal(blogSchema.url, `${origin}/blog/`);
+  assert.deepEqual(
+    blogSchema.mainEntity.itemListElement.map(item => item.url),
+    [
+      `${origin}/blog/intentional-browsing.html`,
+      `${origin}/blog/slow-scrolling.html`,
+      `${origin}/blog/creation-vs-consumption-ratio.html`,
+      `${origin}/blog/vs-site-blockers.html`
+    ]
+  );
+  const compareHtml = fs.readFileSync(path.join(output, 'blog/vs-site-blockers.html'), 'utf8');
   const tableMatch = compareHtml.match(/<table class="compare-table">([\s\S]*?)<\/table>/);
-  assert.ok(tableMatch, 'vs-site-blockers.html includes a structured comparison matrix table');
+  assert.ok(tableMatch, 'blog/vs-site-blockers.html includes a structured comparison matrix table');
   assert.equal([...tableMatch[1].matchAll(/<th scope="col"/g)].length, 4, 'comparison matrix has 4 column headers');
   assert.ok([...tableMatch[1].matchAll(/<th scope="row">/g)].length >= 8, 'comparison matrix has structured rows');
 });
 
+test('legacy root guide URLs serve lightweight SEO-safe canonical redirect stubs', t => {
+  const output = build(t);
+  for (const [legacyFile, targetPage] of Object.entries(REDIRECT_HTML_PAGES)) {
+    const html = fs.readFileSync(path.join(output, legacyFile), 'utf8');
+    const targetCanonical = canonicalFor(targetPage);
+    const targetPath = new URL(targetCanonical).pathname;
+    assert.equal(canonical(html), targetCanonical, `${legacyFile} canonical points to ${targetCanonical}`);
+    assert.equal(attributes(html, 'script').length, 0, `${legacyFile} is zero-JS`);
+    const refresh = attributes(html, 'meta').filter(meta => (meta['http-equiv'] || '').toLowerCase() === 'refresh');
+    assert.deepEqual(
+      refresh.map(meta => meta.content),
+      [`0; url=${targetPath}`],
+      `${legacyFile} has immediate meta refresh to ${targetPath}`
+    );
+    assert.ok(
+      attributes(html, 'a').some(link => link.href === targetPath),
+      `${legacyFile} includes a visible fallback link to ${targetPath}`
+    );
+  }
+});
+
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
   const output = build(t);
-  const expected = fs
-    .readdirSync(output)
-    .filter(name => name.endsWith('.html'))
-    .map(name => canonical(fs.readFileSync(path.join(output, name), 'utf8')))
-    .sort();
+  const expected = PUBLISHED_HTML_PAGES.map(name => canonical(fs.readFileSync(path.join(output, name), 'utf8'))).sort();
   for (const directory of [path.resolve(__dirname, '..'), output]) {
     const server = createDevServer(directory);
     t.after(() => new Promise(resolve => server.close(resolve)));
@@ -323,51 +365,63 @@ test('source and built previews deliver crawl files covering exactly the publish
 test('published HTML pages form a connected internal link graph with legal page navigation and install CTA', t => {
   const output = build(t);
   const pages = Object.fromEntries(
-    fs
-      .readdirSync(output)
-      .filter(name => name.endsWith('.html'))
-      .map(name => [name, fs.readFileSync(path.join(output, name), 'utf8')])
+    PUBLISHED_HTML_PAGES.map(name => [name, fs.readFileSync(path.join(output, name), 'utf8')])
   );
 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
-  assert.ok(indexLinks.includes('intentional-browsing.html'), 'index.html links to intentional-browsing.html');
-  assert.ok(indexLinks.includes('slow-scrolling.html'), 'index.html links to slow-scrolling.html');
+  assert.ok(indexLinks.includes('blog/'), 'index.html links to blog/');
   assert.ok(
-    indexLinks.includes('creation-vs-consumption-ratio.html'),
-    'index.html links to creation-vs-consumption-ratio.html'
+    indexLinks.includes('blog/intentional-browsing.html'),
+    'index.html links to blog/intentional-browsing.html'
   );
-  assert.ok(indexLinks.includes('vs-site-blockers.html'), 'index.html links to vs-site-blockers.html');
+  assert.ok(indexLinks.includes('blog/slow-scrolling.html'), 'index.html links to blog/slow-scrolling.html');
+  assert.ok(
+    indexLinks.includes('blog/creation-vs-consumption-ratio.html'),
+    'index.html links to blog/creation-vs-consumption-ratio.html'
+  );
+  assert.ok(indexLinks.includes('blog/vs-site-blockers.html'), 'index.html links to blog/vs-site-blockers.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
   const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
   assert.ok(privacyLinks.includes('ios-privacy.html'), 'privacy.html links to ios-privacy.html');
 
-  const guideLinks = attributes(pages['intentional-browsing.html'], 'a').map(link => link.href);
-  assert.ok(guideLinks.includes('slow-scrolling.html'), 'intentional-browsing.html links to slow-scrolling.html');
+  const guideLinks = attributes(pages['blog/intentional-browsing.html'], 'a').map(link => link.href);
+  assert.ok(guideLinks.includes('slow-scrolling.html'), 'blog/intentional-browsing.html links to slow-scrolling.html');
   assert.ok(
     guideLinks.includes('creation-vs-consumption-ratio.html'),
-    'intentional-browsing.html links to creation-vs-consumption-ratio.html'
+    'blog/intentional-browsing.html links to creation-vs-consumption-ratio.html'
   );
-  assert.ok(guideLinks.includes('vs-site-blockers.html'), 'intentional-browsing.html links to vs-site-blockers.html');
-  const ratioLinks = attributes(pages['creation-vs-consumption-ratio.html'], 'a').map(link => link.href);
+  assert.ok(
+    guideLinks.includes('vs-site-blockers.html'),
+    'blog/intentional-browsing.html links to vs-site-blockers.html'
+  );
+  const ratioLinks = attributes(pages['blog/creation-vs-consumption-ratio.html'], 'a').map(link => link.href);
   assert.ok(
     ratioLinks.includes('intentional-browsing.html'),
-    'creation-vs-consumption-ratio.html links to intentional-browsing.html'
+    'blog/creation-vs-consumption-ratio.html links to intentional-browsing.html'
   );
 
-  for (const [filename, expectedNav] of [
+  for (const [filename, currentHref, expectedNav] of [
+    ['blog/index.html', './', ['../', './', 'vs-site-blockers.html', '../privacy.html', '../terms.html']],
     [
+      'blog/intentional-browsing.html',
       'intentional-browsing.html',
-      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+      ['../', './', 'intentional-browsing.html', '../privacy.html', '../terms.html']
     ],
-    ['slow-scrolling.html', ['./', 'intentional-browsing.html', 'slow-scrolling.html', 'privacy.html', 'terms.html']],
     [
+      'blog/slow-scrolling.html',
+      'slow-scrolling.html',
+      ['../', './', 'slow-scrolling.html', '../privacy.html', '../terms.html']
+    ],
+    [
+      'blog/creation-vs-consumption-ratio.html',
       'creation-vs-consumption-ratio.html',
-      ['./', 'intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'privacy.html', 'terms.html']
+      ['../', './', 'creation-vs-consumption-ratio.html', '../privacy.html', '../terms.html']
     ],
     [
+      'blog/vs-site-blockers.html',
       'vs-site-blockers.html',
-      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+      ['../', './', 'vs-site-blockers.html', '../privacy.html', '../terms.html']
     ]
   ]) {
     const guideHtml = pages[filename];
@@ -383,25 +437,26 @@ test('published HTML pages form a connected internal link graph with legal page 
     );
     assert.deepEqual(
       guideNavLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [filename],
+      [currentHref],
       `${filename} marks only itself as current in header navigation`
     );
     const guideCta = guideHtml.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
     assert.ok(guideCta, `${filename} has install CTA`);
     const guideCtaLinks = attributes(guideCta, 'a').map(link => link.href);
-    assert.ok(guideCtaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
+    assert.ok(guideCtaLinks.includes('../#install'), `${filename} install CTA links to landing page install section`);
     const guideFooter = guideHtml.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
     assert.ok(guideFooter, `${filename} has footer`);
     const guideFooterLinks = attributes(guideFooter, 'a');
     for (const target of [
+      '../',
       './',
       'intentional-browsing.html',
       'slow-scrolling.html',
       'creation-vs-consumption-ratio.html',
       'vs-site-blockers.html',
-      'privacy.html',
-      'terms.html',
-      'llms.txt'
+      '../privacy.html',
+      '../terms.html',
+      '../llms.txt'
     ]) {
       assert.ok(
         guideFooterLinks.some(link => link.href === target),
@@ -410,7 +465,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     }
     assert.deepEqual(
       guideFooterLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [filename],
+      [currentHref],
       `${filename} marks only itself as current in footer`
     );
   }
@@ -462,11 +517,15 @@ test('published HTML pages form a connected internal link graph with legal page 
   }
 
   for (const [filename, html] of Object.entries(pages)) {
+    const baseUrl = canonicalFor(filename);
     for (const link of attributes(html, 'a')) {
       const href = link.href || '';
       if (/^(?:https?:|mailto:|tel:)/i.test(href)) continue;
-      const [rawTarget, fragment] = href.split('#');
-      const targetFile = rawTarget === '' ? filename : rawTarget === './' ? 'index.html' : rawTarget;
+      const resolved = new URL(href, baseUrl);
+      const stripped = resolved.pathname.replace(/^\/+/, '');
+      const targetFile =
+        resolved.pathname === '/' ? 'index.html' : resolved.pathname.endsWith('/') ? `${stripped}index.html` : stripped;
+      const fragment = resolved.hash ? decodeURIComponent(resolved.hash.slice(1)) : '';
       assert.ok(fs.existsSync(path.join(output, targetFile)), `${filename} internal link target exists: ${href}`);
       if (fragment && targetFile.endsWith('.html')) {
         const targetHtml = pages[targetFile];
@@ -599,5 +658,23 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
     () =>
       checkSiteSeo(mutate('llms.txt', text => `${text}\n- [Broken](https://createratio.com/does-not-exist.html)\n`)),
     /llms\.txt: broken internal link https:\/\/createratio\.com\/does-not-exist\.html/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('slow-scrolling.html', html =>
+          html.replace(
+            '<link rel="canonical" href="https://createratio.com/blog/slow-scrolling.html">',
+            '<link rel="canonical" href="https://createratio.com/slow-scrolling.html">'
+          )
+        )
+      ),
+    /slow-scrolling\.html: redirect canonical/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('slow-scrolling.html', html => html.replace(/<meta http-equiv="refresh"[^>]*>/, ''))),
+    /slow-scrolling\.html: expected meta refresh/
   );
 });

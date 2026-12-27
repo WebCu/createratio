@@ -55,7 +55,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/site"
-          cp dist/site/* "$RUNNER_TEMP/site/"
+          cp -R dist/site/. "$RUNNER_TEMP/site/"
       - name: Check tested commit is still latest main
         id: freshness
         env:

@@ -104,7 +104,9 @@ function loadBuiltSiteFiles(root, prefix = '', files = new Map()) {
         contentType: MIME_TYPES[ext] || 'application/octet-stream'
       };
       files.set(route, asset);
-      if (route === '/index.html') files.set('/', asset);
+      if (route.endsWith('/index.html')) {
+        files.set(route.slice(0, -'index.html'.length), asset);
+      }
     }
   }
   return files;
@@ -375,7 +377,12 @@ export async function checkSiteCls(
     browser = await launchSiteBrowser();
     const results = [];
     for (const page of pages) {
-      const route = page === 'index.html' ? '/' : `/${page}`;
+      const route =
+        page === 'index.html'
+          ? '/'
+          : page.endsWith('/index.html')
+            ? `/${page.slice(0, -'index.html'.length)}`
+            : `/${page}`;
       for (const viewport of viewports) {
         const measurement = await measurePageCls(browser.cdp, `${baseUrl}${route}`, viewport);
         results.push({ page, viewport: viewport.name, ...measurement });

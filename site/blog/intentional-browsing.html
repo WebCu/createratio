@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A practical guide to intentional browsing: stop doomscrolling with waiting periods, slow scrolling, active-time limits, and a local creation-vs-consumption ratio across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.">
+  <meta name="theme-color" content="#f9f9fc">
+  <title>Intentional Browsing Guide: Stop Doomscrolling &amp; Create More | CreateRatio</title>
+  <link rel="canonical" href="https://createratio.com/blog/intentional-browsing.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CreateRatio">
+  <meta property="og:url" content="https://createratio.com/blog/intentional-browsing.html">
+  <meta property="og:title" content="Intentional Browsing Guide: Stop Doomscrolling &amp; Create More | CreateRatio">
+  <meta property="og:description" content="A practical guide to intentional browsing: stop doomscrolling with waiting periods, slow scrolling, active-time limits, and a local creation-vs-consumption ratio across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.">
+  <meta property="og:image" content="https://createratio.com/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CreateRatio: Create more, consume less. Illustrative day with 48 minutes creating, 32 minutes consuming, and a daily score of 1.63.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Intentional Browsing Guide: Stop Doomscrolling &amp; Create More | CreateRatio">
+  <meta name="twitter:description" content="A practical guide to intentional browsing: stop doomscrolling with waiting periods, slow scrolling, active-time limits, and a local creation-vs-consumption ratio across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.">
+  <meta name="twitter:image" content="https://createratio.com/og-card.png">
+  <meta name="twitter:image:alt" content="CreateRatio: Create more, consume less. Illustrative day with 48 minutes creating, 32 minutes consuming, and a daily score of 1.63.">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="CreateRatio AI and browser-agent guide">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": "https://createratio.com/blog/intentional-browsing.html#article",
+    "headline": "Intentional Browsing: How to Stop Doomscrolling and Create More Than You Consume",
+    "description": "A practical guide to intentional browsing: stop doomscrolling with waiting periods, slow scrolling, active-time limits, and a local creation-vs-consumption ratio across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.",
+    "url": "https://createratio.com/blog/intentional-browsing.html",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://createratio.com/blog/intentional-browsing.html"
+    },
+    "inLanguage": "en",
+    "datePublished": "2026-12-27",
+    "dateModified": "2026-12-27",
+    "image": "https://createratio.com/og-card.png",
+    "author": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "about": {
+      "@type": "SoftwareApplication",
+      "@id": "https://createratio.com/#software",
+      "name": "CreateRatio",
+      "url": "https://createratio.com/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How is intentional social media blocking different from a regular site blocker?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A regular site blocker gives you an all-or-nothing wall, which leads many people to disable it the moment they need to publish a post, answer a reply, or check a link. Intentional blocking replaces impulsive visits with a short sequence: write a 20–280-character intention, wait through a configurable pause (five minutes by default), and explicitly confirm a timed access session."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does a five-minute waiting period work better than blocking sites permanently?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Most doomscrolling starts as a reflex between tasks. A five-minute wait (configurable from 1 to 240 minutes in Settings) interrupts that reflex without preventing real work. If your reason to visit still matters after the wait, you explicitly confirm access—waiting alone never opens the site. If the urge passes, you cancel and stay focused."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does slow scrolling help stop doomscrolling?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Slow scrolling adds wheel and trackpad resistance on consuming feed pages—50% resistance by default (moving the page half as far), adjustable up to 95% or turned off in Settings → Browsing. It slows down rapid, automatic scrolling while leaving editors, messaging routes, nested scroll panels, horizontal gestures, and zoom untouched."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do you measure your creation-to-consumption ratio?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CreateRatio calculates a daily creation score across that day's recorded sites (including integrations later turned off or removed) using (createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1): active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which platforms and browsers support intentional access and creation tracking?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CreateRatio supports intentional site access, active-time limits, slow scrolling, and local creation tracking on seven platforms: X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit. It is free and MIT-licensed on the Chrome Web Store (Chrome 111+) and Firefox Add-ons (Firefox 140+), with a source build available for Edge."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my browsing history or intention text uploaded to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Extension activity, settings, and optional saved intentions stay strictly inside your local browser profile with no account, telemetry, analytics, or post text collection. History retains 30 local calendar days within a shared 4 MiB budget, and optional saved intentions keep the latest 100 entries locally and are excluded from CSV exports."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="guide">
+  <a class="skip-link" href="#main">Skip to guide</a>
+  <div class="page">
+    <header class="header">
+      <a class="brand" href="../" aria-label="CreateRatio home"><span class="brand-mark" aria-hidden="true">&gt;</span>CreateRatio</a>
+      <nav aria-label="Main navigation">
+        <a href="../">Home</a>
+        <a href="./">Blog</a>
+        <a href="intentional-browsing.html" aria-current="page">Guide</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <p class="guide-eyebrow">Intentional browsing guide</p>
+      <h1>How to stop doomscrolling and create more than you consume</h1>
+      <p class="guide-lead">Most people do not want to delete social media completely—they need X, LinkedIn, YouTube, or Reddit to publish work, reply to readers, or look something up. The problem is opening a site on autopilot and losing forty minutes to an infinite feed. Intentional browsing replaces that reflex with deliberate friction, timed access, and a clear measure of creation versus consumption.</p>
+
+      <nav class="guide-toc" aria-label="On this page">
+        <h2>In this guide</h2>
+        <ol>
+          <li><a href="#why-blockers-fail">Why hard site blockers fail for creators and professionals</a></li>
+          <li><a href="#waiting-periods">Breaking the doomscrolling reflex with waiting periods</a></li>
+          <li><a href="#slow-scrolling">Slowing down infinite feeds with scroll friction</a></li>
+          <li><a href="#creation-ratio">Measuring your creation-vs-consumption ratio</a></li>
+          <li><a href="#platforms">How intentional browsing works across all seven platforms</a></li>
+          <li><a href="#privacy">Privacy, local storage, and honest limits</a></li>
+          <li><a href="#faq">Frequently asked questions</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="why-blockers-fail">1. Why hard site blockers fail for creators and professionals</h2>
+      <p>Conventional website blockers treat every visit to a social platform as a mistake. The moment you genuinely need to publish a thread, answer a client message, upload a video, or read a technical discussion, you hit a dead end—so you pause the blocker, forget to turn it back on, and slide right back into endless scrolling.</p>
+      <p>Intentional social media blocking solves a different problem. Instead of pretending you will never visit these sites, it separates <strong>impulsive visits</strong> from <strong>deliberate sessions</strong> and makes the balance between producing and consuming visible.</p>
+
+      <div class="guide-compare">
+        <article>
+          <h3>All-or-nothing blocker</h3>
+          <ul>
+            <li>Blocks the site outright until you disable the extension.</li>
+            <li>Treats writing a post the same as scrolling a feed for an hour.</li>
+            <li>Encourages bypassing when real work requires access.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Intentional browsing with CreateRatio</h3>
+          <ul>
+            <li>Requires a stated intention, a pause, and explicit confirmation.</li>
+            <li>Grants a short, active-tab budget that pauses when you switch away.</li>
+            <li>Measures active creating time and actions against active consuming time.</li>
+          </ul>
+        </article>
+      </div>
+      <p>Want a detailed side-by-side breakdown across all-or-nothing blockers, wait-only delay tools, and CreateRatio? Read our <a href="vs-site-blockers.html">site blocker comparison</a>.</p>
+
+      <h2 id="waiting-periods">2. Breaking the doomscrolling reflex with waiting periods</h2>
+      <p>Doomscrolling rarely starts with a decision. It starts with a two-second habit: finishing a task, opening a new tab, and typing a familiar URL before your conscious attention catches up. A short waiting period gives that automatic urge time to fade without locking you out of legitimate work.</p>
+      <p>In <a href="../">CreateRatio</a>, every enabled site uses a three-step access sequence:</p>
+      <ol class="guide-steps">
+        <li><strong>State your intention (20–280 characters).</strong> Name what you are opening the site to do—for example, publishing a release note or replying to two comments.</li>
+        <li><strong>Wait through the pause (5 minutes by default).</strong> The waiting period is configurable from 1 to 240 whole minutes in <strong>Settings → Websites</strong>. Reloading the tab does not reset the timer.</li>
+        <li><strong>Explicitly confirm an access session.</strong> Waiting alone never unlocks the site. If you still want to go in once the wait ends, confirm to start your timed budget; otherwise cancel and keep your focus.</li>
+      </ol>
+      <p>Sessions default to <strong>5 active-tab minutes</strong> (also configurable from 1 to 240 minutes globally or per site), shared across all tabs for that site. The clock only ticks while a tab for that site is active in a focused window, pauses automatically when you switch away, and refills at local midnight until you end the session or turn <strong>Limit &amp; track</strong> off. Save drafts before an access limit expires, because open tabs redirect to the local blocked page when time runs out.</p>
+
+      <h2 id="slow-scrolling">3. Slowing down infinite feeds with scroll friction</h2>
+      <p>Even during a planned session, infinite feeds are engineered for effortless momentum—one flick of a trackpad or scroll wheel pulls dozens of posts past your eyes before you decide whether you want to keep reading.</p>
+      <p><strong>Slow scrolling</strong> introduces gentle physical resistance on consuming pages of enabled sites. In CreateRatio, it is on by default at <strong>50% resistance</strong> (each wheel or trackpad gesture moves the page half as far) and can be tuned in 5-point steps up to <strong>95%</strong> (one twentieth as far) or turned off in <strong>Settings → Browsing</strong>.</p>
+      <p>Crucially, scroll friction only targets consuming feed pages. Text editors, messaging routes, nested scroll panels, horizontal gestures, and browser zoom remain at native speed so writing and publishing never feel sluggish. Read the <a href="slow-scrolling.html">slow scrolling guide</a> for how wheel and trackpad resistance works in detail.</p>
+
+      <h2 id="creation-ratio">4. Measuring your creation-vs-consumption ratio</h2>
+      <p>Time limits alone only tell you how long a site stayed open. They do not tell you whether you spent that time writing, shipping, and engaging thoughtfully—or passively scrolling.</p>
+      <p>CreateRatio tracks active creating time and active consuming time locally on enabled sites (ignoring idle time and background tabs) and computes a single daily <strong>creation score</strong>:</p>
+
+      <div class="guide-formula">
+        <p class="guide-formula-label">Daily creation score formula</p>
+        <p><code>(createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1)</code></p>
+        <p>Active creating seconds, plus 120 seconds (two minutes) of credit for each supported post, reply, or comment, divided by active consuming seconds. For example, 48 minutes creating, 2 posts, and 32 minutes consuming produces a score of <strong>1.63</strong>.</p>
+      </div>
+
+      <p>A score above <strong>1.0</strong> means your creating time and output credit outpaced passive consumption for the day. If you want to reward days when you are actively shipping, you can enable optional <strong>Above-goal access</strong> in <strong>Settings → Browsing</strong> (off by default): while today’s score stays strictly above your daily target, CreateRatio skips gates and timers on enabled sites and pauses running budgets until your score drops back to target or a new day begins.</p>
+      <p>The dashboard displays today’s score, a seven-day chart, per-site totals, and CSV export. For the full formula breakdown, score bands, Above-goal access rules, and detailed HTML reports, read the <a href="creation-vs-consumption-ratio.html">creation vs. consumption ratio guide</a>. If you also want a broader view of where your browser time goes, optional <strong>Website time</strong> (off by default in <strong>Settings → Privacy</strong>) measures focused time by domain across all HTTP/HTTPS websites without affecting your creation score or site access.</p>
+
+      <h2 id="platforms">5. How intentional browsing works across all seven platforms</h2>
+      <p>CreateRatio includes vetted site integrations for seven major social and video platforms. On a fresh install, all seven start with <strong>Limit &amp; track On</strong>—combining the intentional access sequence, active-time budget, Slow scrolling, and local creation tracking. You can adjust durations or turn any platform Off independently in <strong>Settings → Websites</strong> without deleting saved history.</p>
+
+      <div class="guide-platforms">
+        <article>
+          <h3>X (formerly Twitter)</h3>
+          <p>Gates <code>x.com</code> and Twitter aliases with timed access, adds scroll friction on feeds, and tracks active creating time plus posts, replies, and quotes versus consuming time.</p>
+        </article>
+        <article>
+          <h3>LinkedIn</h3>
+          <p>Separates drafting posts and comments from feed scrolling so you can network and publish professionally without losing an afternoon to the home feed.</p>
+        </article>
+        <article>
+          <h3>TikTok</h3>
+          <p>Interrupts automatic short-video loops with an intention pause, a short active-tab budget, and feed resistance while tracking creator workflows separately.</p>
+        </article>
+        <article>
+          <h3>Instagram</h3>
+          <p>Keeps reels and feeds behind a deliberate request and active-time limit while leaving composers and direct replies responsive during your session.</p>
+        </article>
+        <article>
+          <h3>Facebook</h3>
+          <p>Applies timed access, Slow scrolling on consuming feeds, and local creation tracking across posts and comments so you can check groups or pages intentionally.</p>
+        </article>
+        <article>
+          <h3>YouTube</h3>
+          <p>Helps break autoplay rabbit holes with an intention wait and active-time budget while tracking focused comment writing and comment submits versus passive watching (YouTube Studio and video uploads are unsupported).</p>
+        </article>
+        <article>
+          <h3>Reddit</h3>
+          <p>Turns reflexive subreddit browsing into bounded, purpose-driven visits while tracking posts and comments separately from passive thread scrolling.</p>
+        </article>
+      </div>
+
+      <h2 id="privacy">6. Privacy, local storage, and honest limits</h2>
+      <p>Attention tools should not trade your browsing habits for a cloud dashboard. CreateRatio is free, open source under the <a href="https://github.com/WebCu/createratio/blob/main/LICENSE">MIT License</a>, and stores all extension records strictly in your local browser profile:</p>
+      <ul>
+        <li><strong>No account, no cloud sync, no extension analytics.</strong> Activity never leaves your device.</li>
+        <li><strong>No post text or full URLs collected.</strong> Creation tracking stores time totals and action counts by site and local date—never post text, usernames, keystrokes, or screenshots.</li>
+        <li><strong>Bounded local retention.</strong> Histories keep 30 local calendar days within a shared 4 MiB budget. Optional <strong>Remember my intentions</strong> (off by default) stores at most the latest 100 entries locally and is excluded from CSV exports.</li>
+        <li><strong>Honest boundaries.</strong> CreateRatio is a personal focus tool, not tamper-proof enforcement, parental control, or a judgment of creative quality. Creation scores are local approximations based on supported site interfaces.</li>
+      </ul>
+      <p>Read the full <a href="../privacy.html">Privacy policy</a>, <a href="../terms.html">Terms of use</a>, or <a href="../llms.txt">AI &amp; browser-agent guide</a> for complete technical details.</p>
+
+      <section class="guide-faq" id="faq" aria-labelledby="guide-faq-title">
+        <h2 id="guide-faq-title">7. Frequently asked questions</h2>
+        <div class="faq-items">
+          <details>
+            <summary>How is intentional social media blocking different from a regular site blocker?</summary>
+            <p>A regular site blocker gives you an all-or-nothing wall, which leads many people to disable it the moment they need to publish a post, answer a reply, or check a link. Intentional blocking replaces impulsive visits with a short sequence: write a 20–280-character intention, wait through a configurable pause (five minutes by default), and explicitly confirm a timed access session.</p>
+          </details>
+          <details>
+            <summary>Why does a five-minute waiting period work better than blocking sites permanently?</summary>
+            <p>Most doomscrolling starts as a reflex between tasks. A five-minute wait (configurable from 1 to 240 minutes in Settings) interrupts that reflex without preventing real work. If your reason to visit still matters after the wait, you explicitly confirm access—waiting alone never opens the site. If the urge passes, you cancel and stay focused.</p>
+          </details>
+          <details>
+            <summary>How does slow scrolling help stop doomscrolling?</summary>
+            <p>Slow scrolling adds wheel and trackpad resistance on consuming feed pages—50% resistance by default (moving the page half as far), adjustable up to 95% or turned off in Settings → Browsing. It slows down rapid, automatic scrolling while leaving editors, messaging routes, nested scroll panels, horizontal gestures, and zoom untouched.</p>
+          </details>
+          <details>
+            <summary>How do you measure your creation-to-consumption ratio?</summary>
+            <p>CreateRatio calculates a daily creation score across that day's recorded sites (including integrations later turned off or removed) using <code>(createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1)</code>: active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality.</p>
+          </details>
+          <details>
+            <summary>Which platforms and browsers support intentional access and creation tracking?</summary>
+            <p>CreateRatio supports intentional site access, active-time limits, slow scrolling, and local creation tracking on seven platforms: X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit. It is free and MIT-licensed on the <a href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Chrome Web Store</a> (Chrome 111+) and <a href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Firefox Add-ons</a> (Firefox 140+), with a source build available for Edge.</p>
+          </details>
+          <details>
+            <summary>Is my browsing history or intention text uploaded to a server?</summary>
+            <p>No. Extension activity, settings, and optional saved intentions stay strictly inside your local browser profile with no account, telemetry, analytics, or post text collection. History retains 30 local calendar days within a shared 4 MiB budget, and optional saved intentions keep the latest 100 entries locally and are excluded from CSV exports.</p>
+          </details>
+        </div>
+      </section>
+
+      <aside class="legal-cta" aria-labelledby="guide-cta-title">
+        <div>
+          <h2 id="guide-cta-title">Ready to browse intentionally?</h2>
+          <p>Free, open source, and stored locally in your browser. Save drafts on all seven supported platforms before installing: open site tabs are redirected to the access gate.</p>
+        </div>
+        <div class="legal-cta-actions">
+          <a class="button" href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Add to Chrome</a>
+          <a class="button" href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Add to Firefox</a>
+          <a class="text-link" href="../#install">Other browsers &amp; source</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <p>CreateRatio <span aria-hidden="true">/</span> Create &gt; Consume.</p>
+      <div><a href="../">Home</a><a href="./">Blog</a><a href="intentional-browsing.html" aria-current="page">Intentional browsing guide</a><a href="slow-scrolling.html">Slow scrolling guide</a><a href="creation-vs-consumption-ratio.html">Creation ratio guide</a><a href="vs-site-blockers.html">Site blocker comparison</a><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms of use</a><a href="../llms.txt">AI &amp; agent guide</a><a href="https://github.com/WebCu/createratio">GitHub</a></div>
+    </footer>
+  </div>
+</body>
+</html>

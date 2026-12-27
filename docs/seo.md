@@ -29,7 +29,7 @@ crawl files in source and built previews. They do not prove live CDN behavior.
 
 ## After deployment
 
-Check `/`, `/intentional-browsing.html`, `/slow-scrolling.html`, `/creation-vs-consumption-ratio.html`, `/vs-site-blockers.html`, `/privacy.html`, `/ios-privacy.html`, `/terms.html`, `/robots.txt`, and `/sitemap.xml` on
+Check `/`, `/blog/`, `/blog/intentional-browsing.html`, `/blog/slow-scrolling.html`, `/blog/creation-vs-consumption-ratio.html`, `/blog/vs-site-blockers.html`, `/privacy.html`, `/ios-privacy.html`, `/terms.html`, `/robots.txt`, and `/sitemap.xml` on
 `https://createratio.com`: successful HTTP responses, appropriate content types,
 no unexpected redirects, and no unintended `noindex` HTML or `X-Robots-Tag`
 response header. Confirm the www hostname redirects to the canonical hostname
