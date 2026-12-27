@@ -295,21 +295,9 @@ test('public legal policies ship through both website deployment and local previ
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp -R dist/site/.'));
-  assert.ok(compose.includes('./site/blog:/srv/www/blog:ro'));
-  for (const name of [
-    'blog/index.html',
-    'blog/intentional-browsing.html',
-    'blog/slow-scrolling.html',
-    'blog/creation-vs-consumption-ratio.html',
-    'blog/vs-site-blockers.html'
-  ]) {
-    assert.equal(
-      readFileSync(path.join(output, name), 'utf8'),
-      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
-    );
-  }
   for (const name of [
     'ios.html',
+    'blog.html',
     'intentional-browsing.html',
     'slow-scrolling.html',
     'creation-vs-consumption-ratio.html',

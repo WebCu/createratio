@@ -4,21 +4,15 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
-const REDIRECT_HTML_PAGES = {
-  'intentional-browsing.html': 'blog/intentional-browsing.html',
-  'slow-scrolling.html': 'blog/slow-scrolling.html',
-  'creation-vs-consumption-ratio.html': 'blog/creation-vs-consumption-ratio.html',
-  'vs-site-blockers.html': 'blog/vs-site-blockers.html'
-};
+const REDIRECT_HTML_PAGES = {};
 
 const STATIC_ASSETS = [
   'ios.html',
-  'blog/index.html',
-  'blog/intentional-browsing.html',
-  'blog/slow-scrolling.html',
-  'blog/creation-vs-consumption-ratio.html',
-  'blog/vs-site-blockers.html',
-  ...Object.keys(REDIRECT_HTML_PAGES),
+  'blog.html',
+  'intentional-browsing.html',
+  'slow-scrolling.html',
+  'creation-vs-consumption-ratio.html',
+  'vs-site-blockers.html',
   'privacy.html',
   'ios-privacy.html',
   'terms.html',

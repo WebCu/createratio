@@ -72,7 +72,7 @@ test('the website build ships only public assets and the licensed official track
       analytics,
       'apple-touch-icon.png',
       'arrival.js',
-      'blog',
+      'blog.html',
       'browser-install.js',
       'favicon-48.png',
       'favicon.svg',
@@ -94,14 +94,17 @@ test('the website build ships only public assets and the licensed official track
       'styles.css'
     ].sort()
   );
-  assert.deepEqual(fs.readdirSync(path.join(output, 'blog')).sort(), [
-    'creation-vs-consumption-ratio.html',
-    'index.html',
+  for (const page of [
+    'privacy.html',
+    'ios-privacy.html',
+    'terms.html',
+    'ios.html',
+    'blog.html',
     'intentional-browsing.html',
     'slow-scrolling.html',
+    'creation-vs-consumption-ratio.html',
     'vs-site-blockers.html'
-  ]);
-  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html', 'ios.html']) {
+  ]) {
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,
@@ -118,30 +121,6 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /<link rel="stylesheet" href="styles\.css">/);
     assert.match(legal, /class="skip-link" href="#main"/);
     assert.match(legal, /<main id="main" tabindex="-1">/);
-  }
-  for (const page of [
-    'blog/index.html',
-    'blog/intentional-browsing.html',
-    'blog/slow-scrolling.html',
-    'blog/creation-vs-consumption-ratio.html',
-    'blog/vs-site-blockers.html'
-  ]) {
-    const guide = fs.readFileSync(path.join(output, page), 'utf8');
-    assert.equal(
-      guide,
-      fs.readFileSync(path.join(__dirname, '..', page), 'utf8'),
-      `production ${page} matches the public source`
-    );
-    assert.doesNotMatch(guide, /<iframe\b/i, `${page} has no iframes`);
-    for (const [scriptTag] of guide.matchAll(/<script\b[^>]*>/gi)) {
-      assert.match(scriptTag, /\btype="application\/ld\+json"/i, `${page}: only JSON-LD script tags are allowed`);
-      assert.doesNotMatch(scriptTag, /\bsrc=/i, `${page} loads no external scripts`);
-    }
-    assert.match(guide, /<html lang="en">/);
-    assert.match(guide, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
-    assert.match(guide, /<link rel="stylesheet" href="\.\.\/styles\.css">/);
-    assert.match(guide, /class="skip-link" href="#main"/);
-    assert.match(guide, /<main id="main" tabindex="-1">/);
   }
   const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.ok(html.includes(`<script type="module" src="./${analytics}"></script>`));

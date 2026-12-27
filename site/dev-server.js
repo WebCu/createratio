@@ -8,18 +8,7 @@ const assets = {
   '/': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/ios.html': { filename: 'ios.html', contentType: 'text/html; charset=utf-8' },
-  '/blog/': { filename: 'blog/index.html', contentType: 'text/html; charset=utf-8' },
-  '/blog/index.html': { filename: 'blog/index.html', contentType: 'text/html; charset=utf-8' },
-  '/blog/intentional-browsing.html': {
-    filename: 'blog/intentional-browsing.html',
-    contentType: 'text/html; charset=utf-8'
-  },
-  '/blog/slow-scrolling.html': { filename: 'blog/slow-scrolling.html', contentType: 'text/html; charset=utf-8' },
-  '/blog/creation-vs-consumption-ratio.html': {
-    filename: 'blog/creation-vs-consumption-ratio.html',
-    contentType: 'text/html; charset=utf-8'
-  },
-  '/blog/vs-site-blockers.html': { filename: 'blog/vs-site-blockers.html', contentType: 'text/html; charset=utf-8' },
+  '/blog.html': { filename: 'blog.html', contentType: 'text/html; charset=utf-8' },
   '/intentional-browsing.html': { filename: 'intentional-browsing.html', contentType: 'text/html; charset=utf-8' },
   '/slow-scrolling.html': { filename: 'slow-scrolling.html', contentType: 'text/html; charset=utf-8' },
   '/creation-vs-consumption-ratio.html': {
