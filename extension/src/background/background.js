@@ -36,7 +36,18 @@ async function badge(day) {
     extensionAPI.action.setTitle({ title: `CreateRatio - today's score: ${value.toFixed(2)}` })
   ]);
 }
+function nextLocalMidnight(now = Date.now()) {
+  const clock = new Date(now);
+  return new Date(clock.getFullYear(), clock.getMonth(), clock.getDate() + 1).getTime();
+}
+async function scheduleDailyBadge(now = Date.now()) {
+  const midnight = nextLocalMidnight(now);
+  const existing = await extensionAPI.alarms.get('daily-badge');
+  if (existing?.scheduledTime === midnight && existing.periodInMinutes == null) return;
+  await extensionAPI.alarms.create('daily-badge', { when: midnight });
+}
 async function snapshot() {
+  await scheduleDailyBadge();
   await history.prepare();
   const access = await SiteAccess.reconcile();
   const date = Core.localDate();
@@ -192,8 +203,7 @@ async function initialize() {
   if (extensionAPI.storage.local.setAccessLevel) {
     await extensionAPI.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
   }
-  if (!(await extensionAPI.alarms.get('daily-badge')))
-    await extensionAPI.alarms.create('daily-badge', { periodInMinutes: 1 });
+  await scheduleDailyBadge();
   await SiteAccess.reconcile(true);
   await websiteTime.start();
   await snapshot();
@@ -234,9 +244,13 @@ extensionAPI.tabs.onUpdated?.addListener((_, change) => {
 });
 extensionAPI.windows.onFocusChanged.addListener(refreshAccess);
 serialized(async () => {
+  await scheduleDailyBadge();
   await history.prepare();
   await SiteAccess.reconcile(true);
   await websiteTime.start();
+  const date = Core.localDate();
+  const stored = /** @type {StoredData} */ (await extensionAPI.storage.local.get(date));
+  await badge(Core.creationDayFromStored(stored[date]));
 })
   .then(() => updates.start())
   .catch(console.error);
