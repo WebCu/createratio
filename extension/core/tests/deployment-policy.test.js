@@ -309,6 +309,7 @@ test('public legal policies ship through both website deployment and local previ
     );
   }
   for (const name of [
+    'ios.html',
     'intentional-browsing.html',
     'slow-scrolling.html',
     'creation-vs-consumption-ratio.html',

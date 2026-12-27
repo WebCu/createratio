@@ -325,6 +325,88 @@ test('legacy root guide URLs serve lightweight SEO-safe canonical redirect stubs
   }
 });
 
+test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and enforces iPhone positioning rules', t => {
+  const output = build(t);
+  const html = fs.readFileSync(path.join(output, 'ios.html'), 'utf8');
+  const scriptTags = attributes(html, 'script');
+  assert.equal(scriptTags.length, 2, 'ios.html has only MobileApplication and FAQPage JSON-LD script tags');
+  for (const tag of scriptTags) {
+    assert.equal(tag.type, 'application/ld+json');
+    assert.equal(tag.src, undefined);
+  }
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 2);
+
+  const app = JSON.parse(scripts[0][1]);
+  assert.equal(app['@context'], 'https://schema.org');
+  assert.equal(app['@type'], 'MobileApplication');
+  assert.equal(app['@id'], `${origin}/ios.html#app`);
+  assert.equal(app.url, canonical(html));
+  assert.equal(app.operatingSystem, 'iOS');
+  assert.equal(app.isAccessibleForFree, true);
+  assert.equal(app.publisher['@id'], `${origin}/#organization`);
+  assert.ok(Array.isArray(app.offers) && app.offers.length >= 2);
+  assert.ok(Array.isArray(app.featureList) && app.featureList.length >= 5);
+
+  const entities = {
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    '#39': "'",
+    rsquo: "'",
+    mdash: '—',
+    ldquo: '"',
+    rdquo: '"'
+  };
+  const stripTags = value => {
+    let out = '';
+    let inTag = false;
+    for (const ch of value) {
+      if (ch === '<') inTag = true;
+      else if (ch === '>') inTag = false;
+      else if (!inTag) out += ch;
+    }
+    return out;
+  };
+  const normalizeText = value =>
+    stripTags(value)
+      .replace(/&(amp|lt|gt|quot|#39|rsquo|mdash|ldquo|rdquo);/g, (_, name) => entities[name])
+      .replace(/[’]/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const faq = JSON.parse(scripts[1][1]);
+  assert.equal(faq['@context'], 'https://schema.org');
+  assert.equal(faq['@type'], 'FAQPage');
+  const faqSection = html.split('<section class="faq"')[1].split('</section>')[0];
+  const visibleDetails = [
+    ...faqSection.matchAll(/<details>\s*<summary>([^<]+)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)
+  ];
+  assert.ok(visibleDetails.length >= 5);
+  assert.deepEqual(
+    faq.mainEntity.map(item => item.name),
+    visibleDetails.map(([, question]) => question.trim())
+  );
+  assert.deepEqual(
+    faq.mainEntity.map(item => normalizeText(item.acceptedAnswer.text)),
+    visibleDetails.map(([, , answer]) => normalizeText(answer))
+  );
+
+  assert.doesNotMatch(html, /create more,\s*consume less/i, 'never uses Create more, consume less');
+  assert.doesNotMatch(html, /raise your creation ratio/i, 'never uses Raise your creation ratio');
+  assert.match(html, /You(?:&rsquo;|'|’)ve watched enough\./);
+  assert.match(html, /Your turn\./);
+  assert.match(html, /Create more than you consume\./);
+  assert.ok(html.includes('href="ios-privacy.html"'), 'links to /ios-privacy.html');
+  assert.match(html, /MIT open source/i);
+  assert.match(html, /always\s+(?:stay\s+)?free/i);
+
+  const platformList = html.match(/<ol class="ios-platform-list">([\s\S]*?)<\/ol>/)?.[1] || '';
+  const platforms = [...platformList.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, name]) => name);
+  assert.deepEqual(platforms, ['Instagram', 'TikTok', 'YouTube', 'X', 'Reddit', 'LinkedIn', 'Facebook']);
+});
+
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
   const output = build(t);
   const expected = PUBLISHED_HTML_PAGES.map(name => canonical(fs.readFileSync(path.join(output, name), 'utf8'))).sort();
@@ -369,6 +451,7 @@ test('published HTML pages form a connected internal link graph with legal page 
   );
 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
+  assert.ok(indexLinks.includes('ios.html'), 'index.html links to ios.html');
   assert.ok(indexLinks.includes('blog/'), 'index.html links to blog/');
   assert.ok(
     indexLinks.includes('blog/intentional-browsing.html'),

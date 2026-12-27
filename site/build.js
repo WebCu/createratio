@@ -12,6 +12,7 @@ const REDIRECT_HTML_PAGES = {
 };
 
 const STATIC_ASSETS = [
+  'ios.html',
   'blog/index.html',
   'blog/intentional-browsing.html',
   'blog/slow-scrolling.html',

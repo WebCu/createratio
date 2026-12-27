@@ -7,6 +7,7 @@ const site = __dirname;
 const assets = {
   '/': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
+  '/ios.html': { filename: 'ios.html', contentType: 'text/html; charset=utf-8' },
   '/blog/': { filename: 'blog/index.html', contentType: 'text/html; charset=utf-8' },
   '/blog/index.html': { filename: 'blog/index.html', contentType: 'text/html; charset=utf-8' },
   '/blog/intentional-browsing.html': {

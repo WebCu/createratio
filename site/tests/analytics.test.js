@@ -77,6 +77,7 @@ test('the website build ships only public assets and the licensed official track
       'favicon-48.png',
       'favicon.svg',
       'index.html',
+      'ios.html',
       'intentional-browsing.html',
       'slow-scrolling.html',
       'creation-vs-consumption-ratio.html',
@@ -100,7 +101,7 @@ test('the website build ships only public assets and the licensed official track
     'slow-scrolling.html',
     'vs-site-blockers.html'
   ]);
-  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html']) {
+  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html', 'ios.html']) {
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,

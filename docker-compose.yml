@@ -16,6 +16,7 @@ services:
     volumes:
       - ./site/dev-server.js:/srv/dev-server.js:ro
       - ./site/index.html:/srv/www/index.html:ro
+      - ./site/ios.html:/srv/www/ios.html:ro
       - ./site/blog:/srv/www/blog:ro
       - ./site/intentional-browsing.html:/srv/www/intentional-browsing.html:ro
       - ./site/slow-scrolling.html:/srv/www/slow-scrolling.html:ro
