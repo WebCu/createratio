@@ -43,9 +43,8 @@ function nextLocalMidnight(now = Date.now()) {
 async function scheduleDailyBadge(now = Date.now()) {
   const midnight = nextLocalMidnight(now);
   const existing = await extensionAPI.alarms.get('daily-badge');
-  if (existing?.scheduledTime === midnight && existing.periodInMinutes == null) return false;
+  if (existing?.scheduledTime === midnight && existing.periodInMinutes == null) return;
   await extensionAPI.alarms.create('daily-badge', { when: midnight });
-  return true;
 }
 async function snapshot() {
   await scheduleDailyBadge();
@@ -245,15 +244,13 @@ extensionAPI.tabs.onUpdated?.addListener((_, change) => {
 });
 extensionAPI.windows.onFocusChanged.addListener(refreshAccess);
 serialized(async () => {
-  const rescheduled = await scheduleDailyBadge();
+  await scheduleDailyBadge();
   await history.prepare();
   await SiteAccess.reconcile(true);
   await websiteTime.start();
-  if (rescheduled) {
-    const date = Core.localDate();
-    const stored = /** @type {StoredData} */ (await extensionAPI.storage.local.get(date));
-    await badge(Core.creationDayFromStored(stored[date]));
-  }
+  const date = Core.localDate();
+  const stored = /** @type {StoredData} */ (await extensionAPI.storage.local.get(date));
+  await badge(Core.creationDayFromStored(stored[date]));
 })
   .then(() => updates.start())
   .catch(console.error);
