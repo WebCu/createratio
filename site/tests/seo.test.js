@@ -313,9 +313,18 @@ test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and en
     ldquo: '"',
     rdquo: '"'
   };
+  const stripTags = value => {
+    let out = '';
+    let inTag = false;
+    for (const ch of value) {
+      if (ch === '<') inTag = true;
+      else if (ch === '>') inTag = false;
+      else if (!inTag) out += ch;
+    }
+    return out;
+  };
   const normalizeText = value =>
-    value
-      .replace(/<[^>]+>/g, '')
+    stripTags(value)
       .replace(/&(amp|lt|gt|quot|#39|rsquo|mdash|ldquo|rdquo);/g, (_, name) => entities[name])
       .replace(/[’]/g, "'")
       .replace(/\s+/g, ' ')

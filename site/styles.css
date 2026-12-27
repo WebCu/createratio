@@ -1406,8 +1406,9 @@ footer a[aria-current="page"] {
     font-size: 19px;
   }
   nav {
-    gap: 12px;
+    gap: 8px 12px;
     font-size: 12px;
+    flex-wrap: wrap;
   }
   .hero {
     gap: 40px;
