@@ -387,10 +387,6 @@ async function refresh() {
     }
   }
 }
-async function notifyTrackers() {
-  const tabs = await extensionAPI.tabs.query({}).catch(() => []);
-  await Promise.all(tabs.map(tab => extensionAPI.tabs.sendMessage(tab.id, { type: 'refresh' }).catch(() => {})));
-}
 async function saveAccessDuration(site, reset = false, custom = false) {
   const control = siteControls.get(site),
     access = control.access,
@@ -496,7 +492,6 @@ async function saveSitePreference(control, group, message) {
           ? `${control.site.name} intention wait saved for new requests.`
           : `${control.site.name} session time saved for new sessions and midnight refills.`
       );
-    if (group === 'tracking') await notifyTrackers();
     success = true;
   } catch (e) {
     error(e.message);
@@ -536,15 +531,12 @@ async function saveScrollSettings() {
           'Unable to save slow scrolling.'
         );
         render(result.settings);
-        if (!scrollPending) {
-          await notifyTrackers();
-          if (!scrollPending)
-            saved(
-              scrollSaving.enabled
-                ? `Scroll resistance saved at ${scrollSaving.strength}%.`
-                : 'Slow scrolling disabled. Your resistance setting is kept.'
-            );
-        }
+        if (!scrollPending)
+          saved(
+            scrollSaving.enabled
+              ? `Scroll resistance saved at ${scrollSaving.strength}%.`
+              : 'Slow scrolling disabled. Your resistance setting is kept.'
+          );
       } catch (e) {
         error(e.message);
       }
@@ -604,7 +596,6 @@ $('allow-above-goal').addEventListener('change', async () => {
   try {
     await messages.send({ type: 'access-goal-setting', enabled }, 'Unable to save goal-based access.');
     saved(`Goal-based access ${enabled ? 'enabled' : 'disabled'}.`);
-    await notifyTrackers();
   } catch (e) {
     error(e.message);
   } finally {

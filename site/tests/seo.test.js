@@ -105,22 +105,66 @@ test('every published HTML page has consistent social metadata, icons, and site 
   }
   const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-  assert.equal(scripts.length, 2, 'static SoftwareApplication and FAQPage structured data are available without JS');
-  const application = JSON.parse(scripts[0][1]);
-  assert.equal(application['@context'], 'https://schema.org');
-  assert.equal(application['@type'], 'SoftwareApplication');
-  assert.equal(application.url, canonical(html));
-  assert.equal(application.image, ogImage);
-  assert.equal(application.softwareVersion, version);
-  assert.equal(application.operatingSystem, 'Windows, macOS, Linux');
-  assert.equal(application.sameAs, 'https://github.com/WebCu/createratio');
-  assert.equal(application.codeRepository, undefined);
-  assert.deepEqual(application.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
-  assert.deepEqual(application.publisher, {
+  assert.equal(scripts.length, 2, 'static entity graph and FAQPage structured data are available without JS');
+  const graphDoc = JSON.parse(scripts[0][1]);
+  assert.equal(graphDoc['@context'], 'https://schema.org');
+  assert.ok(Array.isArray(graphDoc['@graph']), 'homepage JSON-LD defines an @graph entity list');
+  const entitiesById = new Map();
+  for (const entity of graphDoc['@graph']) {
+    assert.equal(typeof entity['@id'], 'string');
+    assert.ok(entity['@id'].startsWith(`${origin}/#`), `entity @id uses canonical origin: ${entity['@id']}`);
+    assert.ok(!entitiesById.has(entity['@id']), `unique @id: ${entity['@id']}`);
+    entitiesById.set(entity['@id'], entity);
+  }
+  const organization = graphDoc['@graph'].find(entity => entity['@type'] === 'Organization');
+  const website = graphDoc['@graph'].find(entity => entity['@type'] === 'WebSite');
+  const application = graphDoc['@graph'].find(entity => entity['@type'] === 'SoftwareApplication');
+  assert.ok(organization, 'Organization entity is present in @graph');
+  assert.ok(website, 'WebSite entity is present in @graph');
+  assert.ok(application, 'SoftwareApplication entity is present in @graph');
+  assert.deepEqual(organization, {
     '@type': 'Organization',
+    '@id': `${origin}/#organization`,
     name: 'Sunset Atomic LLC',
     url: `${origin}/`
   });
+  assert.equal(website['@id'], `${origin}/#website`);
+  assert.equal(website.name, 'CreateRatio');
+  assert.equal(website.url, canonical(html));
+  assert.equal(website.description, metadata(html, 'name', 'description')[0]);
+  assert.equal(website.inLanguage, 'en');
+  assert.deepEqual(website.publisher, { '@id': organization['@id'] });
+  assert.deepEqual(website.mainEntity, { '@id': application['@id'] });
+  assert.equal(application['@id'], `${origin}/#software`);
+  assert.equal(application.url, canonical(html));
+  assert.deepEqual(application.mainEntityOfPage, { '@id': website['@id'] });
+  assert.equal(application.image, ogImage);
+  assert.equal(application.softwareVersion, version);
+  assert.equal(application.operatingSystem, 'Windows, macOS, Linux');
+  assert.deepEqual(application.sameAs, [
+    'https://github.com/WebCu/createratio',
+    'https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk',
+    'https://addons.mozilla.org/en-US/firefox/addon/createratio/'
+  ]);
+  for (const link of application.sameAs) {
+    assert.ok(html.includes(`href="${link}"`), `sameAs URL is linked on homepage: ${link}`);
+  }
+  assert.ok(Array.isArray(application.featureList), 'SoftwareApplication declares a featureList array');
+  assert.ok(application.featureList.length >= 5, 'featureList covers core CreateRatio capabilities');
+  for (const feature of application.featureList) {
+    assert.equal(typeof feature, 'string');
+    assert.ok(feature.trim().length > 0);
+  }
+  assert.equal(application.codeRepository, undefined);
+  assert.deepEqual(application.offers, { '@type': 'Offer', price: '0', priceCurrency: 'USD' });
+  assert.deepEqual(application.publisher, { '@id': organization['@id'] });
+  for (const entity of graphDoc['@graph']) {
+    for (const value of Object.values(entity)) {
+      if (value && typeof value === 'object' && !Array.isArray(value) && typeof value['@id'] === 'string') {
+        assert.ok(entitiesById.has(value['@id']), `resolved @id reference: ${value['@id']}`);
+      }
+    }
+  }
   assert.deepEqual(metadata(html, 'property', 'og:site_name'), [application.name]);
   assert.ok(application.name.trim().length > 0);
   const faq = JSON.parse(scripts[1][1]);
@@ -177,6 +221,78 @@ test('source and built previews deliver crawl files covering exactly the publish
       const head = await fetch(`${base}${route}`, { method: 'HEAD' });
       assert.equal(head.status, 200, route);
       assert.equal(await head.text(), '');
+    }
+  }
+});
+
+test('published HTML pages form a connected internal link graph with legal page navigation and install CTA', t => {
+  const output = build(t);
+  const pages = Object.fromEntries(
+    fs
+      .readdirSync(output)
+      .filter(name => name.endsWith('.html'))
+      .map(name => [name, fs.readFileSync(path.join(output, name), 'utf8')])
+  );
+
+  const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
+  assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
+  assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
+
+  for (const filename of ['privacy.html', 'terms.html']) {
+    const html = pages[filename];
+    const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
+    assert.ok(header, `${filename} has header`);
+    const nav = header.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(nav, `${filename} has header navigation`);
+    const navLinks = attributes(nav, 'a');
+    assert.deepEqual(
+      navLinks.map(link => link.href),
+      ['./', 'privacy.html', 'terms.html'],
+      `${filename} header navigation links Home, Privacy, and Terms`
+    );
+    assert.deepEqual(
+      navLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+      [filename],
+      `${filename} marks only itself as current in header navigation`
+    );
+
+    const cta = html.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(cta, `${filename} has install CTA`);
+    const ctaLinks = attributes(cta, 'a').map(link => link.href);
+    assert.ok(ctaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
+
+    const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, `${filename} has footer`);
+    const footerLinks = attributes(footer, 'a');
+    for (const target of ['./', 'privacy.html', 'terms.html']) {
+      assert.ok(
+        footerLinks.some(link => link.href === target),
+        `${filename} footer links to ${target}`
+      );
+    }
+    assert.deepEqual(
+      footerLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+      [filename],
+      `${filename} marks only itself as current in footer`
+    );
+  }
+
+  for (const [filename, html] of Object.entries(pages)) {
+    for (const link of attributes(html, 'a')) {
+      const href = link.href || '';
+      if (/^(?:https?:|mailto:|tel:)/i.test(href)) continue;
+      const [rawTarget, fragment] = href.split('#');
+      const targetFile = rawTarget === '' ? filename : rawTarget === './' ? 'index.html' : rawTarget;
+      assert.ok(fs.existsSync(path.join(output, targetFile)), `${filename} internal link target exists: ${href}`);
+      if (fragment && targetFile.endsWith('.html')) {
+        const targetHtml = pages[targetFile];
+        assert.ok(targetHtml, `${filename} target HTML loaded: ${targetFile}`);
+        assert.match(
+          targetHtml,
+          new RegExp(`\\bid="${fragment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`),
+          `${filename} fragment exists on ${targetFile}: ${href}`
+        );
+      }
     }
   }
 });

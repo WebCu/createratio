@@ -8,6 +8,7 @@ const assets = {
   '/': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/privacy.html': { filename: 'privacy.html', contentType: 'text/html; charset=utf-8' },
+  '/ios-privacy.html': { filename: 'ios-privacy.html', contentType: 'text/html; charset=utf-8' },
   '/terms.html': { filename: 'terms.html', contentType: 'text/html; charset=utf-8' },
   '/llms.txt': { filename: 'llms.txt', contentType: 'text/plain; charset=utf-8' },
   '/robots.txt': { filename: 'robots.txt', contentType: 'text/plain; charset=utf-8' },

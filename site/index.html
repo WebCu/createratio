@@ -28,32 +28,71 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "CreateRatio",
-    "url": "https://createratio.com/",
-    "image": "https://createratio.com/og-card.png",
-    "description": "A browser extension for intentional access to X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit and local creating-versus-consuming measurements. All seven start with Limit & track On for fresh installs; existing saved choices persist.",
-    "applicationCategory": "ProductivityApplication",
-    "applicationSubCategory": "Browser extension",
-    "operatingSystem": "Windows, macOS, Linux",
-    "softwareVersion": "0.0.8",
-    "softwareRequirements": "Requires Chrome 111+, Firefox 140+, or an Edge source build.",
-    "isAccessibleForFree": true,
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "license": "https://github.com/WebCu/createratio/blob/main/LICENSE",
-    "publisher": {
-      "@type": "Organization",
-      "name": "Sunset Atomic LLC",
-      "url": "https://createratio.com/"
-    },
-    "sameAs": "https://github.com/WebCu/createratio",
-    "downloadUrl": [
-      "https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk",
-      "https://addons.mozilla.org/en-US/firefox/addon/createratio/"
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://createratio.com/#organization",
+        "name": "Sunset Atomic LLC",
+        "url": "https://createratio.com/"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://createratio.com/#website",
+        "name": "CreateRatio",
+        "url": "https://createratio.com/",
+        "description": "Create more on X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit with intentional access, active-time limits and private local creation tracking.",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://createratio.com/#organization"
+        },
+        "mainEntity": {
+          "@id": "https://createratio.com/#software"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://createratio.com/#software",
+        "name": "CreateRatio",
+        "url": "https://createratio.com/",
+        "mainEntityOfPage": {
+          "@id": "https://createratio.com/#website"
+        },
+        "image": "https://createratio.com/og-card.png",
+        "description": "A browser extension for intentional access to X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit and local creating-versus-consuming measurements. All seven start with Limit & track On for fresh installs; existing saved choices persist.",
+        "applicationCategory": "ProductivityApplication",
+        "applicationSubCategory": "Browser extension",
+        "operatingSystem": "Windows, macOS, Linux",
+        "softwareVersion": "0.0.8",
+        "softwareRequirements": "Requires Chrome 111+, Firefox 140+, or an Edge source build.",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://github.com/WebCu/createratio/blob/main/LICENSE",
+        "publisher": {
+          "@id": "https://createratio.com/#organization"
+        },
+        "sameAs": [
+          "https://github.com/WebCu/createratio",
+          "https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk",
+          "https://addons.mozilla.org/en-US/firefox/addon/createratio/"
+        ],
+        "downloadUrl": [
+          "https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk",
+          "https://addons.mozilla.org/en-US/firefox/addon/createratio/"
+        ],
+        "featureList": [
+          "Intentional access requests with a configurable waiting period (five minutes by default) and explicit confirmation on X, LinkedIn, TikTok, Instagram, Facebook, YouTube, and Reddit",
+          "Shared active-tab access limits (five minutes by default) that pause when switching away and refill daily",
+          "Local daily creation score and seven-day history comparing active creating time and post, reply, or comment credit against active consuming time",
+          "Slow scrolling wheel and trackpad resistance on consuming pages (50% by default, adjustable up to 95% or disabled)",
+          "Optional Above-goal access when today's creation score exceeds the daily target",
+          "Optional Website time tracking across all domains with CSV export for creation tracking and website time",
+          "Private local browser storage with no account, analytics, telemetry, or post text collection"
+        ]
+      }
     ]
   }
   </script>

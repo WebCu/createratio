@@ -85,8 +85,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cache_control='public,max-age=300,must-revalidate'
           aws s3 sync "$RUNNER_TEMP/site/" "s3://$AWS_S3_BUCKET/" \
-            --cache-control 'public,max-age=300,must-revalidate' \
+            --exclude 'llms.txt' \
+            --cache-control "$cache_control" \
+            --no-progress --only-show-errors
+          aws s3 cp "$RUNNER_TEMP/site/llms.txt" "s3://$AWS_S3_BUCKET/llms.txt" \
+            --content-type 'text/plain; charset=utf-8' \
+            --cache-control "$cache_control" \
             --no-progress --only-show-errors
           aws s3api delete-object \
             --bucket "$AWS_S3_BUCKET" \
