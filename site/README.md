@@ -97,10 +97,10 @@ and sitemap regression checks; deployed response checks remain separate.
 ## Announcements and listing screenshots
 
 Edit `marketing/release.json` and run `pnpm marketing` from the repository root
-to update the static launch announcement and generate store copy, a social post,
-and real extension screenshots with synthetic data. Review outputs in
-`dist/marketing/`; nothing is published automatically. See the
-[listing kit guide](../docs/marketing.md) for capture requirements and publication.
+to generate store copy, a social post, and real extension screenshots with
+synthetic data. Review outputs in `dist/marketing/`; nothing is published
+automatically. See the [listing kit guide](../docs/marketing.md) for capture
+requirements and publication.
 
 ## Analytics
 
