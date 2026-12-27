@@ -434,7 +434,12 @@ test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and en
   assert.ok(html.includes('ios-screen-studio.png'), 'shows real iPhone Studio screen');
   assert.ok(html.includes('ios-screen-feedpass.png'), 'shows real iPhone Feed Pass screen');
   assert.ok(html.includes('$9.99'), 'publishes updated $9.99 one-time Plus pricing');
-  assert.match(html, /<form class="ios-kit-form"/, 'includes Kit TestFlight signup form');
+  assert.match(
+    html,
+    /<form class="ios-kit-form" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
+    'includes live Kit TestFlight signup form'
+  );
+  assert.ok(!html.includes('KIT_FORM_ID'), 'does not contain placeholder Kit form id');
 });
 
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
