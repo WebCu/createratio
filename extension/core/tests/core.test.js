@@ -17,6 +17,27 @@ test('duration converters preserve arithmetic without rounding or validation', (
   }
 });
 
+test('countdown rounds up to whole seconds, clamps negative durations at zero and formats m:ss', () => {
+  for (const [ms, expected] of [
+    [0, '0:00'],
+    [1, '0:01'],
+    [500, '0:01'],
+    [999, '0:01'],
+    [1000, '0:01'],
+    [1001, '0:02'],
+    [9000, '0:09'],
+    [59000, '0:59'],
+    [59001, '1:00'],
+    [60000, '1:00'],
+    [280000, '4:40'],
+    [3600000, '60:00'],
+    [3661000, '61:01'],
+    [-1, '0:00'],
+    [-5000, '0:00']
+  ])
+    assert.equal(C.countdown(C.asMilliseconds(ms)), expected, String(ms));
+});
+
 test('clock converters keep exact arithmetic and preserve sentinel values', () => {
   for (const value of [0, 1, 1.25, -1, NaN, Infinity, -Infinity, 1_795_000_000_000]) {
     assert.equal(C.asEpochTime(value), value);
