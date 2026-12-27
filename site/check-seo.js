@@ -57,15 +57,34 @@ function resolveLocalFile(outputRoot, pathname) {
   return { relative, resolved };
 }
 
+function extractJsonLdBlocks(html) {
+  const blocks = [];
+  const lower = html.toLowerCase();
+  const openTagPattern = /<script\b([^>]*)>/gi;
+  let match = openTagPattern.exec(html);
+  while (match) {
+    const attrs = match[1];
+    const contentStart = openTagPattern.lastIndex;
+    const closeStart = lower.indexOf('</script', contentStart);
+    if (closeStart === -1) break;
+    const closeEnd = html.indexOf('>', closeStart + 8);
+    if (closeEnd === -1) break;
+    if (/\btype="application\/ld\+json"/i.test(attrs)) {
+      blocks.push(html.slice(contentStart, closeStart));
+    }
+    openTagPattern.lastIndex = closeEnd + 1;
+    match = openTagPattern.exec(html);
+  }
+  return blocks;
+}
+
 function validateJsonLd(filename, html, expectedCanonical, errors) {
-  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([, attrs]) =>
-    /\btype="application\/ld\+json"/i.test(attrs)
-  );
+  const blocks = extractJsonLdBlocks(html);
   if (blocks.length === 0) {
     errors.push(`${filename}: missing JSON-LD script block`);
     return 0;
   }
-  for (const [index, [, , raw]] of blocks.entries()) {
+  for (const [index, raw] of blocks.entries()) {
     const label = `${filename} JSON-LD #${index + 1}`;
     let parsed;
     try {
