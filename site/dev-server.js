@@ -1,7 +1,9 @@
 'use strict';
 const http = require('node:http');
+const fs = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { renderHtmlPage } = require('./partials.js');
 
 const site = __dirname;
 const assets = {
@@ -92,7 +94,15 @@ function createDevServer(directory = site) {
     }
     try {
       const file = path.join(directory, asset.filename);
-      const body = await readFile(file);
+      let body = await readFile(file);
+      if (asset.contentType.startsWith('text/html')) {
+        const html = body.toString('utf8');
+        if (html.includes('<!-- partial:')) {
+          const dirPartials = path.join(directory, 'partials');
+          const partialsDir = fs.existsSync(dirPartials) ? dirPartials : path.join(__dirname, 'partials');
+          body = Buffer.from(renderHtmlPage(html, asset.filename, { partialsDir }), 'utf8');
+        }
+      }
       const baseHeaders = {
         'Content-Type': asset.contentType,
         'Accept-Ranges': 'bytes',

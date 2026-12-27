@@ -601,38 +601,18 @@ details li {
 details code {
   overflow-wrap: anywhere;
 }
-footer {
-  border-top: 1px solid #dedbe6;
-  padding: 26px 0 32px;
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  color: var(--muted);
-  font-size: 12px;
-}
-footer p {
-  margin: 0;
-}
-footer p span {
-  padding: 0 10px;
-}
-footer div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 24px;
-}
-footer a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: none;
-}
 footer.site-footer {
+  border-top: 1px solid #dedbe6;
   display: grid;
   grid-template-columns: minmax(220px, 1.3fr) minmax(0, 2fr);
   align-items: start;
   gap: 48px;
   padding: 40px 0 48px;
+  color: var(--muted);
   font-size: 14px;
+}
+footer.site-footer p {
+  margin: 0;
 }
 .site-footer-brand {
   display: flex;
@@ -656,7 +636,7 @@ footer.site-footer {
 .site-footer-col {
   display: block;
 }
-.site-footer-col h2 {
+footer.site-footer .site-footer-col h2 {
   margin: 0 0 12px;
   font-size: 12px;
   font-weight: 700;
@@ -681,6 +661,11 @@ footer.site-footer {
   color: var(--ink);
   text-decoration: underline;
 }
+footer.site-footer a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
 
 .privacy .page,
 .guide .page {
@@ -694,8 +679,8 @@ footer.site-footer {
 .guide h1 {
   font-size: clamp(36px, 6vw, 56px);
 }
-.privacy h2,
-.guide h2 {
+.privacy main h2,
+.guide main h2 {
   margin: 48px 0 20px;
   font-size: 23px;
   line-height: 1.4;
@@ -2196,8 +2181,8 @@ footer.site-footer {
   .guide main {
     padding: 32px 0 48px;
   }
-  .privacy h2,
-  .guide h2 {
+  .privacy main h2,
+  .guide main h2 {
     font-size: 21px;
     margin-top: 40px;
   }
@@ -2262,10 +2247,6 @@ footer.site-footer {
   .ios-privacy-band,
   .ios-beta-checklist {
     padding: 24px 20px;
-  }
-  footer {
-    flex-direction: column;
-    gap: 20px;
   }
 }
 

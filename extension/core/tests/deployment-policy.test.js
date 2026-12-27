@@ -288,14 +288,17 @@ test('freshness binds the tested SHA and step-scoped token after file preparatio
 
 test('public legal policies ship through both website deployment and local preview', t => {
   const compose = readFileSync(path.join(__dirname, '../../../docker-compose.yml'), 'utf8');
-  const homepage = readFileSync(path.join(__dirname, '../../../site/index.html'), 'utf8');
+  const { renderHtmlPage } = require('../../../site/partials.js');
   const output = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-public-assets-'));
   t.after(() => fs.rmSync(output, { recursive: true, force: true }));
   require('../../../site/build.js').buildSite(output);
+  const homepage = readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp -R dist/site/.'));
   assert.ok(compose.includes('./site/blog:/srv/www/blog:ro'));
+  assert.ok(compose.includes('./site/partials.js:/srv/partials.js:ro'));
+  assert.ok(compose.includes('./site/partials:/srv/www/partials:ro'));
   for (const name of [
     'blog/index.html',
     'blog/intentional-browsing.html',
@@ -305,7 +308,7 @@ test('public legal policies ship through both website deployment and local previ
   ]) {
     assert.equal(
       readFileSync(path.join(output, name), 'utf8'),
-      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
+      renderHtmlPage(readFileSync(path.join(__dirname, '../../../site', name), 'utf8'), name)
     );
   }
   for (const name of [
@@ -321,10 +324,9 @@ test('public legal policies ship through both website deployment and local previ
     'robots.txt',
     'sitemap.xml'
   ]) {
-    assert.equal(
-      readFileSync(path.join(output, name), 'utf8'),
-      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
-    );
+    const raw = readFileSync(path.join(__dirname, '../../../site', name), 'utf8');
+    const expected = name.endsWith('.html') ? renderHtmlPage(raw, name) : raw;
+    assert.equal(readFileSync(path.join(output, name), 'utf8'), expected);
     assert.ok(compose.includes(`./site/${name}:/srv/www/${name}:ro`));
   }
   assert.match(compose, /\.\/site\/browser-install\.js:\/srv\/www\/browser-install\.js:ro/);
