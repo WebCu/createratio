@@ -1,0 +1,36 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { buildSite, PUBLISHED_HTML_PAGES } = require('../../site/build.js');
+
+test('every published site page stays within the 0.01 CLS budget on desktop and mobile', async t => {
+  const { CLS_BUDGET, VIEWPORTS, checkSiteCls } = await import('../../site/check-cls.mjs');
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-site-cls-'));
+  t.after(() => fs.rmSync(output, { recursive: true, force: true }));
+  buildSite(output);
+  const { budget, results } = await checkSiteCls(output);
+  assert.equal(budget, CLS_BUDGET);
+  assert.equal(budget, 0.01);
+  assert.equal(results.length, PUBLISHED_HTML_PAGES.length * VIEWPORTS.length);
+  for (const result of results) {
+    assert.ok(result.cls <= 0.01, `${result.page} (${result.viewport}) CLS ${result.cls} exceeded 0.01`);
+  }
+});
+
+test('CLS budget check rejects a page that introduces a layout shift above 0.01', async t => {
+  const { checkSiteCls } = await import('../../site/check-cls.mjs');
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-site-cls-regression-'));
+  t.after(() => fs.rmSync(output, { recursive: true, force: true }));
+  buildSite(output);
+  const pagePath = path.join(output, 'terms.html');
+  const html = fs.readFileSync(pagePath, 'utf8');
+  const shiftScript = `<script>window.addEventListener('load', () => { setTimeout(() => { const banner = document.createElement('div'); banner.style.height = '260px'; banner.textContent = 'Injected shift'; document.body.prepend(banner); }, 80); });</script>`;
+  fs.writeFileSync(pagePath, html.replace('</body>', `${shiftScript}</body>`));
+  await assert.rejects(
+    () => checkSiteCls(output, { pages: ['terms.html'] }),
+    /Site CLS budget exceeded \(<= 0\.01\):[\s\S]*terms\.html \(desktop\)/
+  );
+});

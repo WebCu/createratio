@@ -1,0 +1,320 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { PUBLISHED_HTML_PAGES } = require('./build.js');
+
+const ORIGIN = 'https://createratio.com';
+
+function attributes(html, tag) {
+  return [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'gi'))].map(([element]) =>
+    Object.fromEntries([...element.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]))
+  );
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasValidType(value) {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return (
+    Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item.trim().length > 0)
+  );
+}
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function resolveLocalFile(outputRoot, pathname) {
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
+  const resolved = path.resolve(outputRoot, relative);
+  if (resolved !== outputRoot && !resolved.startsWith(`${outputRoot}${path.sep}`)) return null;
+  return { relative, resolved };
+}
+
+function validateJsonLd(filename, html, expectedCanonical, errors) {
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(([, attrs]) =>
+    /\btype="application\/ld\+json"/i.test(attrs)
+  );
+  if (blocks.length === 0) {
+    errors.push(`${filename}: missing JSON-LD script block`);
+    return 0;
+  }
+  for (const [index, [, , raw]] of blocks.entries()) {
+    const label = `${filename} JSON-LD #${index + 1}`;
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (error) {
+      errors.push(`${label}: invalid JSON (${error.message})`);
+      continue;
+    }
+    if (!isPlainObject(parsed)) {
+      errors.push(`${label}: root value must be a JSON object`);
+      continue;
+    }
+    if (parsed['@context'] !== 'https://schema.org') {
+      errors.push(`${label}: @context must be https://schema.org`);
+    }
+    if (Array.isArray(parsed['@graph'])) {
+      if (parsed['@graph'].length === 0) {
+        errors.push(`${label}: @graph must not be empty`);
+        continue;
+      }
+      const ids = new Set();
+      for (const [entityIndex, entity] of parsed['@graph'].entries()) {
+        const entityLabel = `${label} @graph[${entityIndex}]`;
+        if (!isPlainObject(entity)) {
+          errors.push(`${entityLabel}: entity must be an object`);
+          continue;
+        }
+        if (!hasValidType(entity['@type'])) {
+          errors.push(`${entityLabel}: missing valid @type`);
+        }
+        if (typeof entity['@id'] === 'string') {
+          if (ids.has(entity['@id'])) errors.push(`${entityLabel}: duplicate @id ${entity['@id']}`);
+          ids.add(entity['@id']);
+        }
+      }
+      for (const entity of parsed['@graph']) {
+        if (!isPlainObject(entity)) continue;
+        for (const value of Object.values(entity)) {
+          if (isPlainObject(value) && typeof value['@id'] === 'string' && Object.keys(value).length === 1) {
+            if (!ids.has(value['@id'])) {
+              errors.push(`${label}: unresolved @id reference ${value['@id']}`);
+            }
+          }
+        }
+      }
+    } else {
+      if (!hasValidType(parsed['@type'])) {
+        errors.push(`${label}: missing valid @type`);
+      }
+      if (typeof parsed.url === 'string' && parsed.url !== expectedCanonical) {
+        errors.push(`${label}: url ${parsed.url} does not match canonical ${expectedCanonical}`);
+      }
+    }
+  }
+  return blocks.length;
+}
+
+function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl, errors) {
+  let resolved;
+  try {
+    resolved = new URL(href, baseUrl);
+  } catch {
+    errors.push(`${sourceLabel}: invalid URL ${href}`);
+    return;
+  }
+  if (resolved.origin !== ORIGIN) return;
+  const target = resolveLocalFile(outputRoot, resolved.pathname);
+  if (!target || !fs.existsSync(target.resolved) || !fs.statSync(target.resolved).isFile()) {
+    errors.push(`${sourceLabel}: broken internal link ${href}`);
+    return;
+  }
+  if (resolved.hash && target.relative.endsWith('.html')) {
+    let fragment;
+    try {
+      fragment = decodeURIComponent(resolved.hash.slice(1));
+    } catch {
+      errors.push(`${sourceLabel}: invalid URL fragment ${href}`);
+      return;
+    }
+    const targetHtml = pages.get(target.relative) ?? fs.readFileSync(target.resolved, 'utf8');
+    if (!new RegExp(`\\bid="${escapeRegExp(fragment)}"`).test(targetHtml)) {
+      errors.push(`${sourceLabel}: missing fragment #${fragment} on ${target.relative} (${href})`);
+    }
+  }
+}
+
+function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
+  const outputRoot = path.resolve(output);
+  if (!fs.existsSync(outputRoot) || !fs.statSync(outputRoot).isDirectory()) {
+    throw new Error(`Built site directory not found: ${outputRoot}`);
+  }
+
+  const errors = [];
+  const expectedPages = [...PUBLISHED_HTML_PAGES].sort();
+  const actualPages = fs
+    .readdirSync(outputRoot)
+    .filter(name => name.endsWith('.html'))
+    .sort();
+
+  for (const page of expectedPages) {
+    if (!actualPages.includes(page)) errors.push(`missing published HTML page in build output: ${page}`);
+  }
+  for (const page of actualPages) {
+    if (!expectedPages.includes(page)) errors.push(`unexpected HTML page outside site/build.js manifest: ${page}`);
+  }
+
+  const pages = new Map();
+  for (const filename of actualPages) {
+    pages.set(filename, fs.readFileSync(path.join(outputRoot, filename), 'utf8'));
+  }
+
+  const titles = new Map();
+  const descriptions = new Map();
+  const canonicals = new Map();
+  let jsonLdBlocks = 0;
+
+  for (const [filename, html] of pages) {
+    const expectedCanonical = `${ORIGIN}/${filename === 'index.html' ? '' : filename}`;
+
+    const canonicalLinks = attributes(html, 'link').filter(link => link.rel === 'canonical');
+    if (canonicalLinks.length !== 1) {
+      errors.push(`${filename}: expected exactly 1 canonical link, found ${canonicalLinks.length}`);
+    } else if (canonicalLinks[0].href !== expectedCanonical) {
+      errors.push(`${filename}: canonical ${canonicalLinks[0].href} does not match ${expectedCanonical}`);
+    } else if (canonicals.has(canonicalLinks[0].href)) {
+      errors.push(`${filename}: duplicate canonical ${canonicalLinks[0].href}`);
+    } else {
+      canonicals.set(canonicalLinks[0].href, filename);
+    }
+
+    const pageTitles = [...html.matchAll(/<title>([^<]+)<\/title>/gi)].map(([, title]) => title.trim());
+    if (pageTitles.length !== 1 || pageTitles[0].length === 0) {
+      errors.push(`${filename}: expected exactly 1 non-empty <title>`);
+    } else if (titles.has(pageTitles[0])) {
+      errors.push(`${filename}: duplicate <title> also used by ${titles.get(pageTitles[0])}`);
+    } else {
+      titles.set(pageTitles[0], filename);
+    }
+
+    const pageDescriptions = attributes(html, 'meta')
+      .filter(meta => meta.name === 'description')
+      .map(meta => (meta.content || '').trim());
+    if (pageDescriptions.length !== 1 || pageDescriptions[0].length === 0) {
+      errors.push(`${filename}: expected exactly 1 non-empty meta description`);
+    } else if (descriptions.has(pageDescriptions[0])) {
+      errors.push(`${filename}: duplicate meta description also used by ${descriptions.get(pageDescriptions[0])}`);
+    } else {
+      descriptions.set(pageDescriptions[0], filename);
+    }
+
+    for (const meta of attributes(html, 'meta').filter(item => /^(robots|googlebot|bingbot)$/i.test(item.name || ''))) {
+      if (/\b(noindex|nofollow|none)\b/i.test(meta.content || '')) {
+        errors.push(`${filename}: disallow directive in meta ${meta.name} (${meta.content})`);
+      }
+    }
+
+    jsonLdBlocks += validateJsonLd(filename, html, expectedCanonical, errors);
+
+    for (const anchor of attributes(html, 'a')) {
+      const href = anchor.href;
+      if (!href) {
+        errors.push(`${filename}: anchor tag missing href`);
+        continue;
+      }
+      if (/^(?:mailto:|tel:)/i.test(href)) continue;
+      validateSameOriginTarget(outputRoot, pages, filename, href, expectedCanonical, errors);
+    }
+
+    for (const link of attributes(html, 'link')) {
+      if (!link.href || link.rel === 'canonical') continue;
+      validateSameOriginTarget(outputRoot, pages, `${filename} <link>`, link.href, expectedCanonical, errors);
+    }
+
+    for (const script of attributes(html, 'script')) {
+      if (!script.src) continue;
+      validateSameOriginTarget(outputRoot, pages, `${filename} <script>`, script.src, expectedCanonical, errors);
+    }
+
+    for (const img of attributes(html, 'img')) {
+      if (!img.src) continue;
+      validateSameOriginTarget(outputRoot, pages, `${filename} <img>`, img.src, expectedCanonical, errors);
+    }
+  }
+
+  const expectedCanonicals = expectedPages.map(name => `${ORIGIN}/${name === 'index.html' ? '' : name}`).sort();
+
+  const sitemapPath = path.join(outputRoot, 'sitemap.xml');
+  if (!fs.existsSync(sitemapPath)) {
+    errors.push('sitemap.xml: missing from build output');
+  } else {
+    const xml = fs.readFileSync(sitemapPath, 'utf8');
+    if (
+      !/^<\?xml version="1\.0" encoding="UTF-8"\?>\s*<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">(?:\s*<url><loc>https:\/\/createratio\.com\/[^<]*<\/loc><\/url>)+\s*<\/urlset>\s*$/.test(
+        xml
+      )
+    ) {
+      errors.push('sitemap.xml: invalid sitemap XML structure');
+    }
+    const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+    const seenLocs = new Set();
+    for (const url of locs) {
+      if (seenLocs.has(url)) errors.push(`sitemap.xml: duplicate URL ${url}`);
+      seenLocs.add(url);
+    }
+    for (const expectedUrl of expectedCanonicals) {
+      if (!seenLocs.has(expectedUrl)) errors.push(`sitemap.xml: missing published page ${expectedUrl}`);
+    }
+    for (const url of seenLocs) {
+      if (!expectedCanonicals.includes(url)) errors.push(`sitemap.xml: lists unpublished URL ${url}`);
+    }
+  }
+
+  const llmsPath = path.join(outputRoot, 'llms.txt');
+  if (!fs.existsSync(llmsPath)) {
+    errors.push('llms.txt: missing from build output');
+  } else {
+    const llms = fs.readFileSync(llmsPath, 'utf8');
+    const llmsLinks = [...llms.matchAll(/\]\((https:\/\/[^)\s]+)\)/g)].map(([, url]) => url);
+    const coveredUrls = new Set();
+    for (const url of llmsLinks) {
+      let parsed;
+      try {
+        parsed = new URL(url);
+      } catch {
+        errors.push(`llms.txt: invalid URL ${url}`);
+        continue;
+      }
+      if (parsed.origin !== ORIGIN) continue;
+      validateSameOriginTarget(outputRoot, pages, 'llms.txt', url, `${ORIGIN}/`, errors);
+      coveredUrls.add(`${parsed.origin}${parsed.pathname}`);
+    }
+    for (const expectedUrl of expectedCanonicals) {
+      if (!coveredUrls.has(expectedUrl)) errors.push(`llms.txt: missing published page ${expectedUrl}`);
+    }
+  }
+
+  const robotsPath = path.join(outputRoot, 'robots.txt');
+  if (!fs.existsSync(robotsPath)) {
+    errors.push('robots.txt: missing from build output');
+  } else {
+    const robots = fs.readFileSync(robotsPath, 'utf8');
+    if (!robots.includes(`Sitemap: ${ORIGIN}/sitemap.xml`)) {
+      errors.push(`robots.txt: missing Sitemap: ${ORIGIN}/sitemap.xml`);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Site SEO/AEO checks failed:\n- ${errors.join('\n- ')}`);
+  }
+
+  return {
+    pages: expectedPages.length,
+    jsonLdBlocks,
+    sitemapUrls: expectedCanonicals.length
+  };
+}
+
+if (require.main === module) {
+  try {
+    const summary = checkSiteSeo(process.argv[2]);
+    console.log(
+      `Site SEO/AEO checks passed: ${summary.pages} HTML pages, ${summary.jsonLdBlocks} JSON-LD blocks, sitemap.xml, llms.txt, 0 broken internal links.`
+    );
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { ORIGIN, checkSiteSeo };
