@@ -8,6 +8,7 @@
   --creating: #c3b1e8;
   --consuming: #dfd4f1;
   --arrival-height: 100vh;
+  --arrival-travel: clamp(160px, 32vh, 300px);
   font-family: "Trebuchet MS", "DejaVu Sans", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -491,8 +492,7 @@ footer a[aria-current="page"] {
 }
 .arrival-stage {
   position: relative;
-  height: min(90vh, 800px);
-  min-height: 440px;
+  height: var(--arrival-height);
   overflow: hidden;
   background: var(--lavender);
   display: grid;
@@ -695,7 +695,7 @@ footer a[aria-current="page"] {
   bottom: 12%;
 }
 .has-arrival .arrival {
-  height: calc(var(--arrival-height) + clamp(160px, 32vh, 300px));
+  height: calc(var(--arrival-height) + var(--arrival-travel));
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -703,8 +703,6 @@ footer a[aria-current="page"] {
 .has-arrival .arrival-stage {
   position: sticky;
   top: 0;
-  height: var(--arrival-height);
-  min-height: 0;
   pointer-events: auto;
   clip-path: var(--aperture-clip, none);
   -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--aperture), #000 calc(var(--aperture) + 1px));
@@ -787,9 +785,7 @@ footer a[aria-current="page"] {
 @supports (height: 100svh) {
   :root {
     --arrival-height: 100svh;
-  }
-  .has-arrival .arrival {
-    height: calc(var(--arrival-height) + clamp(160px, 32svh, 300px));
+    --arrival-travel: clamp(160px, 32svh, 300px);
   }
 }
 
