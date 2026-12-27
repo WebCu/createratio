@@ -405,9 +405,13 @@ test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and en
 
   assert.doesNotMatch(html, /create more,\s*consume less/i, 'never uses Create more, consume less');
   assert.doesNotMatch(html, /raise your creation ratio/i, 'never uses Raise your creation ratio');
-  assert.match(html, /You(?:&rsquo;|'|’)ve watched enough\./);
-  assert.match(html, /Your turn\./);
-  assert.match(html, /Create more than you consume\./);
+  assert.doesNotMatch(html, /You(?:&rsquo;|'|’)ve watched enough\./, 'no longer leads with You have watched enough');
+  assert.match(html, /<h1[^>]*>Create more than\s*(?:<br\s*\/?>\s*)?you consume\.<\/h1>/);
+  assert.doesNotMatch(
+    html,
+    /<button[^>]*>Join TestFlight<\/button>/i,
+    'CTA invites early access to the app rather than Join TestFlight'
+  );
   assert.ok(html.includes('href="ios-privacy.html"'), 'links to /ios-privacy.html');
   assert.match(html, /MIT open source/i);
   assert.match(html, /always\s+(?:stay\s+)?free/i);
