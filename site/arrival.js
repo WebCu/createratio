@@ -1,23 +1,58 @@
 (() => {
   'use strict';
 
+  const SEEN_KEY = 'createratio.arrivalSeen';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compactViewport = window.matchMedia('(max-height: 38rem), (max-width: 20rem)');
   const mask = 'radial-gradient(circle, transparent, black)';
   const supportsMask = CSS.supports('mask-image', mask) || CSS.supports('-webkit-mask-image', mask);
+
+  function hasSeenIntro() {
+    try {
+      return window.localStorage?.getItem(SEEN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  let introRecorded = false;
+
+  function markIntroSeen() {
+    if (introRecorded) return;
+    try {
+      window.localStorage?.setItem(SEEN_KEY, '1');
+      introRecorded = true;
+    } catch {}
+  }
+
+  function clearIntroSeen() {
+    introRecorded = false;
+    try {
+      window.localStorage?.removeItem(SEEN_KEY);
+    } catch {}
+  }
+
+  function shouldSkipInitially() {
+    return hasSeenIntro() || reducedMotion.matches;
+  }
 
   function initialize() {
     const arrival = document.querySelector('.arrival');
     const stage = document.querySelector('.arrival-stage');
     const space = document.querySelector('#your-space');
     const scrollHint = document.querySelector('.scroll-hint');
+    const replayLink = document.querySelector('[data-replay-intro]');
     if (!arrival || !stage || !space) {
       document.documentElement.classList.remove('has-arrival');
+      document.documentElement.classList.remove('arrival-skipped');
       return;
     }
 
     const clamp = value => Math.max(0, Math.min(1, value));
     let enabled = false;
+    let skipped = false;
+    let skipForVisit = hasSeenIntro();
+    let replaying = false;
     let start = 0;
     let distance = 1;
     let stageWidth = 0;
@@ -52,7 +87,6 @@
 
     function scrollThroughOpening(event) {
       if (
-        !enabled ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -61,11 +95,18 @@
         event.altKey
       )
         return;
+      if (!enabled) {
+        markIntroSeen();
+        return;
+      }
       event.preventDefault();
       stopAutomaticScroll();
       const from = window.scrollY;
       const to = start + distance;
-      if (from >= to) return;
+      if (from >= to) {
+        markIntroSeen();
+        return;
+      }
       const started = performance.now();
       function step(now) {
         const progress = clamp((now - started) / 2800);
@@ -76,6 +117,28 @@
         if (progress === 1) document.getElementById('main')?.focus({ preventScroll: true });
       }
       automaticFrame = requestAnimationFrame(step);
+    }
+
+    function replayIntro(event) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      event.preventDefault();
+      clearIntroSeen();
+      skipForVisit = false;
+      replaying = true;
+      lastProgress = -1;
+      arrival.classList.remove('is-open');
+      configure();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (enabled) measure();
+      scrollHint?.focus?.({ preventScroll: true });
     }
 
     function render() {
@@ -94,11 +157,23 @@
       style.setProperty('--noise-opacity', 1 - clamp(progress / 0.7));
       style.setProperty('--noise-travel', `${eased * 240}px`);
       style.setProperty('--orbit-scale', 1 + eased * 0.8);
-      arrival.classList.toggle('is-open', progress >= 0.995);
+      const isOpen = progress >= 0.995;
+      arrival.classList.toggle('is-open', isOpen);
+      if (isOpen) {
+        replaying = false;
+        markIntroSeen();
+      }
     }
 
     function schedule() {
-      if (enabled && !frame) frame = requestAnimationFrame(render);
+      if (enabled) {
+        if (!frame) frame = requestAnimationFrame(render);
+        return;
+      }
+      if (!skipped && space.getBoundingClientRect().top <= 0) {
+        replaying = false;
+        markIntroSeen();
+      }
     }
 
     function measure() {
@@ -113,7 +188,10 @@
 
     function configure() {
       stopAutomaticScroll();
+      skipped = !replaying && (skipForVisit || reducedMotion.matches);
+      document.documentElement.classList.toggle('arrival-skipped', skipped);
       enabled =
+        !skipped &&
         !reducedMotion.matches &&
         supportsMask &&
         window.getComputedStyle(arrival).getPropertyValue('--arrival-layout').trim() !== 'compact';
@@ -129,6 +207,7 @@
 
     window.addEventListener('scroll', schedule, { passive: true });
     if (scrollHint) scrollHint.addEventListener('click', scrollThroughOpening);
+    if (replayLink) replayLink.addEventListener('click', replayIntro);
     window.addEventListener('wheel', stopAutomaticScroll, { passive: true });
     window.addEventListener('touchstart', handlePointerInput, { passive: true });
     window.addEventListener('pointerdown', handlePointerInput, { passive: true });
@@ -145,7 +224,10 @@
 
     configure();
     const target = document.getElementById(window.location.hash.slice(1));
-    if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    if (target) {
+      if (target !== arrival) markIntroSeen();
+      requestAnimationFrame(() => target.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    }
   }
 
   function safeInitialize() {
@@ -153,13 +235,16 @@
       initialize();
     } catch {
       document.documentElement.classList.remove('has-arrival');
+      document.documentElement.classList.remove('arrival-skipped');
     }
   }
 
   if (document.readyState === 'loading') {
+    const skipped = shouldSkipInitially();
+    document.documentElement.classList.toggle('arrival-skipped', skipped);
     document.documentElement.classList.toggle(
       'has-arrival',
-      !reducedMotion.matches && supportsMask && !compactViewport.matches
+      !skipped && !reducedMotion.matches && supportsMask && !compactViewport.matches
     );
     const onReady = () => {
       if (document.readyState === 'loading') return;
