@@ -749,6 +749,7 @@ footer.site-footer a[aria-current="page"] {
   margin: 0 0 20px;
 }
 .privacy main ul,
+.privacy main ol,
 .guide main ul,
 .guide main ol {
   padding-left: 24px;
@@ -782,18 +783,22 @@ footer.site-footer a[aria-current="page"] {
   background: var(--lavender);
   border-radius: 16px;
 }
+.privacy .guide-toc h2,
 .guide .guide-toc h2 {
   margin: 0 0 14px;
   font-size: 17px;
   line-height: 1.3;
 }
+.privacy main .guide-toc ol,
 .guide main .guide-toc ol {
   margin: 0;
   padding-left: 22px;
 }
+.privacy main .guide-toc li + li,
 .guide main .guide-toc li + li {
   margin-top: 8px;
 }
+.privacy main .guide-toc a,
 .guide main .guide-toc a {
   color: var(--ink);
   font-size: 15px;

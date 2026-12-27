@@ -70,11 +70,12 @@ locally served Plausible module and analytics loader, and rewrites their imports
 Website and extension builds are independent. Hosting credentials and
 account-specific deployment configuration do not belong in source control.
 
-The privacy policy is at `/privacy.html`; terms are at `/terms.html`. Both are
-linked from the homepage and extension Settings, cross-link to each other, and
-have no analytics scripts. The iPhone app has its own policy at
-`/ios-privacy.html`, linked from the privacy policy; keep it consistent with the
-in-app policy. Terms preserve MIT commercial reuse and distinguish
+The unified privacy policy is at `/privacy.html` (covering the website, browser
+extension, and iPhone app under `#iphone-app`); terms are at `/terms.html`. Both
+are linked from the homepage and extension Settings, cross-link to each other,
+and have no analytics scripts. `/ios-privacy.html` redirects to
+`/privacy.html#iphone-app` so existing App Store Connect and TestFlight links
+continue to work. Terms preserve MIT commercial reuse and distinguish
 the free extension from any future optional paid service. See the
 [legal-page maintenance notes](../docs/privacy-policy-notes.md) and
 [release guide](../docs/chrome-web-store.md); verify both deployed HTTPS URLs
@@ -111,8 +112,8 @@ never load it or send events.
 The website sends pageviews, engagement, and tagged conversion events
 (`plausible-event-name=...` classes on key CTAs and the Kit signup form) on
 public content pages (`index.html`, `ios.html`, and `blog/*.html`) to
-`https://plausible.io/api/event`. Legal pages (`privacy.html`,
-`ios-privacy.html`, `terms.html`) load no analytics scripts. No cookies are
+`https://plausible.io/api/event`. Legal pages (`privacy.html`, `terms.html`) and redirect stubs
+(`ios-privacy.html`, etc.) load no analytics scripts. No cookies are
 used, blocked analytics or disabled JavaScript do not affect the page, and
 this tracker is not included in extension builds.
 

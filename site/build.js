@@ -8,7 +8,8 @@ const REDIRECT_HTML_PAGES = {
   'intentional-browsing.html': 'blog/intentional-browsing.html',
   'slow-scrolling.html': 'blog/slow-scrolling.html',
   'creation-vs-consumption-ratio.html': 'blog/creation-vs-consumption-ratio.html',
-  'vs-site-blockers.html': 'blog/vs-site-blockers.html'
+  'vs-site-blockers.html': 'blog/vs-site-blockers.html',
+  'ios-privacy.html': 'privacy.html#iphone-app'
 };
 
 const STATIC_ASSETS = [
@@ -20,7 +21,6 @@ const STATIC_ASSETS = [
   'blog/vs-site-blockers.html',
   ...Object.keys(REDIRECT_HTML_PAGES),
   'privacy.html',
-  'ios-privacy.html',
   'terms.html',
   'llms.txt',
   'robots.txt',

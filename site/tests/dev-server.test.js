@@ -194,8 +194,7 @@ test('legal pages are discoverable and their local links and anchors resolve', a
   const privacy = (await request('/privacy.html')).body;
   for (const [page, other, from, hasLicense] of [
     ['privacy', 'terms', homepage, true],
-    ['terms', 'privacy', homepage, true],
-    ['ios-privacy', 'privacy', privacy, false]
+    ['terms', 'privacy', homepage, true]
   ]) {
     assert.ok(from.includes(`href="${page}.html"`), `${page} is linked`);
     const html = (await request(`/${page}.html`)).body;
@@ -219,6 +218,17 @@ test('legal pages are discoverable and their local links and anchors resolve', a
       }
     }
   }
+  const iosPrivacy = (await request('/ios-privacy.html')).body;
+  assert.ok(
+    iosPrivacy.includes('<meta http-equiv="refresh" content="0; url=/privacy.html#iphone-app">'),
+    'ios-privacy redirects to /privacy.html#iphone-app'
+  );
+  assert.ok(
+    iosPrivacy.includes('<link rel="canonical" href="https://createratio.com/privacy.html#iphone-app">'),
+    'ios-privacy canonical points to https://createratio.com/privacy.html#iphone-app'
+  );
+  assert.ok(iosPrivacy.includes('href="/privacy.html#iphone-app"'), 'ios-privacy has fallback link');
+  assert.ok(privacy.includes('id="iphone-app"'), 'privacy.html contains iphone-app anchor');
   assert.ok(
     privacy.includes('href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"'),
     'privacy links to current Chrome Web Store Limited Use policy'
