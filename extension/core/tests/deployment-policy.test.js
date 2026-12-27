@@ -295,6 +295,7 @@ test('public legal policies ship through both website deployment and local previ
   assert.match(workflow, /cp dist\/site\/\*/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp dist/site/*'));
   for (const name of [
+    'ios.html',
     'intentional-browsing.html',
     'slow-scrolling.html',
     'creation-vs-consumption-ratio.html',

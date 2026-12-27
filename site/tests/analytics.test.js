@@ -76,6 +76,7 @@ test('the website build ships only public assets and the licensed official track
       'favicon-48.png',
       'favicon.svg',
       'index.html',
+      'ios.html',
       'intentional-browsing.html',
       'slow-scrolling.html',
       'creation-vs-consumption-ratio.html',
@@ -111,6 +112,7 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /<main id="main" tabindex="-1">/);
   }
   for (const page of [
+    'ios.html',
     'intentional-browsing.html',
     'slow-scrolling.html',
     'creation-vs-consumption-ratio.html',

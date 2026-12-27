@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
 const STATIC_ASSETS = [
+  'ios.html',
   'intentional-browsing.html',
   'slow-scrolling.html',
   'creation-vs-consumption-ratio.html',

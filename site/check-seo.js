@@ -11,6 +11,7 @@ const KNOWN_SCHEMA_TYPES = new Set([
   'FAQPage',
   'HowTo',
   'ItemList',
+  'MobileApplication',
   'Offer',
   'Organization',
   'Person',
