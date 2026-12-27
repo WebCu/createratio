@@ -334,9 +334,10 @@ export async function checkSiteCls(
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
-  const browser = await launchSiteBrowser();
+  let browser;
 
   try {
+    browser = await launchSiteBrowser();
     const results = [];
     for (const page of pages) {
       const route = page === 'index.html' ? '/' : `/${page}`;
@@ -354,7 +355,7 @@ export async function checkSiteCls(
     }
     return { budget, results };
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
   }
 }
