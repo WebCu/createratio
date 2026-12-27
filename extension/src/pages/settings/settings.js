@@ -595,21 +595,24 @@ $('allow-above-goal').addEventListener('change', async () => {
   $('allow-above-goal').disabled = true;
   try {
     await messages.send({ type: 'access-goal-setting', enabled }, 'Unable to save goal-based access.');
+    currentSettings = { ...currentSettings, allowAboveGoal: enabled };
     saved(`Goal-based access ${enabled ? 'enabled' : 'disabled'}.`);
   } catch (e) {
     error(e.message);
   } finally {
     goalSettingBusy = false;
+    $('allow-above-goal').checked = currentSettings.allowAboveGoal;
     $('allow-above-goal').disabled = false;
     void refresh();
   }
 });
 $('intention-history-enabled').addEventListener('change', async () => {
+  const enabled = $('intention-history-enabled').checked;
   intentionSettingBusy = true;
   $('intention-history-enabled').disabled = true;
   try {
-    const enabled = $('intention-history-enabled').checked;
     await messages.send({ type: 'access-history-setting', enabled }, 'Unable to save intention preferences.');
+    currentSettings = { ...currentSettings, intentionHistoryEnabled: enabled };
     saved(
       enabled
         ? 'New intentions will be saved on this device.'
@@ -619,6 +622,8 @@ $('intention-history-enabled').addEventListener('change', async () => {
     error(e.message);
   } finally {
     intentionSettingBusy = false;
+    $('intention-history-enabled').checked = currentSettings.intentionHistoryEnabled === true;
+    $('intention-history-enabled').disabled = false;
     void refresh();
   }
 });
