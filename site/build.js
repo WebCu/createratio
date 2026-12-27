@@ -96,9 +96,26 @@ function slugifyHeading(text) {
   return slug || 'section';
 }
 
+function stripHtmlComments(html) {
+  let result = '';
+  let cursor = 0;
+  while (cursor < html.length) {
+    const start = html.indexOf('<!--', cursor);
+    if (start === -1) {
+      result += html.slice(cursor);
+      break;
+    }
+    result += html.slice(cursor, start);
+    const end = html.indexOf('-->', start + 4);
+    if (end === -1) break;
+    cursor = end + 3;
+  }
+  return result;
+}
+
 function collectExistingIds(html) {
   const ids = new Set();
-  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  const withoutComments = stripHtmlComments(html);
   for (const [, doubleQuoted, singleQuoted, unquoted] of withoutComments.matchAll(
     /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
   )) {
