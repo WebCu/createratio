@@ -1689,6 +1689,7 @@ footer.site-footer a[aria-current="page"] {
   align-items: flex-start;
   gap: 20px;
   padding: 32px 36px;
+  margin-bottom: 64px;
   background: var(--lavender);
   border-radius: 20px;
   scroll-margin-top: 32px;
@@ -1712,12 +1713,6 @@ footer.site-footer a[aria-current="page"] {
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-}
-.ios-beta {
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-}
-.ios-beta .actions {
-  margin-bottom: 18px;
 }
 .ios-kit-form {
   display: flex;
@@ -1746,35 +1741,6 @@ footer.site-footer a[aria-current="page"] {
   cursor: pointer;
   font: inherit;
   font-weight: 600;
-}
-.ios-beta-checklist {
-  padding: 28px 30px;
-  background: #f0ecf9;
-  border-radius: 20px;
-}
-.ios-beta-checklist h3 {
-  margin: 0 0 16px;
-  font-size: 19px;
-  letter-spacing: -0.4px;
-}
-.ios-beta-checklist ol {
-  margin: 0 0 18px;
-  padding-left: 22px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-.ios-beta-checklist li + li {
-  margin-top: 10px;
-}
-.ios-beta-checklist strong {
-  color: var(--ink);
-}
-.ios-beta-note {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
 }
 .arrival {
   --aperture: 0px;
@@ -2338,9 +2304,11 @@ footer.site-footer a[aria-current="page"] {
     grid-template-columns: 1fr;
   }
   .ios-plan,
-  .ios-privacy-band,
-  .ios-beta-checklist {
+  .ios-privacy-band {
     padding: 24px 20px;
+  }
+  .ios-privacy-band {
+    margin-bottom: 48px;
   }
 }
 
