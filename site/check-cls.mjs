@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { readFile, rm, stat } from 'node:fs/promises';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { readFile, rm } from 'node:fs/promises';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -87,9 +87,28 @@ export function computeSessionWindowCls(shifts) {
   return maxWindow;
 }
 
+function loadBuiltSiteFiles(root, prefix = '', files = new Map()) {
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const fullPath = path.join(root, entry.name);
+    const route = `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) {
+      loadBuiltSiteFiles(fullPath, route, files);
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name).toLowerCase();
+      const asset = {
+        body: readFileSync(fullPath),
+        contentType: MIME_TYPES[ext] || 'application/octet-stream'
+      };
+      files.set(route, asset);
+      if (route === '/index.html') files.set('/', asset);
+    }
+  }
+  return files;
+}
+
 function createBuiltSiteServer(directory) {
-  const root = path.resolve(directory);
-  return http.createServer(async (request, response) => {
+  const files = loadBuiltSiteFiles(path.resolve(directory));
+  return http.createServer((request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' });
       response.end();
@@ -104,33 +123,19 @@ function createBuiltSiteServer(directory) {
       response.end();
       return;
     }
-    const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
-    const filePath = path.resolve(root, relative);
-    if (filePath !== root && !filePath.startsWith(`${root}${path.sep}`)) {
+    const asset = files.get(decoded);
+    if (!asset) {
       response.writeHead(404);
       response.end();
       return;
     }
-    try {
-      const info = await stat(filePath);
-      if (!info.isFile()) {
-        response.writeHead(404);
-        response.end();
-        return;
-      }
-      const body = await readFile(filePath);
-      const ext = path.extname(filePath).toLowerCase();
-      response.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Content-Length': body.length,
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
-      });
-      response.end(request.method === 'HEAD' ? undefined : body);
-    } catch (error) {
-      response.writeHead(error.code === 'ENOENT' ? 404 : 500);
-      response.end();
-    }
+    response.writeHead(200, {
+      'Content-Type': asset.contentType,
+      'Content-Length': asset.body.length,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    response.end(request.method === 'HEAD' ? undefined : asset.body);
   });
 }
 

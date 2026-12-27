@@ -58,7 +58,7 @@ function resolveLocalFile(outputRoot, pathname) {
 }
 
 function validateJsonLd(filename, html, expectedCanonical, errors) {
-  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(([, attrs]) =>
+  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(([, attrs]) =>
     /\btype="application\/ld\+json"/i.test(attrs)
   );
   if (blocks.length === 0) {
