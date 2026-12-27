@@ -1,0 +1,79 @@
+{
+  "manifestPermissions": {
+    "source": {
+      "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "scripting"],
+      "optional_permissions": ["tabs", "idle"],
+      "host_permissions": []
+    },
+    "built": {
+      "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "scripting"],
+      "optional_permissions": ["tabs", "idle"],
+      "host_permissions": [
+        "http://*.x.com/*",
+        "https://*.x.com/*",
+        "http://*.twitter.com/*",
+        "https://*.twitter.com/*",
+        "http://*.linkedin.com/*",
+        "https://*.linkedin.com/*",
+        "http://*.tiktok.com/*",
+        "https://*.tiktok.com/*",
+        "http://*.instagram.com/*",
+        "https://*.instagram.com/*",
+        "http://*.facebook.com/*",
+        "https://*.facebook.com/*",
+        "http://*.youtube.com/*",
+        "https://*.youtube.com/*",
+        "http://*.reddit.com/*",
+        "https://*.reddit.com/*"
+      ]
+    }
+  },
+  "bundleBudgets": {
+    "totalBytes": 430080,
+    "files": {
+      "LICENSE": 2048,
+      "access-guard.js": 3072,
+      "background.js": 12288,
+      "block-rules.json": 4096,
+      "blocked.css": 8192,
+      "blocked.html": 5632,
+      "blocked.js": 12288,
+      "blocker.js": 22528,
+      "content.js": 18432,
+      "core.js": 24576,
+      "dashboard.html": 10752,
+      "dashboard.js": 16384,
+      "dom.js": 8704,
+      "feedback.js": 1536,
+      "history.js": 11264,
+      "icons/icon128.png": 6144,
+      "icons/icon16.png": 1024,
+      "icons/icon32.png": 2048,
+      "icons/icon48.png": 2560,
+      "lifecycle.js": 3072,
+      "manifest.json": 6144,
+      "message-contracts.js": 12288,
+      "messages.js": 8192,
+      "page.css": 32768,
+      "popup.css": 18432,
+      "popup.html": 5120,
+      "popup.js": 9728,
+      "refill.css": 2048,
+      "refill.js": 2560,
+      "report.js": 8192,
+      "route-hook.js": 1024,
+      "scroll-friction.js": 6144,
+      "settings.html": 12800,
+      "settings.js": 33792,
+      "share-card.js": 7168,
+      "share.js": 6144,
+      "site-access.js": 12288,
+      "sites.js": 61440,
+      "tracker-core.js": 6656,
+      "update-notice.css": 2048,
+      "update-notice.js": 2560,
+      "updates.js": 10240,
+      "web-time.js": 10240
+    }
+  }
+}
