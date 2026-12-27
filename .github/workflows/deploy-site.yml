@@ -88,6 +88,9 @@ jobs:
           aws s3 sync "$RUNNER_TEMP/site/" "s3://$AWS_S3_BUCKET/" \
             --cache-control 'public,max-age=300,must-revalidate' \
             --no-progress --only-show-errors
+          aws s3api delete-object \
+            --bucket "$AWS_S3_BUCKET" \
+            --key LICENSE >/dev/null
       - name: Refresh CloudFront and wait for propagation
         if: steps.freshness.outputs.publish == 'true'
         shell: bash
