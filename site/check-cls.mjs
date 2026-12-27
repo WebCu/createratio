@@ -58,14 +58,18 @@ const SETTLE_AND_READ_SHIFTS = `(async () => {
   if (document.fonts?.ready) await document.fonts.ready;
   await Promise.all(
     [...document.images]
-      .filter(img => !img.complete)
+      .filter(img => {
+        if (img.complete) return false;
+        if (img.loading === 'lazy' && img.getBoundingClientRect().top > window.innerHeight) return false;
+        return true;
+      })
       .map(img => new Promise(resolve => {
         img.addEventListener('load', resolve, { once: true });
         img.addEventListener('error', resolve, { once: true });
       }))
   );
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  await new Promise(resolve => setTimeout(resolve, 350));
+  await new Promise(resolve => setTimeout(resolve, 1000));
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   return globalThis.__siteClsShifts || [];
 })()`;

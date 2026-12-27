@@ -103,6 +103,23 @@ function extractJsonLdBlocks(html) {
   return blocks;
 }
 
+function validateNestedTypes(value, label, errors, isRoot = false) {
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) {
+      validateNestedTypes(item, `${label}[${index}]`, errors);
+    }
+    return;
+  }
+  if (!isPlainObject(value)) return;
+  if (!isRoot && '@type' in value && !hasValidType(value['@type'])) {
+    errors.push(`${label}: missing valid @type`);
+  }
+  for (const [key, nested] of Object.entries(value)) {
+    if (key === '@type' || key === '@context' || key === '@id') continue;
+    validateNestedTypes(nested, `${label}.${key}`, errors);
+  }
+}
+
 function validateJsonLd(filename, html, expectedCanonical, errors) {
   const blocks = extractJsonLdBlocks(html);
   if (blocks.length === 0) {
@@ -140,6 +157,7 @@ function validateJsonLd(filename, html, expectedCanonical, errors) {
         if (!hasValidType(entity['@type'])) {
           errors.push(`${entityLabel}: missing valid @type`);
         }
+        validateNestedTypes(entity, entityLabel, errors, true);
         if (typeof entity['@id'] === 'string') {
           if (ids.has(entity['@id'])) errors.push(`${entityLabel}: duplicate @id ${entity['@id']}`);
           ids.add(entity['@id']);
@@ -159,6 +177,7 @@ function validateJsonLd(filename, html, expectedCanonical, errors) {
       if (!hasValidType(parsed['@type'])) {
         errors.push(`${label}: missing valid @type`);
       }
+      validateNestedTypes(parsed, label, errors, true);
       if (typeof parsed.url === 'string' && parsed.url !== expectedCanonical) {
         errors.push(`${label}: url ${parsed.url} does not match canonical ${expectedCanonical}`);
       }
