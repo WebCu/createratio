@@ -556,13 +556,13 @@ main h3[id] {
     color 0.15s ease;
 }
 .section-heading:hover .section-anchor,
-.section-heading:focus-within .section-anchor,
-.section-heading:has(:target) .section-anchor {
+.section-heading:focus-within .section-anchor {
   opacity: 0.72;
 }
 .section-anchor:hover,
 .section-anchor:focus-visible,
-.section-heading:has(:target) .section-anchor {
+main h2:target + .section-anchor,
+main h3:target + .section-anchor {
   color: var(--violet);
   opacity: 1;
   text-decoration: none;
