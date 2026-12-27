@@ -559,10 +559,10 @@ main h3[id] {
 .section-heading:focus-within .section-anchor {
   opacity: 0.72;
 }
-.section-anchor:hover,
-.section-anchor:focus-visible,
-main h2:target + .section-anchor,
-main h3:target + .section-anchor {
+.section-heading .section-anchor:hover,
+.section-heading .section-anchor:focus-visible,
+.section-heading h2:target + .section-anchor,
+.section-heading h3:target + .section-anchor {
   color: var(--violet);
   opacity: 1;
   text-decoration: none;
@@ -572,7 +572,7 @@ main h3:target + .section-anchor {
 }
 @media (hover: none) {
   .section-anchor {
-    opacity: 0.45;
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
