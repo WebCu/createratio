@@ -1,16 +1,18 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { PUBLISHED_HTML_PAGES } = require('./build.js');
+const { PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('./build.js');
 
 const ORIGIN = 'https://createratio.com';
 const KNOWN_SCHEMA_TYPES = new Set([
   'Answer',
   'Article',
+  'Blog',
   'BreadcrumbList',
   'FAQPage',
   'HowTo',
   'ItemList',
+  'ListItem',
   'MobileApplication',
   'Offer',
   'Organization',
@@ -70,6 +72,26 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function canonicalUrlForPage(filename) {
+  if (filename === 'index.html') return `${ORIGIN}/`;
+  if (filename.endsWith('/index.html')) return `${ORIGIN}/${filename.slice(0, -'index.html'.length)}`;
+  return `${ORIGIN}/${filename}`;
+}
+
+function listHtmlFiles(root, prefix = '') {
+  const results = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const fullPath = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listHtmlFiles(fullPath, relative));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      results.push(relative);
+    }
+  }
+  return results.sort();
+}
+
 function resolveLocalFile(outputRoot, pathname) {
   let decoded;
   try {
@@ -77,10 +99,11 @@ function resolveLocalFile(outputRoot, pathname) {
   } catch {
     return null;
   }
-  const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '');
+  const stripped = decoded.replace(/^\/+/, '');
+  const relative = decoded === '/' ? 'index.html' : decoded.endsWith('/') ? `${stripped}index.html` : stripped;
   const resolved = path.resolve(outputRoot, relative);
   if (resolved !== outputRoot && !resolved.startsWith(`${outputRoot}${path.sep}`)) return null;
-  return { relative, resolved };
+  return { relative: relative.split(path.sep).join('/'), resolved };
 }
 
 function extractJsonLdBlocks(html) {
@@ -225,16 +248,15 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
 
   const errors = [];
   const expectedPages = [...PUBLISHED_HTML_PAGES].sort();
-  const actualPages = fs
-    .readdirSync(outputRoot)
-    .filter(name => name.endsWith('.html'))
-    .sort();
+  const redirectPages = Object.keys(REDIRECT_HTML_PAGES).sort();
+  const expectedAllPages = [...expectedPages, ...redirectPages].sort();
+  const actualPages = listHtmlFiles(outputRoot);
 
-  for (const page of expectedPages) {
+  for (const page of expectedAllPages) {
     if (!actualPages.includes(page)) errors.push(`missing published HTML page in build output: ${page}`);
   }
   for (const page of actualPages) {
-    if (!expectedPages.includes(page)) errors.push(`unexpected HTML page outside site/build.js manifest: ${page}`);
+    if (!expectedAllPages.includes(page)) errors.push(`unexpected HTML page outside site/build.js manifest: ${page}`);
   }
 
   const pages = new Map();
@@ -248,7 +270,42 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
   let jsonLdBlocks = 0;
 
   for (const [filename, html] of pages) {
-    const expectedCanonical = `${ORIGIN}/${filename === 'index.html' ? '' : filename}`;
+    if (Object.hasOwn(REDIRECT_HTML_PAGES, filename)) {
+      const targetPage = REDIRECT_HTML_PAGES[filename];
+      const targetCanonical = canonicalUrlForPage(targetPage);
+      const targetPath = new URL(targetCanonical).pathname;
+      const canonicalLinks = attributes(html, 'link').filter(link => link.rel === 'canonical');
+      if (canonicalLinks.length !== 1) {
+        errors.push(`${filename}: expected exactly 1 canonical link, found ${canonicalLinks.length}`);
+      } else if (canonicalLinks[0].href !== targetCanonical) {
+        errors.push(`${filename}: redirect canonical ${canonicalLinks[0].href} does not match ${targetCanonical}`);
+      }
+      const refreshMeta = attributes(html, 'meta').filter(
+        meta => (meta['http-equiv'] || '').toLowerCase() === 'refresh'
+      );
+      if (refreshMeta.length !== 1 || refreshMeta[0].content !== `0; url=${targetPath}`) {
+        errors.push(`${filename}: expected meta refresh "0; url=${targetPath}"`);
+      }
+      for (const meta of attributes(html, 'meta').filter(item =>
+        /^(robots|googlebot|bingbot)$/i.test(item.name || '')
+      )) {
+        if (/\b(noindex|nofollow|none)\b/i.test(meta.content || '')) {
+          errors.push(`${filename}: disallow directive in meta ${meta.name} (${meta.content})`);
+        }
+      }
+      const anchors = attributes(html, 'a');
+      if (!anchors.some(anchor => anchor.href === targetPath)) {
+        errors.push(`${filename}: missing fallback redirect link to ${targetPath}`);
+      }
+      const stubUrl = canonicalUrlForPage(filename);
+      for (const anchor of anchors) {
+        if (!anchor.href || /^(?:mailto:|tel:)/i.test(anchor.href)) continue;
+        validateSameOriginTarget(outputRoot, pages, filename, anchor.href, stubUrl, errors);
+      }
+      continue;
+    }
+
+    const expectedCanonical = canonicalUrlForPage(filename);
 
     const canonicalLinks = attributes(html, 'link').filter(link => link.rel === 'canonical');
     if (canonicalLinks.length !== 1) {
@@ -315,7 +372,7 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
     }
   }
 
-  const expectedCanonicals = expectedPages.map(name => `${ORIGIN}/${name === 'index.html' ? '' : name}`).sort();
+  const expectedCanonicals = expectedPages.map(canonicalUrlForPage).sort();
 
   const sitemapPath = path.join(outputRoot, 'sitemap.xml');
   if (!fs.existsSync(sitemapPath)) {

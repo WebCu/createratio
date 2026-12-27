@@ -619,6 +619,406 @@ footer a[aria-current="page"] {
   line-height: 1.75;
   margin: 0 0 20px;
 }
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 32px 0 40px;
+}
+.blog-card {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 28px;
+  background: white;
+  border: 1px solid #dedbe6;
+  border-radius: 16px;
+  min-width: 0;
+}
+.blog-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.blog main .blog-card-kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--violet);
+  line-height: 1.3;
+}
+.blog-platform-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  background: var(--lavender);
+  color: var(--violet);
+  border: 1px solid #dfd8f3;
+}
+.blog-platform-badge.is-extension {
+  background: #f2f1f6;
+  color: #464257;
+  border-color: #dedbe6;
+}
+.guide-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.guide main .guide-meta .guide-eyebrow {
+  margin: 0;
+}
+.blog-applies {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--lavender);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.blog-applies strong {
+  color: var(--ink);
+}
+.blog-visual {
+  margin: 28px 0 32px;
+  background: white;
+  border: 1px solid #dedbe6;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(45, 38, 64, 0.06);
+}
+.blog-visual-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 18px;
+  background: var(--lavender);
+  border-bottom: 1px solid #e5e0f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.blog-visual-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.blog-visual-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--violet);
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+}
+.blog-visual-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--violet);
+  background: white;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #dfd8f3;
+}
+.blog-visual-body {
+  padding: 22px 24px;
+}
+.blog-visual figcaption {
+  padding: 11px 20px;
+  border-top: 1px solid #eceaf2;
+  background: #faf9fd;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.guide main .ui-mock-title,
+.ui-mock-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.guide main .ui-mock-sub,
+.ui-mock-sub {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.guide main .ui-mock-setting-row .ui-mock-sub {
+  margin: 0;
+}
+.ui-mock-input {
+  padding: 12px 14px;
+  border: 1px solid #d7d2e4;
+  border-radius: 10px;
+  background: #fbfafd;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+.ui-mock-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.ui-mock-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: #ece8f6;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.ui-mock-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--violet);
+}
+.ui-mock-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ui-mock-btn {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--violet);
+  color: white;
+}
+.ui-mock-btn.is-secondary {
+  background: #f2f1f6;
+  color: var(--ink);
+}
+.ui-mock-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #eceaf2;
+}
+.ui-mock-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--violet);
+  flex: none;
+}
+.ui-mock-toggle span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+}
+.ui-mock-slider-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: #e9e4f5;
+  margin: 10px 0 8px;
+}
+.ui-mock-slider-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 55%;
+  border-radius: 999px;
+  background: var(--violet);
+}
+.ui-mock-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: 55%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--violet);
+  transform: translate(-50%, -50%);
+}
+.ui-mock-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.ui-mock-bars {
+  display: grid;
+  gap: 10px;
+}
+.ui-mock-bar-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ui-mock-bar-row strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ui-mock-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #f0eef6;
+  overflow: hidden;
+}
+.ui-mock-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--violet);
+}
+.ui-mock-bar-track span.is-muted {
+  background: #c8c2d8;
+}
+.ui-mock-score-grid {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 20px;
+  align-items: center;
+}
+.ui-mock-score-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: #eef8f1;
+  border: 1px solid #ccead6;
+  text-align: center;
+}
+.ui-mock-score-card strong {
+  display: block;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -1px;
+  color: #1c6b3a;
+}
+.ui-mock-score-card span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #276640;
+}
+.ui-mock-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 92px;
+  padding-top: 8px;
+}
+.ui-mock-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.ui-mock-day-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 68px;
+}
+.ui-mock-day-bars i {
+  display: block;
+  width: 9px;
+  border-radius: 4px 4px 0 0;
+  background: var(--violet);
+}
+.ui-mock-day-bars i.is-consume {
+  background: #d5cfe3;
+}
+.ui-mock-day span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.ui-mock-flow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.ui-mock-flow-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #faf9fd;
+  border: 1px solid #e6e2ef;
+}
+.ui-mock-flow-card.is-highlight {
+  background: var(--lavender);
+  border-color: #d6ccf0;
+}
+.ui-mock-flow-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.ui-mock-flow-card span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.blog .blog-card h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+}
+.blog .blog-card h2 a {
+  text-decoration: none;
+  color: var(--ink);
+}
+.blog .blog-card h2 a:hover {
+  color: var(--violet);
+  text-decoration: underline;
+}
+.blog main .blog-card p:not(.blog-card-kicker) {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.65;
+  flex: 1 1 auto;
+}
+.blog-card-link {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--violet);
+  text-decoration: none;
+}
+.blog-card-link:hover {
+  text-decoration: underline;
+}
 .legal-cta {
   display: flex;
   align-items: center;
@@ -1451,8 +1851,23 @@ footer a[aria-current="page"] {
     margin-top: 40px;
   }
   .guide-compare,
-  .guide-platforms {
+  .guide-platforms,
+  .blog-grid {
     grid-template-columns: 1fr;
+  }
+  .blog-card {
+    padding: 22px 22px;
+  }
+  .blog-visual-body {
+    padding: 18px 16px;
+  }
+  .ui-mock-score-grid,
+  .ui-mock-flow-grid {
+    grid-template-columns: 1fr;
+  }
+  .ui-mock-bar-row {
+    grid-template-columns: 112px 1fr 40px;
+    gap: 8px;
   }
   .guide-toc,
   .guide-formula {

@@ -72,6 +72,7 @@ test('the website build ships only public assets and the licensed official track
       analytics,
       'apple-touch-icon.png',
       'arrival.js',
+      'blog',
       'browser-install.js',
       'favicon-48.png',
       'favicon.svg',
@@ -93,7 +94,14 @@ test('the website build ships only public assets and the licensed official track
       'styles.css'
     ].sort()
   );
-  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html']) {
+  assert.deepEqual(fs.readdirSync(path.join(output, 'blog')).sort(), [
+    'creation-vs-consumption-ratio.html',
+    'index.html',
+    'intentional-browsing.html',
+    'slow-scrolling.html',
+    'vs-site-blockers.html'
+  ]);
+  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html', 'ios.html']) {
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,
@@ -112,11 +120,11 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /<main id="main" tabindex="-1">/);
   }
   for (const page of [
-    'ios.html',
-    'intentional-browsing.html',
-    'slow-scrolling.html',
-    'creation-vs-consumption-ratio.html',
-    'vs-site-blockers.html'
+    'blog/index.html',
+    'blog/intentional-browsing.html',
+    'blog/slow-scrolling.html',
+    'blog/creation-vs-consumption-ratio.html',
+    'blog/vs-site-blockers.html'
   ]) {
     const guide = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
@@ -131,7 +139,7 @@ test('the website build ships only public assets and the licensed official track
     }
     assert.match(guide, /<html lang="en">/);
     assert.match(guide, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
-    assert.match(guide, /<link rel="stylesheet" href="styles\.css">/);
+    assert.match(guide, /<link rel="stylesheet" href="\.\.\/styles\.css">/);
     assert.match(guide, /class="skip-link" href="#main"/);
     assert.match(guide, /<main id="main" tabindex="-1">/);
   }

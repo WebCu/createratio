@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How to stop infinite scrolling with CreateRatio's Slow scrolling browser extension feature: adjustable scroll resistance for Chrome and Firefox feeds without slowing down typing or messages.">
+  <meta name="theme-color" content="#f9f9fc">
+  <title>Slow Scrolling: Stop Infinite Scroll With Scroll Friction | CreateRatio</title>
+  <link rel="canonical" href="https://createratio.com/blog/slow-scrolling.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CreateRatio">
+  <meta property="og:url" content="https://createratio.com/blog/slow-scrolling.html">
+  <meta property="og:title" content="Slow Scrolling: Stop Infinite Scroll With Scroll Friction | CreateRatio">
+  <meta property="og:description" content="How to stop infinite scrolling with CreateRatio's Slow scrolling browser extension feature: adjustable scroll resistance for Chrome and Firefox feeds without slowing down typing or messages.">
+  <meta property="og:image" content="https://createratio.com/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CreateRatio: Create more than you consume. Illustrative day comparing active time creating with time spent in feeds.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Slow Scrolling: Stop Infinite Scroll With Scroll Friction | CreateRatio">
+  <meta name="twitter:description" content="How to stop infinite scrolling with CreateRatio's Slow scrolling browser extension feature: adjustable scroll resistance for Chrome and Firefox feeds without slowing down typing or messages.">
+  <meta name="twitter:image" content="https://createratio.com/og-card.png">
+  <meta name="twitter:image:alt" content="CreateRatio: Create more than you consume. Illustrative day comparing active time creating with time spent in feeds.">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="CreateRatio AI and browser-agent guide">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": "https://createratio.com/blog/slow-scrolling.html#article",
+    "headline": "Slow Scrolling: How to Stop Infinite Scroll With Scroll Friction",
+    "description": "How to stop infinite scrolling with CreateRatio's Slow scrolling browser extension feature: adjustable scroll resistance for Chrome and Firefox feeds without slowing down typing or messages.",
+    "url": "https://createratio.com/blog/slow-scrolling.html",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://createratio.com/blog/slow-scrolling.html"
+    },
+    "inLanguage": "en",
+    "image": "https://createratio.com/og-card.png",
+    "author": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "about": {
+      "@type": "SoftwareApplication",
+      "@id": "https://createratio.com/#software",
+      "name": "CreateRatio",
+      "url": "https://createratio.com/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I slow down infinite scrolling in Chrome and Firefox?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Install the CreateRatio browser extension from the Chrome Web Store or Firefox Add-ons. Slow scrolling is on by default at 50% resistance on social feeds, so each wheel or trackpad flick moves the page half as far."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I adjust scroll resistance or turn slow scrolling off?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Open Settings → Browsing to adjust Scroll resistance in 5-point steps from 50% (half distance) up to 95% (one twentieth distance), or switch Slow scrolling off anytime while keeping your preferred resistance saved."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does slow scrolling interfere with typing, messages, zoom, or menus?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Slow scrolling only applies while you are browsing social feeds. Writing posts, direct messages, popups, media controls, inner sidebars, sideways scrolling, browser zoom, keyboard scrolling, and dragging the scrollbar all stay at normal speed."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which websites does CreateRatio slow scrolling work on?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Slow scrolling works on feeds across all seven supported platforms when Limit & track is On: Instagram, TikTok, YouTube, X, Reddit, LinkedIn, and Facebook."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does slow scrolling work on the iPhone app?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Slow scrolling is a desktop browser extension feature for Chrome and Firefox. On iPhone, CreateRatio uses Apple Screen Time app locking, Safari feed controls that hide feeds while keeping the post box open, and Feed Pass instead."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does slow scrolling collect my browsing or scroll history?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Everything runs privately inside your browser with no account, analytics, or uploads. Your Slow scrolling switch and resistance setting stay strictly on your device."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="guide">
+  <a class="skip-link" href="#main">Skip to guide</a>
+  <div class="page">
+    <header class="header">
+      <a class="brand" href="../" aria-label="CreateRatio home"><span class="brand-mark" aria-hidden="true">&gt;</span>CreateRatio</a>
+      <nav aria-label="Main navigation">
+        <a href="../">Home</a>
+        <a href="./">Blog</a>
+        <a href="slow-scrolling.html" aria-current="page">Slow scrolling</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="guide-meta">
+        <p class="guide-eyebrow">Slow scrolling guide</p>
+        <span class="blog-platform-badge is-extension">Browser extension</span>
+      </div>
+      <h1>How to stop infinite scrolling and slow down doomscrolling with scroll friction</h1>
+      <p class="blog-applies"><strong>Applies to:</strong> CreateRatio browser extension (Chrome &amp; Firefox). Using iPhone? <a href="../ios.html">CreateRatio for iPhone</a> uses Safari feed controls and Apple Screen Time locking instead.</p>
+      <p class="guide-lead">Infinite feeds are built to remove stopping cues: one flick of a mouse wheel or trackpad glides past dozens of posts before you even decide to keep reading. <strong>Slow scrolling</strong> adds gentle resistance to social feeds in Chrome and Firefox, turning autopilot scrolling back into a deliberate choice without getting in the way of writing or messages.</p>
+
+      <figure class="blog-visual" aria-label="Preview of CreateRatio Settings showing Slow scrolling enabled at 50% resistance and how far one trackpad flick travels.">
+        <div class="blog-visual-bar">
+          <span class="blog-visual-brand"><span class="blog-visual-dot" aria-hidden="true">&gt;</span>CreateRatio Settings &rarr; Browsing</span>
+          <span class="blog-visual-tag">Browser extension</span>
+        </div>
+        <div class="blog-visual-body">
+          <div class="ui-mock-setting-row">
+            <div>
+              <p class="ui-mock-title">Slow scrolling</p>
+              <p class="ui-mock-sub">Add wheel and trackpad resistance on consuming feeds.</p>
+            </div>
+            <span class="ui-mock-toggle" aria-hidden="true"><span></span></span>
+          </div>
+          <div class="ui-mock-progress-row">
+            <span>Scroll resistance</span>
+            <span>50% (default)</span>
+          </div>
+          <div class="ui-mock-slider-track" aria-hidden="true">
+            <span class="ui-mock-slider-fill" style="width: 50%"></span>
+            <span class="ui-mock-slider-thumb" style="left: 50%"></span>
+          </div>
+          <div class="ui-mock-scale" aria-hidden="true">
+            <span>50% Gentle</span>
+            <span>75% Heavy</span>
+            <span>95% Post-by-post</span>
+          </div>
+          <div class="ui-mock-bars" aria-hidden="true">
+            <div class="ui-mock-bar-row">
+              <span>Normal feed</span>
+              <div class="ui-mock-bar-track"><span class="is-muted" style="width: 100%"></span></div>
+              <span>100%</span>
+            </div>
+            <div class="ui-mock-bar-row">
+              <strong>50% resistance</strong>
+              <div class="ui-mock-bar-track"><span style="width: 50%"></span></div>
+              <strong>50%</strong>
+            </div>
+            <div class="ui-mock-bar-row">
+              <strong>90% resistance</strong>
+              <div class="ui-mock-bar-track"><span style="width: 12%"></span></div>
+              <strong>10%</strong>
+            </div>
+          </div>
+        </div>
+        <figcaption>Adjust Slow scrolling anytime in Settings &rarr; Browsing. Higher resistance means each flick of your wheel or trackpad moves the feed less far.</figcaption>
+      </figure>
+
+      <nav class="guide-toc" aria-label="On this page">
+        <h2>In this guide</h2>
+        <ol>
+          <li><a href="#why-infinite-scroll">Why infinite scrolling pulls you into doomscrolling</a></li>
+          <li><a href="#how-friction-works">How CreateRatio’s scroll friction feels in practice</a></li>
+          <li><a href="#resistance-levels">Choosing a resistance level (50% to 95%)</a></li>
+          <li><a href="#what-stays-native">What stays at normal speed</a></li>
+          <li><a href="#how-to-enable">How to set up slow scrolling in Chrome and Firefox</a></li>
+          <li><a href="#combine-with-limits">Combining scroll friction with waiting periods and time limits</a></li>
+          <li><a href="#faq">Frequently asked questions</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="why-infinite-scroll">1. Why infinite scrolling pulls you into doomscrolling</h2>
+      <p>Older websites forced a tiny decision at the bottom of every page: click “Next” or close the tab. Infinite feeds replaced that pause with a frictionless stream where new posts, reels, and videos load continuously under your thumb or scroll wheel.</p>
+      <p>When scrolling takes almost zero effort, your hand moves faster than your intention. Adding gentle resistance does not stop you from reading a thread or checking updates. It simply slows the feed down enough for your attention to catch up and ask whether you still want to keep scrolling.</p>
+
+      <div class="guide-compare">
+        <article>
+          <h3>Frictionless infinite feed</h3>
+          <ul>
+            <li>One trackpad flick jumps past a whole screen of posts on autopilot.</li>
+            <li>No natural pause between finishing one post and loading the next ten.</li>
+            <li>Easy to lose twenty minutes even during a planned, quick visit.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Slow scrolling with CreateRatio</h3>
+          <ul>
+            <li>Shortens each vertical wheel or trackpad flick to 50% down to 5% of normal distance.</li>
+            <li>Runs only while you are actively browsing feeds on enabled sites.</li>
+            <li>Leaves writing, direct messages, sidebars, zoom, and keyboard scrolling untouched.</li>
+          </ul>
+        </article>
+      </div>
+
+      <h2 id="how-friction-works">2. How CreateRatio’s scroll friction feels in practice</h2>
+      <p>Slow scrolling feels like turning a smooth wheel with a bit of weight behind it, with no lag or jerky animations. As soon as you scroll down a feed on an enabled site, CreateRatio simply reduces how far each wheel notch or trackpad swipe moves the page.</p>
+      <ul>
+        <li><strong>Smooth on both mice and trackpads:</strong> light trackpad nudges stay responsive and predictable instead of stalling.</li>
+        <li><strong>Works on modern web feeds:</strong> works across standard scrolling pages and full-screen app feeds alike, while keeping normal bounce at the top and bottom of the page.</li>
+        <li><strong>Stays out of the way when you create:</strong> the moment you open a post composer, reply box, or another tab, normal scrolling resumes automatically.</li>
+      </ul>
+
+      <h2 id="resistance-levels">3. Choosing a resistance level (50% to 95%)</h2>
+      <p>In <strong>Settings → Browsing</strong>, Slow scrolling starts on at <strong>50% resistance</strong> and adjusts in 5-point steps up to <strong>95%</strong>. Turning the switch off restores normal scrolling right away while remembering your chosen resistance for later.</p>
+
+      <div class="guide-platforms">
+        <article>
+          <h3>50% resistance (default)</h3>
+          <p>Moves the feed half as far per wheel or trackpad gesture. Gentle enough for comfortable reading while cutting down reflexive flick-scrolling.</p>
+        </article>
+        <article>
+          <h3>70% to 80% resistance</h3>
+          <p>Adds noticeably heavier drag for feeds you tend to skim fast, such as X, Reddit, or LinkedIn home streams.</p>
+        </article>
+        <article>
+          <h3>90% to 95% resistance</h3>
+          <p>Moves the page one tenth to one twentieth as far, turning endless feeds into a deliberate, post-by-post pace.</p>
+        </article>
+      </div>
+
+      <h2 id="what-stays-native">4. What stays at normal speed</h2>
+      <p>Good friction should slow down mindless feed scrolling, never get in the way of creating or accessibility. CreateRatio leaves all of the following at normal speed:</p>
+      <ul>
+        <li><strong>Writing and messaging:</strong> drafting posts, replies, comments, and direct messages always stay at full speed.</li>
+        <li><strong>Forms, menus, and media controls:</strong> text boxes, dropdowns, popups, sliders, and video players are never slowed down.</li>
+        <li><strong>Inner panels and sidebars:</strong> scrollable sidebars, comment drawers, and menus keep their normal scroll speed.</li>
+        <li><strong>Sideways scrolling and zoom:</strong> horizontal swipes and pinch or shortcut zoom work just as you expect.</li>
+        <li><strong>Keyboard and scrollbar:</strong> arrow keys, Space, Page Up/Down, touch gestures, and dragging the scrollbar are never changed.</li>
+      </ul>
+
+      <h2 id="how-to-enable">5. How to set up slow scrolling in Chrome and Firefox</h2>
+      <p>Slow scrolling is built into the free, MIT open-source <a href="../">CreateRatio browser extension</a> with no account, cloud sync, or tracking:</p>
+      <ol class="guide-steps">
+        <li><strong>Save any open drafts first.</strong> On a fresh install, all seven supported platforms (Instagram, TikTok, YouTube, X, Reddit, LinkedIn, and Facebook) start with <strong>Limit &amp; track On</strong>, and open tabs redirect to the local access gate.</li>
+        <li><strong>Install CreateRatio for your browser.</strong> Add it from the <a href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Chrome Web Store</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Firefox Add-ons</a>, or build from source for Edge.</li>
+        <li><strong>Tune resistance in Settings → Browsing.</strong> Slow scrolling starts on at <strong>50% resistance</strong>. Drag the <strong>Scroll resistance</strong> slider in 5-point steps up to 95%, or turn it off anytime.</li>
+        <li><strong>Pick your platforms.</strong> In <strong>Settings → Websites</strong>, keep <strong>Limit &amp; track On</strong> for the feeds where you want intentional access and scroll friction, and turn any other platform Off.</li>
+      </ol>
+
+      <h2 id="combine-with-limits">6. Combining scroll friction with waiting periods and time limits</h2>
+      <p>Scroll friction works best as one layer of a complete <a href="intentional-browsing.html">intentional browsing</a> habit:</p>
+      <ul>
+        <li><strong>Before you enter:</strong> write a short intention, wait through a configurable 5-minute pause, and confirm you still want to open the site.</li>
+        <li><strong>While you browse:</strong> Slow scrolling calms infinite-feed momentum while a shared 5-minute active-tab budget pauses when you switch away.</li>
+        <li><strong>Across your day:</strong> local creation tracking compares your time creating and posting against your time consuming, stored privately in your browser.</li>
+      </ul>
+      <p>Read the full <a href="intentional-browsing.html">Intentional browsing guide</a>, explore <a href="../ios.html">CreateRatio for iPhone</a>, or review our <a href="../privacy.html">Privacy policy</a>.</p>
+
+      <section class="guide-faq" id="faq" aria-labelledby="guide-faq-title">
+        <h2 id="guide-faq-title">7. Frequently asked questions</h2>
+        <div class="faq-items">
+          <details>
+            <summary>How do I slow down infinite scrolling in Chrome and Firefox?</summary>
+            <p>Install the CreateRatio browser extension from the <a href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Chrome Web Store</a> or <a href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Firefox Add-ons</a>. Slow scrolling is on by default at 50% resistance on social feeds, so each wheel or trackpad flick moves the page half as far.</p>
+          </details>
+          <details>
+            <summary>Can I adjust scroll resistance or turn slow scrolling off?</summary>
+            <p>Yes. Open <strong>Settings → Browsing</strong> to adjust <strong>Scroll resistance</strong> in 5-point steps from 50% (half distance) up to 95% (one twentieth distance), or switch <strong>Slow scrolling</strong> off anytime while keeping your preferred resistance saved.</p>
+          </details>
+          <details>
+            <summary>Does slow scrolling interfere with typing, messages, zoom, or menus?</summary>
+            <p>No. Slow scrolling only applies while you are browsing social feeds. Writing posts, direct messages, popups, media controls, inner sidebars, sideways scrolling, browser zoom, keyboard scrolling, and dragging the scrollbar all stay at normal speed.</p>
+          </details>
+          <details>
+            <summary>Which websites does CreateRatio slow scrolling work on?</summary>
+            <p>Slow scrolling works on feeds across all seven supported platforms when <strong>Limit &amp; track</strong> is On: Instagram, TikTok, YouTube, X, Reddit, LinkedIn, and Facebook.</p>
+          </details>
+          <details>
+            <summary>Does slow scrolling work on the iPhone app?</summary>
+            <p>Slow scrolling is a desktop browser extension feature for Chrome and Firefox. On iPhone, CreateRatio uses Apple Screen Time app locking, Safari feed controls that hide feeds while keeping the post box open, and Feed Pass instead.</p>
+          </details>
+          <details>
+            <summary>Does slow scrolling collect my browsing or scroll history?</summary>
+            <p>No. Everything runs privately inside your browser with no account, analytics, or uploads. Your Slow scrolling switch and resistance setting stay strictly on your device.</p>
+          </details>
+        </div>
+      </section>
+
+      <aside class="legal-cta" aria-labelledby="guide-cta-title">
+        <div>
+          <h2 id="guide-cta-title">Ready to slow down infinite feeds?</h2>
+          <p>The browser extension is free, open source, and stays on your device. Save open drafts before installing, since open social tabs redirect to the access gate.</p>
+        </div>
+        <div class="legal-cta-actions">
+          <a class="button" href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Add to Chrome</a>
+          <a class="button" href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Add to Firefox</a>
+          <a class="text-link" href="../#install">Other browsers &amp; source</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <p>CreateRatio <span aria-hidden="true">/</span> Create &gt; Consume.</p>
+      <div><a href="../">Home</a><a href="./">Blog</a><a href="intentional-browsing.html">Intentional browsing guide</a><a href="slow-scrolling.html" aria-current="page">Slow scrolling guide</a><a href="creation-vs-consumption-ratio.html">Creation ratio guide</a><a href="vs-site-blockers.html">Site blocker comparison</a><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms of use</a><a href="../llms.txt">AI &amp; agent guide</a><a href="https://github.com/WebCu/createratio">GitHub</a></div>
+    </footer>
+  </div>
+</body>
+</html>

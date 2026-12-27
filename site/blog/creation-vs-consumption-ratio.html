@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How to track your daily creation vs. consumption ratio with CreateRatio: plain-English score breakdown, color bands, Above-goal access, 7-day trends, and private local reports.">
+  <meta name="theme-color" content="#f9f9fc">
+  <title>Creation vs. Consumption Ratio: Track Creating vs. Consuming Time | CreateRatio</title>
+  <link rel="canonical" href="https://createratio.com/blog/creation-vs-consumption-ratio.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="CreateRatio">
+  <meta property="og:url" content="https://createratio.com/blog/creation-vs-consumption-ratio.html">
+  <meta property="og:title" content="Creation vs. Consumption Ratio: Track Creating vs. Consuming Time | CreateRatio">
+  <meta property="og:description" content="How to track your daily creation vs. consumption ratio with CreateRatio: plain-English score breakdown, color bands, Above-goal access, 7-day trends, and private local reports.">
+  <meta property="og:image" content="https://createratio.com/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="CreateRatio: Create more than you consume. Illustrative day comparing active time creating with time spent in feeds.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Creation vs. Consumption Ratio: Track Creating vs. Consuming Time | CreateRatio">
+  <meta name="twitter:description" content="How to track your daily creation vs. consumption ratio with CreateRatio: plain-English score breakdown, color bands, Above-goal access, 7-day trends, and private local reports.">
+  <meta name="twitter:image" content="https://createratio.com/og-card.png">
+  <meta name="twitter:image:alt" content="CreateRatio: Create more than you consume. Illustrative day comparing active time creating with time spent in feeds.">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="CreateRatio AI and browser-agent guide">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" sizes="180x180">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": "https://createratio.com/blog/creation-vs-consumption-ratio.html#article",
+    "headline": "Creation vs. Consumption Ratio: How to Track Creating vs. Consuming Time Online",
+    "description": "How to track your daily creation vs. consumption ratio with CreateRatio: plain-English score breakdown, color bands, Above-goal access, 7-day trends, and private local reports.",
+    "url": "https://createratio.com/blog/creation-vs-consumption-ratio.html",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": "https://createratio.com/blog/creation-vs-consumption-ratio.html"
+    },
+    "inLanguage": "en",
+    "image": "https://createratio.com/og-card.png",
+    "author": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "@id": "https://createratio.com/#organization",
+      "name": "Sunset Atomic LLC",
+      "url": "https://createratio.com/"
+    },
+    "about": {
+      "@type": "SoftwareApplication",
+      "@id": "https://createratio.com/#software",
+      "name": "CreateRatio",
+      "url": "https://createratio.com/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How does CreateRatio calculate my daily creation vs. consumption score?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "CreateRatio adds your active time creating plus two minutes of credit for each post, reply, or comment, then divides by your active time consuming. Idle time and background tabs never count, and a score above 1.0 means you created more than you consumed today."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is a good creation-to-consumption ratio?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A daily score above 1.0 (shown in green) means your creating time and published actions outweighed your passive browsing. Scores from 0.50 to 1.00 appear in amber as a reminder that feeds are catching up, and scores below 0.50 appear in red."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What counts as creating vs. consuming?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Creating counts active time spent writing posts, replies, and comments, plus published posts, replies, and comments across supported platforms. Consuming counts active time spent scrolling feeds or watching videos. On YouTube, creation counts focused comment writing and comment submits."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Above-goal access work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "In the browser extension, Above-goal access (off by default in Settings → Browsing) lets you skip the access gate on days when your creation score is strictly above your daily goal (1.0 by default). If your score is at or below the goal or a new day starts, normal access prompts return automatically."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does creation tracking work on the iPhone app?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "On iPhone, CreateRatio pairs Apple Screen Time locking with Studio and Safari feed controls so you can draft and publish without getting pulled into endless feeds, keeping your daily balance private and on-device."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I export my creation vs. consumption history?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. In the browser extension Dashboard, you can download a CSV spreadsheet covering your retained local history (up to the last 30 days) or a printable HTML report for Today or the Last 7 days. Optional saved intentions are never included in exports."
+        }
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="guide">
+  <a class="skip-link" href="#main">Skip to guide</a>
+  <div class="page">
+    <header class="header">
+      <a class="brand" href="../" aria-label="CreateRatio home"><span class="brand-mark" aria-hidden="true">&gt;</span>CreateRatio</a>
+      <nav aria-label="Main navigation">
+        <a href="../">Home</a>
+        <a href="./">Blog</a>
+        <a href="creation-vs-consumption-ratio.html" aria-current="page">Creation ratio</a>
+        <a href="../privacy.html">Privacy</a>
+        <a href="../terms.html">Terms</a>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="guide-meta">
+        <p class="guide-eyebrow">Creation ratio guide</p>
+        <span class="blog-platform-badge">Browser extension &amp; iOS</span>
+      </div>
+      <h1>Creation vs. consumption ratio: how to track creating vs. consuming time online</h1>
+      <p class="blog-applies"><strong>Applies to:</strong> CreateRatio browser extension (Chrome &amp; Firefox) and <a href="../ios.html">CreateRatio for iPhone</a> (TestFlight beta). Above-goal access and CSV/HTML report exports are in the desktop browser extension.</p>
+      <p class="guide-lead">Screen-time totals treat an hour spent writing, publishing, and replying thoughtfully the same as an hour lost to infinite scrolling. Tracking your <strong>creation vs. consumption ratio</strong> separates active creating from passive browsing so you can see and steer your daily balance.</p>
+
+      <figure class="blog-visual" aria-label="Preview of the CreateRatio Dashboard showing a 1.63 green daily creation score, 48 minutes creating, 32 minutes consuming, 2 posts, and a 7-day balance chart.">
+        <div class="blog-visual-bar">
+          <span class="blog-visual-brand"><span class="blog-visual-dot" aria-hidden="true">&gt;</span>CreateRatio Dashboard</span>
+          <span class="blog-visual-tag">Today &amp; 7-day balance</span>
+        </div>
+        <div class="blog-visual-body">
+          <div class="ui-mock-score-grid">
+            <div class="ui-mock-score-card">
+              <strong>1.63</strong>
+              <span>Above goal (&gt; 1.0)</span>
+            </div>
+            <div>
+              <p class="ui-mock-title">48 min creating vs. 32 min consuming</p>
+              <p class="ui-mock-sub">Includes +4 min action credit from 2 published posts. Idle time and background tabs are ignored.</p>
+              <div class="ui-mock-week" aria-hidden="true">
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 36px"></i><i class="is-consume" style="height: 44px"></i></div><span>Mon</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 52px"></i><i class="is-consume" style="height: 30px"></i></div><span>Tue</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 46px"></i><i class="is-consume" style="height: 38px"></i></div><span>Wed</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 60px"></i><i class="is-consume" style="height: 26px"></i></div><span>Thu</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 40px"></i><i class="is-consume" style="height: 34px"></i></div><span>Fri</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 28px"></i><i class="is-consume" style="height: 22px"></i></div><span>Sat</span></div>
+                <div class="ui-mock-day"><div class="ui-mock-day-bars"><i style="height: 58px"></i><i class="is-consume" style="height: 32px"></i></div><span>Sun</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Your Dashboard shows today’s creation score alongside a 7-day comparison of creating time (violet) and consuming time (light gray).</figcaption>
+      </figure>
+
+      <nav class="guide-toc" aria-label="On this page">
+        <h2>In this guide</h2>
+        <ol>
+          <li><a href="#why-screen-time-misses">Why plain screen-time limits miss the point</a></li>
+          <li><a href="#formula">How the daily creation score works</a></li>
+          <li><a href="#score-bands">Reading your score and color bands</a></li>
+          <li><a href="#what-counts">What counts as creating vs. consuming</a></li>
+          <li><a href="#above-goal">Using Above-goal access to reward productive days</a></li>
+          <li><a href="#reports">7-day trends and private local reports</a></li>
+          <li><a href="#privacy-limits">Privacy and honest boundaries</a></li>
+          <li><a href="#faq">Frequently asked questions</a></li>
+        </ol>
+      </nav>
+
+      <h2 id="why-screen-time-misses">1. Why plain screen-time limits miss the point</h2>
+      <p>Standard screen-time charts lump everything on a site into one number. If you spend forty minutes drafting an article, answering readers, and sharing an update, a basic timer flags it the exact same way as forty minutes of mindless scrolling.</p>
+      <p>Tracking your <strong>creation vs. consumption ratio</strong> reframes the goal. Instead of chasing zero minutes online, you aim to create more than you consume each day.</p>
+
+      <div class="guide-compare">
+        <article>
+          <h3>Plain screen-time tracker</h3>
+          <ul>
+            <li>Counts publishing a post the same as scrolling a feed.</li>
+            <li>Makes active work on social platforms look like wasted time.</li>
+            <li>Offers little guidance beyond cutting total minutes.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Creation vs. consumption ratio</h3>
+          <ul>
+            <li>Separates active creating and posting from passive browsing.</li>
+            <li>Gives you one clear daily target: finish above 1.0.</li>
+            <li>Rewards days when you create first with optional Above-goal access.</li>
+          </ul>
+        </article>
+      </div>
+
+      <h2 id="formula">2. How the daily creation score works</h2>
+      <p>CreateRatio turns your daily activity into a single, easy-to-read number:</p>
+
+      <div class="guide-formula">
+        <p class="guide-formula-label">Daily creation score</p>
+        <p><strong>(Active time creating + 2 minutes per post, reply, or comment) ÷ Active time consuming</strong></p>
+        <p><strong>Worked example:</strong> 48 minutes creating + 4 minutes credit for 2 posts (52 minutes total), divided by 32 minutes consuming = <strong>1.63</strong> (green, above 1.0).</p>
+      </div>
+
+      <p>Every published post, reply, or comment adds <strong>2 minutes of creation credit</strong> so quick, thoughtful contributions still show up in your balance. Only active, focused time counts; stepping away from your computer or leaving a tab open in the background never inflates your numbers.</p>
+
+      <h2 id="score-bands">3. Reading your score and color bands</h2>
+      <p>Your popup and Dashboard color-code today’s score so you can tell where you stand at a glance:</p>
+
+      <div class="guide-platforms">
+        <article>
+          <h3>Green (above 1.0)</h3>
+          <p>You created more than you consumed today. Your writing time and published actions stayed ahead of passive browsing.</p>
+        </article>
+        <article>
+          <h3>Amber (0.50 to 1.00)</h3>
+          <p>Close to even, with feeds starting to catch up. A helpful nudge to finish a post or reply before scrolling again.</p>
+        </article>
+        <article>
+          <h3>Red (below 0.50)</h3>
+          <p>Consumption is clearly leading today. A good moment to close open feeds or tighten your waiting period.</p>
+        </article>
+      </div>
+
+      <h2 id="what-counts">4. What counts as creating vs. consuming</h2>
+      <p>CreateRatio tracks creating and consuming across seven major platforms: Instagram, TikTok, YouTube, X, Reddit, LinkedIn, and Facebook.</p>
+      <ul>
+        <li><strong>Creating:</strong> active time spent writing posts, replies, and comments, plus published posts, replies, and comments. On YouTube, creation measures focused comment writing and comment submits.</li>
+        <li><strong>Consuming:</strong> active time spent scrolling feeds, reading timelines, or watching videos while the tab is focused.</li>
+        <li><strong>Never counted:</strong> background tabs, minimized windows, and idle time when you step away.</li>
+      </ul>
+      <p>On iPhone, <a href="../ios.html">CreateRatio</a> pairs Apple Screen Time locking with Studio and Safari feed controls so you can write and publish without getting pulled into endless feeds.</p>
+
+      <h2 id="above-goal">5. Using Above-goal access to reward productive days</h2>
+      <p>In the browser extension, you can turn on optional <strong>Above-goal access</strong> in <strong>Settings → Browsing</strong> (off by default). When it is on and your daily creation score is strictly above your goal (<strong>1.0</strong> by default), enabled sites skip the access gate so you can check updates freely.</p>
+      <p>If passive browsing later brings your score to or below your goal, or when a new day starts, the normal waiting period returns automatically. Pair it with <a href="intentional-browsing.html#waiting-periods">waiting periods</a> and <a href="slow-scrolling.html">Slow scrolling</a> to keep your balance steady all week.</p>
+
+      <h2 id="reports">6. 7-day trends and private local reports</h2>
+      <p>Open the Dashboard anytime in the browser extension to review:</p>
+      <ul>
+        <li><strong>Today’s score and totals:</strong> active creating minutes, active consuming minutes, and published actions by site.</li>
+        <li><strong>7-day balance chart:</strong> spot which days drift toward consumption so you can adjust your habits early.</li>
+        <li><strong>Downloadable reports:</strong> export a CSV spreadsheet of your retained local history (up to 30 days) or a printable HTML summary for Today or the Last 7 days.</li>
+      </ul>
+
+      <h2 id="privacy-limits">7. Privacy and honest boundaries</h2>
+      <p>Everything stays privately on your device with no account, cloud sync, or tracking:</p>
+      <ul>
+        <li><strong>Private on-device records:</strong> browser-extension creation tracking only stores time totals and action counts by site and date, never post text or full URLs. On iPhone, drafts, saved links, quotes, and notes you create in Studio stay privately on your device.</li>
+        <li><strong>Rolling 30-day history:</strong> older days drop off automatically, and optional saved intentions are never included in CSV or HTML exports.</li>
+        <li><strong>A helpful guide, not a grade:</strong> your creation score is a practical personal signal for balancing output and input, not a measure of creative quality.</li>
+      </ul>
+      <p>Read the <a href="../privacy.html">Privacy policy</a>, <a href="intentional-browsing.html">Intentional browsing guide</a>, or <a href="vs-site-blockers.html">Site blocker comparison</a> to learn more.</p>
+
+      <section class="guide-faq" id="faq" aria-labelledby="guide-faq-title">
+        <h2 id="guide-faq-title">8. Frequently asked questions</h2>
+        <div class="faq-items">
+          <details>
+            <summary>How does CreateRatio calculate my daily creation vs. consumption score?</summary>
+            <p>CreateRatio adds your active time creating plus two minutes of credit for each post, reply, or comment, then divides by your active time consuming. Idle time and background tabs never count, and a score above 1.0 means you created more than you consumed today.</p>
+          </details>
+          <details>
+            <summary>What is a good creation-to-consumption ratio?</summary>
+            <p>A daily score above 1.0 (shown in green) means your creating time and published actions outweighed your passive browsing. Scores from 0.50 to 1.00 appear in amber as a reminder that feeds are catching up, and scores below 0.50 appear in red.</p>
+          </details>
+          <details>
+            <summary>What counts as creating vs. consuming?</summary>
+            <p>Creating counts active time spent writing posts, replies, and comments, plus published posts, replies, and comments across supported platforms. Consuming counts active time spent scrolling feeds or watching videos. On YouTube, creation counts focused comment writing and comment submits.</p>
+          </details>
+          <details>
+            <summary>How does Above-goal access work?</summary>
+            <p>In the browser extension, Above-goal access (off by default in Settings → Browsing) lets you skip the access gate on days when your creation score is strictly above your daily goal (1.0 by default). If your score is at or below the goal or a new day starts, normal access prompts return automatically.</p>
+          </details>
+          <details>
+            <summary>How does creation tracking work on the iPhone app?</summary>
+            <p>On iPhone, CreateRatio pairs Apple Screen Time locking with Studio and Safari feed controls so you can draft and publish without getting pulled into endless feeds, keeping your daily balance private and on-device.</p>
+          </details>
+          <details>
+            <summary>Can I export my creation vs. consumption history?</summary>
+            <p>Yes. In the browser extension Dashboard, you can download a CSV spreadsheet covering your retained local history (up to the last 30 days) or a printable HTML report for Today or the Last 7 days. Optional saved intentions are never included in exports.</p>
+          </details>
+        </div>
+      </section>
+
+      <aside class="legal-cta" aria-labelledby="guide-cta-title">
+        <div>
+          <h2 id="guide-cta-title">Start tracking your creation ratio locally</h2>
+          <p>The browser extension is free, open source, and stays on your device. Save open drafts on supported sites before installing, since open social tabs redirect to the access gate. You can also try the <a href="../ios.html">iPhone TestFlight beta</a>.</p>
+        </div>
+        <div class="legal-cta-actions">
+          <a class="button" href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Add to Chrome</a>
+          <a class="button" href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Add to Firefox</a>
+          <a class="text-link" href="../#install">Other browsers &amp; source</a>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <p>CreateRatio <span aria-hidden="true">/</span> Create &gt; Consume.</p>
+      <div><a href="../">Home</a><a href="./">Blog</a><a href="intentional-browsing.html">Intentional browsing guide</a><a href="slow-scrolling.html">Slow scrolling guide</a><a href="creation-vs-consumption-ratio.html" aria-current="page">Creation ratio guide</a><a href="vs-site-blockers.html">Site blocker comparison</a><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms of use</a><a href="../llms.txt">AI &amp; agent guide</a><a href="https://github.com/WebCu/createratio">GitHub</a></div>
+    </footer>
+  </div>
+</body>
+</html>

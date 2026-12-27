@@ -4,12 +4,21 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
+const REDIRECT_HTML_PAGES = {
+  'intentional-browsing.html': 'blog/intentional-browsing.html',
+  'slow-scrolling.html': 'blog/slow-scrolling.html',
+  'creation-vs-consumption-ratio.html': 'blog/creation-vs-consumption-ratio.html',
+  'vs-site-blockers.html': 'blog/vs-site-blockers.html'
+};
+
 const STATIC_ASSETS = [
   'ios.html',
-  'intentional-browsing.html',
-  'slow-scrolling.html',
-  'creation-vs-consumption-ratio.html',
-  'vs-site-blockers.html',
+  'blog/index.html',
+  'blog/intentional-browsing.html',
+  'blog/slow-scrolling.html',
+  'blog/creation-vs-consumption-ratio.html',
+  'blog/vs-site-blockers.html',
+  ...Object.keys(REDIRECT_HTML_PAGES),
   'privacy.html',
   'ios-privacy.html',
   'terms.html',
@@ -25,7 +34,10 @@ const STATIC_ASSETS = [
   'og-card.png'
 ];
 
-const PUBLISHED_HTML_PAGES = ['index.html', ...STATIC_ASSETS.filter(name => name.endsWith('.html'))];
+const PUBLISHED_HTML_PAGES = [
+  'index.html',
+  ...STATIC_ASSETS.filter(name => name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name))
+];
 
 function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   fs.rmSync(output, { recursive: true, force: true });
@@ -51,10 +63,12 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of STATIC_ASSETS) {
-    fs.copyFileSync(path.join(__dirname, name), path.join(output, name));
+    const destination = path.join(output, name);
+    fs.mkdirSync(path.dirname(destination), { recursive: true });
+    fs.copyFileSync(path.join(__dirname, name), destination);
   }
   fs.copyFileSync(path.join(path.dirname(trackerSource), 'LICENSE.md'), path.join(output, 'plausible-MIT.txt'));
 }
 
 if (require.main === module) buildSite();
-module.exports = { buildSite, PUBLISHED_HTML_PAGES, STATIC_ASSETS };
+module.exports = { buildSite, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES, STATIC_ASSETS };

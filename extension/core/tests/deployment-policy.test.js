@@ -15,6 +15,7 @@ test('website deployment is separate from tests and triggered only by completed 
   assert.match(workflow, /^  workflow_run:\n    workflows: \[CI\]\n    types: \[completed\]\n    branches: \[main\]$/m);
   assert.doesNotMatch(workflow, /^  (?:pull_request|push|workflow_dispatch|test):/m);
   assert.doesNotMatch(workflow, /run: (?:npm|pnpm) (?:test|build)|needs: test/);
+  assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
 });
 
 test('deployment requires successful push CI on main from this repository', () => {
@@ -272,7 +273,7 @@ test('a missing remote main or unavailable remote prevents every AWS publication
 
 test('freshness binds the tested SHA and step-scoped token after file preparation and before AWS access', () => {
   const steps = workflow.split(/^      - name: /m).slice(1);
-  const preparation = steps.findIndex(step => /\bcp dist\/site\/\*/.test(step));
+  const preparation = steps.findIndex(step => /\bcp -R dist\/site\/\./.test(step));
   const freshness = steps.findIndex(step => /^        id: freshness$/m.test(step));
   const authentication = steps.findIndex(step => /^        uses: aws-actions\/configure-aws-credentials@/m.test(step));
   assert.ok(preparation >= 0);
@@ -292,8 +293,21 @@ test('public legal policies ship through both website deployment and local previ
   t.after(() => fs.rmSync(output, { recursive: true, force: true }));
   require('../../../site/build.js').buildSite(output);
   assert.match(workflow, /run: node site\/build\.js/);
-  assert.match(workflow, /cp dist\/site\/\*/);
-  assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp dist/site/*'));
+  assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
+  assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp -R dist/site/.'));
+  assert.ok(compose.includes('./site/blog:/srv/www/blog:ro'));
+  for (const name of [
+    'blog/index.html',
+    'blog/intentional-browsing.html',
+    'blog/slow-scrolling.html',
+    'blog/creation-vs-consumption-ratio.html',
+    'blog/vs-site-blockers.html'
+  ]) {
+    assert.equal(
+      readFileSync(path.join(output, name), 'utf8'),
+      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
+    );
+  }
   for (const name of [
     'ios.html',
     'intentional-browsing.html',
