@@ -21,10 +21,35 @@ const KNOWN_SCHEMA_TYPES = new Set([
   'WebSite'
 ]);
 
+function stripHtmlComments(html) {
+  let result = '';
+  let cursor = 0;
+  while (cursor < html.length) {
+    const start = html.indexOf('<!--', cursor);
+    if (start === -1) {
+      result += html.slice(cursor);
+      break;
+    }
+    result += html.slice(cursor, start);
+    const end = html.indexOf('-->', start + 4);
+    if (end === -1) break;
+    cursor = end + 3;
+  }
+  return result;
+}
+
+function parseAttributes(raw) {
+  const entries = [];
+  for (const [, key, doubleQuoted, singleQuoted, unquoted] of raw.matchAll(
+    /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g
+  )) {
+    entries.push([key.toLowerCase(), doubleQuoted ?? singleQuoted ?? unquoted ?? '']);
+  }
+  return Object.fromEntries(entries);
+}
+
 function attributes(html, tag) {
-  return [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'gi'))].map(([element]) =>
-    Object.fromEntries([...element.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]))
-  );
+  return [...html.matchAll(new RegExp(`<${tag}\\b([^>]*)>`, 'gi'))].map(([, raw]) => parseAttributes(raw));
 }
 
 function escapeRegExp(value) {
@@ -69,7 +94,7 @@ function extractJsonLdBlocks(html) {
     if (closeStart === -1) break;
     const closeEnd = html.indexOf('>', closeStart + 8);
     if (closeEnd === -1) break;
-    if (/\btype="application\/ld\+json"/i.test(attrs)) {
+    if (parseAttributes(attrs).type?.toLowerCase() === 'application/ld+json') {
       blocks.push(html.slice(contentStart, closeStart));
     }
     openTagPattern.lastIndex = closeEnd + 1;
@@ -164,8 +189,9 @@ function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl,
       errors.push(`${sourceLabel}: invalid URL fragment ${href}`);
       return;
     }
-    const targetHtml = pages.get(target.relative) ?? fs.readFileSync(target.resolved, 'utf8');
-    if (!new RegExp(`\\bid="${escapeRegExp(fragment)}"`).test(targetHtml)) {
+    const targetHtml = pages.get(target.relative) ?? stripHtmlComments(fs.readFileSync(target.resolved, 'utf8'));
+    const escaped = escapeRegExp(fragment);
+    if (!new RegExp(`\\bid\\s*=\\s*(?:"${escaped}"|'${escaped}'|${escaped}(?=[\\s/>]))`, 'i').test(targetHtml)) {
       errors.push(`${sourceLabel}: missing fragment #${fragment} on ${target.relative} (${href})`);
     }
   }
@@ -193,7 +219,7 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
 
   const pages = new Map();
   for (const filename of actualPages) {
-    pages.set(filename, fs.readFileSync(path.join(outputRoot, filename), 'utf8'));
+    pages.set(filename, stripHtmlComments(fs.readFileSync(path.join(outputRoot, filename), 'utf8')));
   }
 
   const titles = new Map();

@@ -34,3 +34,11 @@ test('CLS budget check rejects a page that introduces a layout shift above 0.01'
     /Site CLS budget exceeded \(<= 0\.01\):[\s\S]*terms\.html \(desktop\)/
   );
 });
+
+test('CLS budget check rejects missing output directory or missing HTML page', async t => {
+  const { checkSiteCls } = await import('../../site/check-cls.mjs');
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-site-cls-missing-'));
+  t.after(() => fs.rmSync(output, { recursive: true, force: true }));
+  await assert.rejects(() => checkSiteCls(path.join(output, 'does-not-exist')), /ENOENT/);
+  await assert.rejects(() => checkSiteCls(output, { pages: ['index.html'] }), /Missing built HTML page for CLS check/);
+});

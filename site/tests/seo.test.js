@@ -502,6 +502,34 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
 
   assert.throws(
     () =>
+      checkSiteSeo(
+        mutate('privacy.html', html =>
+          html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, block => `<!-- ${block} -->`)
+        )
+      ),
+    /privacy\.html: missing JSON-LD script block/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('privacy.html', html => html.replace('</head>', `<meta name="robots" content='noindex'></head>`))
+      ),
+    /privacy\.html: disallow directive in meta robots/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('terms.html', html =>
+          html.replace('</head>', `<link rel='canonical' href='https://createratio.com/terms.html'></head>`)
+        )
+      ),
+    /terms\.html: expected exactly 1 canonical link, found 2/
+  );
+
+  assert.throws(
+    () =>
       checkSiteSeo(mutate('llms.txt', text => `${text}\n- [Broken](https://createratio.com/does-not-exist.html)\n`)),
     /llms\.txt: broken internal link https:\/\/createratio\.com\/does-not-exist\.html/
   );

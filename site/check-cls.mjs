@@ -106,8 +106,7 @@ function loadBuiltSiteFiles(root, prefix = '', files = new Map()) {
   return files;
 }
 
-function createBuiltSiteServer(directory) {
-  const files = loadBuiltSiteFiles(path.resolve(directory));
+function createBuiltSiteServer(files) {
   return http.createServer((request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' });
@@ -335,7 +334,15 @@ export async function checkSiteCls(
   const pages = options.pages ?? PUBLISHED_HTML_PAGES;
   const viewports = options.viewports ?? VIEWPORTS;
 
-  const server = createBuiltSiteServer(output);
+  const root = path.resolve(output);
+  const files = loadBuiltSiteFiles(root);
+  for (const page of pages) {
+    if (!files.has(`/${page}`)) {
+      throw new Error(`Missing built HTML page for CLS check: ${path.join(root, page)}`);
+    }
+  }
+
+  const server = createBuiltSiteServer(files);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
