@@ -411,39 +411,163 @@ footer a[aria-current="page"] {
   text-decoration: none;
 }
 
-.privacy .page {
+.privacy .page,
+.guide .page {
   max-width: 856px;
 }
-.privacy main {
+.privacy main,
+.guide main {
   padding: 48px 0 72px;
 }
-.privacy h1 {
+.privacy h1,
+.guide h1 {
   font-size: clamp(36px, 6vw, 56px);
 }
-.privacy h2 {
+.privacy h2,
+.guide h2 {
   margin: 48px 0 20px;
   font-size: 23px;
   line-height: 1.4;
 }
 .privacy main p,
-.privacy main li {
+.privacy main li,
+.guide main p,
+.guide main li {
   color: var(--muted);
   font-size: 16px;
   line-height: 1.8;
 }
-.privacy main p {
+.privacy main p,
+.guide main p {
   margin: 0 0 20px;
 }
-.privacy main ul {
+.privacy main ul,
+.guide main ul,
+.guide main ol {
   padding-left: 24px;
   margin: 0 0 24px;
 }
-.privacy main li + li {
+.privacy main li + li,
+.guide main li + li {
   margin-top: 12px;
 }
 .privacy main a,
-.privacy main code {
+.privacy main code,
+.guide main a,
+.guide main code {
   overflow-wrap: anywhere;
+}
+.guide main .guide-eyebrow {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--violet);
+}
+.guide main .guide-lead {
+  font-size: 18px;
+  line-height: 1.65;
+  margin-bottom: 32px;
+}
+.guide-toc {
+  display: block;
+  margin: 0 0 40px;
+  padding: 24px 28px;
+  background: var(--lavender);
+  border-radius: 16px;
+}
+.guide .guide-toc h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.guide main .guide-toc ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.guide main .guide-toc li + li {
+  margin-top: 8px;
+}
+.guide main .guide-toc a {
+  color: var(--ink);
+  font-size: 15px;
+  white-space: normal;
+  text-decoration: underline;
+}
+.guide-compare,
+.guide-platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 24px 0 32px;
+}
+.guide-compare article,
+.guide-platforms article {
+  padding: 22px 24px;
+  background: #f0ecf9;
+  border-radius: 16px;
+  min-width: 0;
+}
+.guide-platforms article:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.guide-compare h3,
+.guide-platforms h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
+}
+.guide main .guide-compare ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.guide main .guide-compare li,
+.guide main .guide-platforms p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0;
+}
+.guide main .guide-compare li + li {
+  margin-top: 8px;
+}
+.guide-steps li::marker {
+  color: var(--violet);
+  font-weight: 700;
+}
+.guide-formula {
+  margin: 24px 0 28px;
+  padding: 24px 28px;
+  background: var(--lavender);
+  border-radius: 16px;
+}
+.guide main .guide-formula-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--violet);
+}
+.guide main .guide-formula p:last-child {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.guide-formula code {
+  display: inline-block;
+  padding: 6px 10px;
+  background: var(--paper);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.guide-faq {
+  margin-top: 48px;
+  padding-top: 8px;
+  border-top: 1px solid #dedbe6;
+}
+.guide main .guide-faq p {
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0 0 20px;
 }
 .legal-cta {
   display: flex;
@@ -465,7 +589,8 @@ footer a[aria-current="page"] {
   line-height: 1.3;
   letter-spacing: -0.5px;
 }
-.privacy main .legal-cta p {
+.privacy main .legal-cta p,
+.guide main .legal-cta p {
   margin: 0;
   font-size: 14px;
   line-height: 1.6;
@@ -938,12 +1063,22 @@ footer a[aria-current="page"] {
   .faq h2 {
     font-size: 28px;
   }
-  .privacy main {
+  .privacy main,
+  .guide main {
     padding: 32px 0 48px;
   }
-  .privacy h2 {
+  .privacy h2,
+  .guide h2 {
     font-size: 21px;
     margin-top: 40px;
+  }
+  .guide-compare,
+  .guide-platforms {
+    grid-template-columns: 1fr;
+  }
+  .guide-toc,
+  .guide-formula {
+    padding: 20px 22px;
   }
   .legal-cta {
     margin-top: 40px;

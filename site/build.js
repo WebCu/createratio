@@ -28,6 +28,7 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of [
+    'intentional-browsing.html',
     'privacy.html',
     'ios-privacy.html',
     'terms.html',

@@ -294,7 +294,15 @@ test('public legal policies ship through both website deployment and local previ
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp dist\/site\/\*/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp dist/site/*'));
-  for (const name of ['privacy.html', 'ios-privacy.html', 'terms.html', 'llms.txt', 'robots.txt', 'sitemap.xml']) {
+  for (const name of [
+    'intentional-browsing.html',
+    'privacy.html',
+    'ios-privacy.html',
+    'terms.html',
+    'llms.txt',
+    'robots.txt',
+    'sitemap.xml'
+  ]) {
     assert.equal(
       readFileSync(path.join(output, name), 'utf8'),
       readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
