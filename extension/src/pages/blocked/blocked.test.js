@@ -13,14 +13,27 @@ function page(options = {}) {
   const site = Object.hasOwn(options, 'site') ? options.site : 'x';
   let now = options.now || 0,
     fail = !!options.fail,
-    access = site && Sites.get(site) ? accessState(site) : null;
+    access = site && Sites.get(site) ? accessState(site) : null,
+    title = '',
+    renders = 0;
   const elements = {},
     intervals = {},
     sent = [],
     redirects = [],
     pending = new Set();
   const document = {
-    addEventListener() {},
+    hidden: !!options.hidden,
+    events: {},
+    addEventListener(event, fn) {
+      this.events[event] = fn;
+    },
+    get title() {
+      return title;
+    },
+    set title(value) {
+      title = value;
+      renders++;
+    },
     body: {
       id: '',
       tagName: 'BODY',
@@ -187,6 +200,13 @@ function page(options = {}) {
     redirects,
     intervals,
     finishFill,
+    get renders() {
+      return renders;
+    },
+    setVisibility(hidden) {
+      document.hidden = hidden;
+      document.events.visibilitychange?.();
+    },
     set now(value) {
       now = value;
     },
@@ -913,4 +933,140 @@ test('pending wait progress and instructions survive setting changes and reload 
     assert.equal(reloaded.elements.progress.value, 0);
     assert.equal(reloaded.elements['wait-step'].textContent, `Pause for ${updatedDuration}.`);
   }
+});
+
+test('1s tick skips DOM renders when blocked page is idle, paused, above goal, or wait is already ready', async () => {
+  const p = page({ now: 10000 });
+  await p.flush();
+  const afterIdleLoad = p.renders;
+  for (let i = 0; i < 60; i++) {
+    p.now = 10000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, afterIdleLoad, 'idle blocked page must not re-render on 1s ticks');
+
+  p.access = { goalAllowed: true };
+  p.intervals[5000]();
+  await p.flush();
+  const afterGoal = p.renders;
+  for (let i = 0; i < 60; i++) {
+    p.now = 70000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, afterGoal, 'above-goal page must not re-render on 1s ticks');
+
+  p.access = { goalAllowed: false, remainingMs: 300000, expiresAt: null };
+  p.intervals[5000]();
+  await p.flush();
+  const afterPaused = p.renders;
+  for (let i = 0; i < 60; i++) {
+    p.now = 130000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, afterPaused, 'paused session must not re-render on 1s ticks');
+
+  p.now = 200000;
+  p.access = { remainingMs: 0, readyAt: 202000 };
+  p.intervals[5000]();
+  await p.flush();
+  const afterWaitStart = p.renders;
+  p.now = 201000;
+  p.intervals[1000]();
+  assert.equal(p.renders, afterWaitStart + 1);
+  assert.equal(p.elements.clock.textContent, '0:01');
+  assert.equal(p.elements.open.disabled, true);
+  p.now = 202000;
+  p.intervals[1000]();
+  assert.equal(p.renders, afterWaitStart + 2, 'final countdown tick renders ready state');
+  assert.equal(p.elements.clock.textContent, '0:00');
+  assert.equal(p.elements.open.disabled, false);
+  const afterReady = p.renders;
+  for (let i = 0; i < 60; i++) {
+    p.now = 202000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, afterReady, 'completed wait must not keep re-rendering on 1s ticks');
+});
+
+test('1s tick skips DOM renders while hidden and resumes cleanly on visibility change', async () => {
+  const p = page({ now: 10000 });
+  await p.flush();
+  p.elements.reason.value = 'Reply to Alex about our launch, then leave.';
+  p.submit();
+  await p.flush();
+  assert.equal(p.elements.clock.textContent, '5:00');
+
+  p.setVisibility(true);
+  const whileHidden = p.renders;
+  for (let i = 0; i < 60; i++) {
+    p.now = 10000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, whileHidden, 'hidden tab must not render during active wait countdown');
+  assert.equal(p.elements.clock.textContent, '5:00');
+
+  const sendsBeforeVisible = p.sent.length;
+  p.setVisibility(false);
+  assert.equal(p.renders, whileHidden + 1, 'becoming visible renders the updated countdown immediately');
+  assert.equal(p.elements.clock.textContent, '4:00');
+  await p.flush();
+  assert.equal(p.sent.length, sendsBeforeVisible + 1, 'becoming visible also refreshes access status');
+
+  const afterVisibleRefresh = p.renders;
+  p.now = 71000;
+  p.intervals[1000]();
+  assert.equal(p.renders, afterVisibleRefresh + 1, '1s ticks resume rendering once visible');
+  assert.equal(p.elements.clock.textContent, '3:59');
+
+  p.setVisibility(true);
+  const beforeExpiryHidden = p.renders;
+  p.now = 320000;
+  p.intervals[1000]();
+  assert.equal(p.renders, beforeExpiryHidden);
+  p.setVisibility(false);
+  assert.equal(p.elements.clock.textContent, '0:00');
+  assert.equal(p.elements.open.disabled, false);
+  await p.flush();
+  const afterExpiredReturn = p.renders;
+  p.now = 321000;
+  p.intervals[1000]();
+  assert.equal(p.renders, afterExpiredReturn, 'ticks stay idle after returning to an already-ready wait');
+});
+
+test('active running session renders on 1s ticks while visible, skips when hidden, and stops at expiry', async () => {
+  const p = page({ now: 10000 });
+  await p.flush();
+  p.access = { remainingMs: 60000, expiresAt: 70000 };
+  p.intervals[5000]();
+  await p.flush();
+  assert.match(p.elements['active-time'].textContent, /1:00 remaining\./);
+
+  const afterStart = p.renders;
+  p.now = 11000;
+  p.intervals[1000]();
+  assert.equal(p.renders, afterStart + 1);
+  assert.match(p.elements['active-time'].textContent, /0:59 remaining\./);
+
+  p.setVisibility(true);
+  const whileHidden = p.renders;
+  p.now = 40000;
+  p.intervals[1000]();
+  assert.equal(p.renders, whileHidden, 'hidden tab must not render during active session countdown');
+
+  p.setVisibility(false);
+  assert.match(p.elements['active-time'].textContent, /0:30 remaining\./);
+  await p.flush();
+
+  const beforeExpiry = p.renders;
+  p.now = 70000;
+  p.intervals[1000]();
+  assert.equal(p.renders, beforeExpiry + 1, 'final tick renders 0:00 remaining');
+  assert.match(p.elements['active-time'].textContent, /0:00 remaining\./);
+
+  const afterExpiry = p.renders;
+  for (let i = 0; i < 10; i++) {
+    p.now = 70000 + (i + 1) * 1000;
+    p.intervals[1000]();
+  }
+  assert.equal(p.renders, afterExpiry, 'expired session stops rendering until refreshed');
 });

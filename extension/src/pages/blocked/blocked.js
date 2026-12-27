@@ -9,7 +9,8 @@ $('reason').maxLength = Core.INTENTION_LIMITS.maxLength;
 /** @type {ReplyAccess | undefined} */
 let access;
 let busy = false,
-  refreshing = false;
+  refreshing = false,
+  countdownActive = false;
 let accessError = '',
   intentionError = '';
 const blockedLines = [
@@ -53,8 +54,19 @@ function clearIntentionError() {
   intentionError = '';
   renderError();
 }
+/** @param {ReplyAccess | undefined} state
+ * @param {number} now */
+function hasActiveCountdown(state, now) {
+  if (!state) return false;
+  const active = state.goalAllowed || state.remainingMs > 0;
+  if (active) return !state.goalAllowed && state.expiresAt !== null && state.expiresAt > now;
+  return state.readyAt !== null && state.readyAt > now;
+}
 function render() {
-  if (!access) return;
+  if (!access) {
+    countdownActive = false;
+    return;
+  }
   const now = Date.now(),
     active = access.goalAllowed || access.remainingMs > 0;
   const waiting = !active && access.readyAt !== null;
@@ -117,6 +129,11 @@ function render() {
       ? 'Blocking returns at or below your current daily target, or on a new day, unless a timed session still has time left.'
       : `${Core.countdown(access.expiresAt ? Core.asMilliseconds(access.expiresAt - now) : access.remainingMs)} remaining${access.expiresAt ? '' : ' · paused'}. All ${access.name} tabs will block again when time runs out.`;
   RefillAnimation.render($('active-countdown'), access.goalAllowed ? { ...access, remainingMs: 0 } : access);
+  countdownActive = hasActiveCountdown(access, now);
+}
+function tick() {
+  if (document.hidden || !countdownActive) return;
+  render();
 }
 /** @param {AccessSessionMessage['type']} type
  * @param {{ reason?: string }} [extra] */
@@ -217,9 +234,11 @@ api.storage.onChanged.addListener((changes, area) => {
 });
 addEventListener('focus', refresh);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void refresh();
+  if (document.hidden) return;
+  tick();
+  void refresh();
 });
-setInterval(render, 1000);
+setInterval(tick, 1000);
 setInterval(() => {
   if (!document.hidden) return refresh();
 }, 5000);
