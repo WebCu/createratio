@@ -131,6 +131,8 @@ test('a pending Creation score CSV export does not block Website time CSV export
   await p.nodes['website-export'].fire('click');
   assert.equal(p.state.downloads.length, 1);
   assert.equal(p.state.downloads[0].filename, `CreateRatio-websites-${Core.localDate()}.csv`);
+  p.nodes['ratio-view'].fire('click');
+  await p.ready();
   assert.equal(p.nodes.export.disabled, true);
   releaseRatio();
   await exportingRatio;
