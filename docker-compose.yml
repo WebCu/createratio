@@ -36,6 +36,14 @@ services:
       - ./site/favicon-48.png:/srv/www/favicon-48.png:ro
       - ./site/apple-touch-icon.png:/srv/www/apple-touch-icon.png:ro
       - ./site/og-card.png:/srv/www/og-card.png:ro
+      - ./site/ios-screen-ratio.png:/srv/www/ios-screen-ratio.png:ro
+      - ./site/ios-screen-cutoff.png:/srv/www/ios-screen-cutoff.png:ro
+      - ./site/ios-screen-studio.png:/srv/www/ios-screen-studio.png:ro
+      - ./site/ios-screen-feedpass.png:/srv/www/ios-screen-feedpass.png:ro
+      - ./site/ios-promo-poster-widescreen.jpg:/srv/www/ios-promo-poster-widescreen.jpg:ro
+      - ./site/ios-promo-poster-vertical.jpg:/srv/www/ios-promo-poster-vertical.jpg:ro
+      - ./site/createratio-promo-v3-widescreen.mp4:/srv/www/createratio-promo-v3-widescreen.mp4:ro
+      - ./site/createratio-promo-v3-vertical.mp4:/srv/www/createratio-promo-v3-vertical.mp4:ro
     ports:
       - '127.0.0.1:${WEB_PORT:-4173}:4173'
     labels:
