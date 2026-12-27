@@ -399,7 +399,7 @@ test('property: splitInterval conserves duration across midnights and recentDate
 });
 
 test('property: site access budget transitions, midnight rollovers, and restarts preserve invariants', () => {
-  const startEpoch = new Date(2026, 2, 1, 10, 0, 0).getTime();
+  const startEpoch = new Date(2026, 2, 1, 23, 50, 0).getTime();
   forAll(
     config,
     rng => {
@@ -410,6 +410,7 @@ test('property: site access budget transitions, midnight rollovers, and restarts
           'reconcile',
           'advance',
           'advance',
+          'near-midnight',
           'midnight-rollover',
           'request',
           'confirm',
@@ -421,8 +422,9 @@ test('property: site access budget transitions, midnight rollovers, and restarts
           'restart'
         ]),
         deltaMs: rng.pick([0, 1000, 15000, 60000, 180000, 600000]),
+        beforeMidnightMs: rng.pick([1000, 15000, 60000, 120000]),
         daysForward: 1 + rng.integer(3),
-        afterMidnightMs: rng.pick([0, 1000, 60000, 300000, 3600000]),
+        afterMidnightMs: rng.pick([0, 1000, 60000, 300000, 3600000, 250 * 60000]),
         waitMinutes: rng.pick([1, 2, 5, 10]),
         accessMinutes: randomAccessMinutes(rng),
         focused: rng.integer(2) === 1,
@@ -484,15 +486,20 @@ test('property: site access budget transitions, midnight rollovers, and restarts
           } else {
             assert.equal(decision.alarmAt, null);
           }
-          if (
-            before?.phase === 'session' &&
-            before.date === bounds.date &&
-            !restart &&
-            decision.state?.phase === 'session' &&
-            before.remainingMs !== null &&
-            decision.state.remainingMs !== null
-          ) {
-            assert.ok(decision.state.remainingMs <= before.remainingMs);
+          if (before?.phase === 'session' && before.date === bounds.date && !restart) {
+            const expectedRemaining = before.clock?.running
+              ? Math.min(before.remainingMs ?? 0, Math.max(0, before.clock.expiresAt - now))
+              : before.remainingMs;
+            if (expectedRemaining > 0) {
+              assert.equal(decision.state?.phase, 'session');
+              assert.equal(decision.state.remainingMs, expectedRemaining);
+            } else if (goalAllowed) {
+              assert.equal(decision.state?.phase, 'session');
+              assert.equal(decision.state.remainingMs, expectedRemaining);
+            } else {
+              assert.equal(decision.state?.remainingMs ?? null, null);
+              assert.equal(decision.expire, before.remainingMs !== null || before.clock !== null || hasRules);
+            }
           }
           if (before?.phase === 'session' && before.date && before.date !== bounds.date) {
             const refilledBudget = Core.millisecondsFromMinutes(accessMinutes);
@@ -552,6 +559,11 @@ test('property: site access budget transitions, midnight rollovers, and restarts
         if (event.kind === 'advance') {
           now += event.deltaMs;
           reconcile(false);
+        } else if (event.kind === 'near-midnight') {
+          const bounds = localDayBounds(now);
+          const candidate = bounds.midnight - event.beforeMidnightMs;
+          if (candidate > now) now = candidate;
+          reconcile(false);
         } else if (event.kind === 'midnight-rollover') {
           const current = new Date(now);
           const nextMidnight = new Date(
@@ -606,6 +618,93 @@ test('property: site access budget transitions, midnight rollovers, and restarts
           reconcile(false);
         } else {
           reconcile(false);
+        }
+      }
+    }
+  );
+});
+
+test('property: running-clock midnight rollover spends or exhausts the refilled daily budget from midnight', () => {
+  const baseMidnight = new Date(2026, 4, 15, 0, 0, 0).getTime();
+  forAll(
+    config,
+    rng => {
+      const initialMinutes = randomAccessMinutes(rng);
+      const refillMinutes = randomAccessMinutes(rng);
+      const beforeMidnightMs = 1 + rng.integer(Core.millisecondsFromMinutes(initialMinutes));
+      const refillMs = Core.millisecondsFromMinutes(refillMinutes);
+      const exhaust = rng.integer(2) === 1;
+      const afterMidnightMs = exhaust ? refillMs + rng.integer(600000) : rng.integer(refillMs);
+      const restart = rng.integer(4) === 0;
+      const focusedAfter = rng.integer(2) === 1;
+      return { initialMinutes, refillMinutes, beforeMidnightMs, afterMidnightMs, restart, focusedAfter };
+    },
+    ({ initialMinutes, refillMinutes, beforeMidnightMs, afterMidnightMs, restart, focusedAfter }) => {
+      const beforeNow = baseMidnight - beforeMidnightMs;
+      const beforeBounds = localDayBounds(beforeNow);
+      const waitMs = Core.millisecondsFromMinutes(1);
+      const requested = SiteAccess.requestAccess(null, waitMs, beforeNow - waitMs);
+      const confirmed = SiteAccess.confirmRequest(requested, initialMinutes, beforeNow);
+      assert.equal(confirmed.ready, true);
+
+      const runningBefore = SiteAccess.reconcileSiteAccess(confirmed.state, {
+        now: beforeNow,
+        date: beforeBounds.date,
+        dayStart: beforeBounds.dayStart,
+        midnight: beforeBounds.midnight,
+        restart: false,
+        enabled: true,
+        goalAllowed: false,
+        focused: true,
+        accessMinutes: initialMinutes,
+        hasRules: false,
+        hasWindows: false,
+        closeAll: false
+      });
+      assert.equal(runningBefore.state?.phase, 'session');
+      assert.equal(runningBefore.state.clock?.running, true);
+      assert.ok(runningBefore.state.clock.expiresAt >= baseMidnight);
+
+      const afterNow = baseMidnight + afterMidnightMs;
+      const afterBounds = localDayBounds(afterNow);
+      const refillMs = Core.millisecondsFromMinutes(refillMinutes);
+      const decision = SiteAccess.reconcileSiteAccess(runningBefore.state, {
+        now: afterNow,
+        date: afterBounds.date,
+        dayStart: afterBounds.dayStart,
+        midnight: afterBounds.midnight,
+        restart,
+        enabled: true,
+        goalAllowed: false,
+        focused: focusedAfter,
+        accessMinutes: refillMinutes,
+        hasRules: true,
+        hasWindows: true,
+        closeAll: false
+      });
+      assert.equal(decision.state?.phase, 'session');
+      assert.equal(decision.state.refilledAt, afterBounds.dayStart);
+      assert.equal(decision.state.date, afterBounds.date);
+
+      if (restart) {
+        assert.equal(decision.state.remainingMs, refillMs);
+        assert.equal(decision.rules, 'session');
+        assert.equal(decision.expire, false);
+        assert.equal(decision.window?.start, afterNow);
+      } else {
+        assert.equal(decision.window?.start, afterBounds.dayStart);
+        const expectedRemaining = Math.max(0, refillMs - afterMidnightMs);
+        if (expectedRemaining > 0) {
+          assert.equal(decision.state.remainingMs, expectedRemaining);
+          assert.equal(decision.rules, 'session');
+          assert.equal(decision.expire, false);
+          assert.equal(decision.alarmAt, focusedAfter ? afterNow + expectedRemaining : null);
+        } else {
+          assert.equal(decision.state.remainingMs, null);
+          assert.equal(decision.rules, 'none');
+          assert.equal(decision.expire, true);
+          assert.equal(decision.alarmAt, null);
+          assert.equal(decision.window?.end, afterBounds.dayStart + refillMs);
         }
       }
     }
