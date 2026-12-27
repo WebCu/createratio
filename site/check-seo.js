@@ -210,7 +210,7 @@ function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl,
     }
     const targetHtml = pages.get(target.relative) ?? stripHtmlComments(fs.readFileSync(target.resolved, 'utf8'));
     const escaped = escapeRegExp(fragment);
-    if (!new RegExp(`\\bid\\s*=\\s*(?:"${escaped}"|'${escaped}'|${escaped}(?=[\\s/>]))`, 'i').test(targetHtml)) {
+    if (!new RegExp(`\\b[iI][dD]\\s*=\\s*(?:"${escaped}"|'${escaped}'|${escaped}(?=[\\s/>]))`).test(targetHtml)) {
       errors.push(`${sourceLabel}: missing fragment #${fragment} on ${target.relative} (${href})`);
     }
   }
