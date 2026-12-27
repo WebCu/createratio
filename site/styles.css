@@ -1344,6 +1344,10 @@ footer.site-footer {
   gap: 48px;
   padding: 28px 0 64px;
 }
+.ios-hero h1 {
+  font-size: clamp(40px, 4.6vw, 62px);
+  text-wrap: balance;
+}
 .ios-eyebrow {
   margin: 0 0 16px;
   font-size: 14px;
@@ -1393,14 +1397,14 @@ footer.site-footer {
   line-height: 1.5;
   color: var(--muted);
   text-align: center;
-  max-width: 34ch;
+  max-width: 268px;
 }
 .ios-phone-frame {
   width: 100%;
-  max-width: 276px;
+  max-width: 252px;
   aspect-ratio: 540 / 1170;
-  border-radius: 38px;
-  border: 9px solid #16141f;
+  border-radius: 36px;
+  border: 8px solid #16141f;
   background: #f8f8f8;
   overflow: hidden;
   box-shadow:
@@ -1413,11 +1417,6 @@ footer.site-footer {
   height: 100%;
   object-fit: cover;
   object-position: top center;
-}
-.ios-phone-frame-sm {
-  max-width: 244px;
-  border-radius: 34px;
-  border-width: 8px;
 }
 .ios-video-section {
   padding: 64px 0 72px;
@@ -1477,29 +1476,24 @@ footer.site-footer {
 }
 .ios-screen-card figcaption {
   margin-top: auto;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
   text-align: center;
-  max-width: 28ch;
 }
 .ios-screen-card figcaption strong {
   color: var(--ink);
 }
 .ios-section-head,
 .ios-features-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  align-items: end;
-  gap: 14px 48px;
+  display: block;
   margin-bottom: 32px;
 }
 .ios-section-head h2,
 .ios-features-header h2 {
   font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -0.03em;
-  margin: 0;
-  text-wrap: balance;
+  margin: 0 0 12px;
 }
 .ios-section-head p,
 .ios-features-header p {
@@ -1655,17 +1649,16 @@ footer.site-footer {
 }
 .ios-privacy-band {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px 40px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
   padding: 32px 36px;
   background: var(--lavender);
   border-radius: 20px;
   scroll-margin-top: 32px;
 }
 .ios-privacy-band > div:first-child {
-  flex: 1 1 360px;
+  width: 100%;
 }
 .ios-privacy-band h2 {
   font-size: clamp(22px, 2.5vw, 28px);
@@ -1677,13 +1670,15 @@ footer.site-footer {
   font-size: 15px;
   line-height: 1.7;
   color: var(--muted);
-  max-width: 64ch;
 }
 .ios-privacy-actions {
   display: flex;
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
+}
+.ios-beta {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
 }
 .ios-beta .actions {
   margin-bottom: 18px;
@@ -1693,7 +1688,6 @@ footer.site-footer {
   flex-wrap: wrap;
   gap: 12px;
   margin: 24px 0 16px;
-  max-width: 480px;
 }
 .ios-kit-form input[type="email"] {
   flex: 1 1 220px;
@@ -2107,14 +2101,8 @@ footer.site-footer {
     gap: 32px;
   }
   .ios-plans,
-  .ios-screens-grid,
-  .ios-section-head,
-  .ios-features-header {
+  .ios-screens-grid {
     grid-template-columns: 1fr;
-  }
-  .ios-section-head,
-  .ios-features-header {
-    gap: 12px;
   }
 }
 
