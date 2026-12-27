@@ -222,16 +222,24 @@ test('intentional-browsing.html is zero-JS and publishes Article and FAQPage JSO
     ...faqSection.matchAll(/<details>\s*<summary>([^<]+)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)
   ];
   const visibleQuestions = visibleDetails.map(([, question]) => question.trim());
-  const normalizeText = value =>
-    value
-      .replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+  const normalizeText = value => {
+    let text = '';
+    let inTag = false;
+    for (const ch of value) {
+      if (ch === '<') {
+        inTag = true;
+      } else if (ch === '>') {
+        inTag = false;
+      } else if (!inTag) {
+        text += ch;
+      }
+    }
+    return text
+      .replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => entities[name])
       .replace(/\s+/g, ' ')
       .trim();
+  };
   const visibleAnswers = visibleDetails.map(([, , answer]) => normalizeText(answer));
   assert.ok(visibleQuestions.length >= 5);
   assert.deepEqual(
