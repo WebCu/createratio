@@ -224,3 +224,75 @@ test('source and built previews deliver crawl files covering exactly the publish
     }
   }
 });
+
+test('published HTML pages form a connected internal link graph with legal page navigation and install CTA', t => {
+  const output = build(t);
+  const pages = Object.fromEntries(
+    fs
+      .readdirSync(output)
+      .filter(name => name.endsWith('.html'))
+      .map(name => [name, fs.readFileSync(path.join(output, name), 'utf8')])
+  );
+
+  const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
+  assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
+  assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
+
+  for (const filename of ['privacy.html', 'terms.html']) {
+    const html = pages[filename];
+    const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
+    assert.ok(header, `${filename} has header`);
+    const nav = header.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(nav, `${filename} has header navigation`);
+    const navLinks = attributes(nav, 'a');
+    assert.deepEqual(
+      navLinks.map(link => link.href),
+      ['./', 'privacy.html', 'terms.html'],
+      `${filename} header navigation links Home, Privacy, and Terms`
+    );
+    assert.deepEqual(
+      navLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+      [filename],
+      `${filename} marks only itself as current in header navigation`
+    );
+
+    const cta = html.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
+    assert.ok(cta, `${filename} has install CTA`);
+    const ctaLinks = attributes(cta, 'a').map(link => link.href);
+    assert.ok(ctaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
+
+    const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, `${filename} has footer`);
+    const footerLinks = attributes(footer, 'a');
+    for (const target of ['./', 'privacy.html', 'terms.html']) {
+      assert.ok(
+        footerLinks.some(link => link.href === target),
+        `${filename} footer links to ${target}`
+      );
+    }
+    assert.deepEqual(
+      footerLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+      [filename],
+      `${filename} marks only itself as current in footer`
+    );
+  }
+
+  for (const [filename, html] of Object.entries(pages)) {
+    for (const link of attributes(html, 'a')) {
+      const href = link.href || '';
+      if (/^(?:https?:|mailto:|tel:)/i.test(href)) continue;
+      const [rawTarget, fragment] = href.split('#');
+      const targetFile = rawTarget === '' ? filename : rawTarget === './' ? 'index.html' : rawTarget;
+      assert.ok(fs.existsSync(path.join(output, targetFile)), `${filename} internal link target exists: ${href}`);
+      if (fragment && targetFile.endsWith('.html')) {
+        const targetHtml = pages[targetFile];
+        assert.ok(targetHtml, `${filename} target HTML loaded: ${targetFile}`);
+        assert.match(
+          targetHtml,
+          new RegExp(`\\bid="${fragment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`),
+          `${filename} fragment exists on ${targetFile}: ${href}`
+        );
+      }
+    }
+  }
+});
