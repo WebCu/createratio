@@ -67,7 +67,12 @@ function loadPartials(partialsDir = path.join(__dirname, 'partials')) {
 function renderHtmlPage(html, pagePath, options = {}) {
   const hasHeader = html.includes(HEADER_PLACEHOLDER);
   const hasFooter = html.includes(FOOTER_PLACEHOLDER);
-  if (!hasHeader && !hasFooter) return html;
+  if (!hasHeader && !hasFooter) {
+    if (html.includes('<!-- partial:')) {
+      throw new Error(`${pagePath}: unrendered partial placeholder remaining`);
+    }
+    return html;
+  }
 
   const partials = options.partials ?? loadPartials(options.partialsDir);
   const tokens = tokensForPage(pagePath);

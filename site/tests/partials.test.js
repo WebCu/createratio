@@ -52,6 +52,7 @@ test('renderHtmlPage resolves relative paths, active-nav state, indentation, and
     () => renderHtmlPage('<!-- partial:unknown -->\n<!-- partial:header -->', 'index.html'),
     /unrendered partial placeholder/
   );
+  assert.throws(() => renderHtmlPage('<!-- partial:unknown -->', 'index.html'), /unrendered partial placeholder/);
 });
 
 test('dev-server compiles live partial edits without restarting', async t => {
