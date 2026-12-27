@@ -3,7 +3,8 @@
     "source": {
       "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "scripting"],
       "optional_permissions": ["tabs", "idle"],
-      "host_permissions": []
+      "host_permissions": [],
+      "optional_host_permissions": []
     },
     "built": {
       "permissions": ["storage", "alarms", "declarativeNetRequestWithHostAccess", "scripting"],
@@ -25,7 +26,8 @@
         "https://*.youtube.com/*",
         "http://*.reddit.com/*",
         "https://*.reddit.com/*"
-      ]
+      ],
+      "optional_host_permissions": []
     }
   },
   "bundleBudgets": {

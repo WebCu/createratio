@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { BROWSERS } = require('../extension/build.js');
 
-const PERMISSION_FIELDS = ['permissions', 'optional_permissions', 'host_permissions'];
+const PERMISSION_FIELDS = ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions'];
 const LOCK_FILE = path.join(__dirname, 'extension-locks.json');
 
 function isPlainObject(value) {
@@ -127,14 +127,14 @@ function checkBundleSizes(browser, bundleDirectory, budgets) {
   const problems = [];
   let stat;
   try {
-    stat = fs.statSync(bundleDirectory);
+    stat = fs.lstatSync(bundleDirectory);
   } catch (error) {
     return [
       `${browser}: missing built bundle at ${bundleDirectory} (run pnpm build first: ${error.code || error.message})`
     ];
   }
   if (!stat.isDirectory()) {
-    return [`${browser}: built bundle path is not a directory: ${bundleDirectory}`];
+    return [`${browser}: built bundle path is not a regular directory: ${bundleDirectory}`];
   }
   const { files, problems: walkProblems } = collectBundleFiles(bundleDirectory);
   for (const problem of walkProblems) problems.push(`${browser}: ${problem}`);

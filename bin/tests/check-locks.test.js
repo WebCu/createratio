@@ -22,12 +22,14 @@ function fixtureLocks() {
       source: {
         permissions: ['storage', 'alarms'],
         optional_permissions: ['tabs'],
-        host_permissions: []
+        host_permissions: [],
+        optional_host_permissions: []
       },
       built: {
         permissions: ['storage', 'alarms'],
         optional_permissions: ['tabs'],
-        host_permissions: ['https://*.example.com/*']
+        host_permissions: ['https://*.example.com/*'],
+        optional_host_permissions: []
       }
     },
     bundleBudgets: {
@@ -89,21 +91,23 @@ test('manifest permission allowlist accepts allowlisted and reduced permissions'
   assert.deepEqual(checkManifestPermissions('dist/chrome/manifest.json', {}, allowlist), []);
 });
 
-test('manifest permission allowlist rejects unexpected permissions, optional_permissions, and host_permissions', () => {
+test('manifest permission allowlist rejects unexpected permissions, optional_permissions, host_permissions, and optional_host_permissions', () => {
   const allowlist = fixtureLocks().manifestPermissions.built;
   const problems = checkManifestPermissions(
     'dist/firefox/manifest.json',
     {
       permissions: ['storage', 'cookies', 'webRequest', 'cookies'],
       optional_permissions: ['tabs', 'history'],
-      host_permissions: ['https://*.example.com/*', '<all_urls>']
+      host_permissions: ['https://*.example.com/*', '<all_urls>'],
+      optional_host_permissions: ['https://*/*']
     },
     allowlist
   );
-  assert.equal(problems.length, 3);
+  assert.equal(problems.length, 4);
   assert.match(problems[0], /dist\/firefox\/manifest\.json: unexpected permissions \[cookies, webRequest\]/);
   assert.match(problems[1], /dist\/firefox\/manifest\.json: unexpected optional_permissions \[history\]/);
   assert.match(problems[2], /dist\/firefox\/manifest\.json: unexpected host_permissions \[<all_urls>\]/);
+  assert.match(problems[3], /dist\/firefox\/manifest\.json: unexpected optional_host_permissions \[https:\/\/\*\/\*\]/);
 });
 
 test('manifest permission allowlist rejects non-array and non-string permission fields', () => {
@@ -155,6 +159,12 @@ test('bundle size check reports missing bundle directories and non-regular files
   const symlinkProblems = checkBundleSizes('edge', edgeDir, locks.bundleBudgets);
   assert.equal(symlinkProblems.length, 1);
   assert.match(symlinkProblems[0], /edge: unexpected non-regular file "link\.js"/);
+
+  const symlinkRoot = path.join(root, 'dist/symlink-browser');
+  symlinkSync(path.join(root, 'dist/chrome'), symlinkRoot);
+  const rootSymlinkProblems = checkBundleSizes('symlink-browser', symlinkRoot, locks.bundleBudgets);
+  assert.equal(rootSymlinkProblems.length, 1);
+  assert.match(rootSymlinkProblems[0], /symlink-browser: built bundle path is not a regular directory/);
 });
 
 test('checkLocks inspects source manifest and every browser built manifest and bundle', t => {
