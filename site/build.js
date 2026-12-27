@@ -6,6 +6,7 @@ const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
 const STATIC_ASSETS = [
   'intentional-browsing.html',
+  'slow-scrolling.html',
   'creation-vs-consumption-ratio.html',
   'vs-site-blockers.html',
   'privacy.html',

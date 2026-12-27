@@ -8,6 +8,7 @@ const assets = {
   '/': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/intentional-browsing.html': { filename: 'intentional-browsing.html', contentType: 'text/html; charset=utf-8' },
+  '/slow-scrolling.html': { filename: 'slow-scrolling.html', contentType: 'text/html; charset=utf-8' },
   '/creation-vs-consumption-ratio.html': {
     filename: 'creation-vs-consumption-ratio.html',
     contentType: 'text/html; charset=utf-8'

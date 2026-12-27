@@ -77,6 +77,7 @@ test('the website build ships only public assets and the licensed official track
       'favicon.svg',
       'index.html',
       'intentional-browsing.html',
+      'slow-scrolling.html',
       'creation-vs-consumption-ratio.html',
       'vs-site-blockers.html',
       'og-card.png',
@@ -109,7 +110,12 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /class="skip-link" href="#main"/);
     assert.match(legal, /<main id="main" tabindex="-1">/);
   }
-  for (const page of ['intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'vs-site-blockers.html']) {
+  for (const page of [
+    'intentional-browsing.html',
+    'slow-scrolling.html',
+    'creation-vs-consumption-ratio.html',
+    'vs-site-blockers.html'
+  ]) {
     const guide = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       guide,
