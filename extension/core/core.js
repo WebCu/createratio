@@ -345,6 +345,11 @@
   function badgeText(value) {
     return value >= 100 ? '99+' : value >= 10 ? value.toFixed(0) : value.toFixed(1);
   }
+  /** @param {Milliseconds} milliseconds */
+  function countdown(milliseconds) {
+    const seconds = Math.max(0, Math.ceil(secondsFromMilliseconds(milliseconds)));
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
   function recentDates(count = 7, now = new Date()) {
     return Array.from({ length: count }, (_, i) => {
       const d = new Date(now);
@@ -420,6 +425,7 @@
     scoreBand,
     scoreColor,
     badgeText,
+    countdown,
     localDate,
     validLocalDate,
     recentDates,
