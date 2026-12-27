@@ -52,8 +52,7 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/favicon.svg', 'site/favicon.svg', 'image/svg+xml'],
     ['/favicon-48.png', 'site/favicon-48.png', 'image/png'],
     ['/apple-touch-icon.png', 'site/apple-touch-icon.png', 'image/png'],
-    ['/og-card.png', 'site/og-card.png', 'image/png'],
-    ['/LICENSE', 'LICENSE', 'text/plain']
+    ['/og-card.png', 'site/og-card.png', 'image/png']
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);
@@ -75,7 +74,7 @@ test('built preview delivers discoverable agent and crawler assets without expos
   const directory = await mkdtemp(path.join(tmpdir(), 'createratio-discovery-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   buildSite(directory);
-  const request = await start(t, directory, path.join(directory, 'LICENSE'));
+  const request = await start(t, directory);
   const homepage = (await request('/')).body;
   assert.match(homepage, /<link rel="alternate" type="text\/plain" href="llms.txt"/);
   assert.match(homepage, /<a href="llms.txt">/);
@@ -127,6 +126,7 @@ test('preview rejects non-public files, traversal, and write methods', async t =
     '/README.md',
     '/tests/',
     '/dev-server.js',
+    '/LICENSE',
     '/../LICENSE',
     '/%2e%2e/LICENSE',
     '/__proto__',
@@ -144,14 +144,14 @@ test('preview rejects non-public files, traversal, and write methods', async t =
 test('preview reads live edits and handles missing assets without crashing', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'createratio-preview-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const request = await start(t, directory, path.join(directory, 'LICENSE'));
+  const request = await start(t, directory);
   assert.equal((await request('/')).status, 404);
   await writeFile(path.join(directory, 'index.html'), 'first');
   assert.equal((await request('/')).body, 'first');
   await writeFile(path.join(directory, 'index.html'), 'updated');
   assert.equal((await request('/')).body, 'updated');
   await writeFile(path.join(directory, 'LICENSE'), 'notice');
-  assert.equal((await request('/LICENSE')).body, 'notice');
+  assert.equal((await request('/LICENSE')).status, 404);
 });
 
 test('legal pages are discoverable and their local links and anchors resolve', async t => {
@@ -165,6 +165,10 @@ test('legal pages are discoverable and their local links and anchors resolve', a
     assert.ok(homepage.includes(`href="${page}.html"`), `homepage links to ${page}`);
     const html = (await request(`/${page}.html`)).body;
     assert.ok(html.includes(`href="${other}.html"`), `${page} links to ${other}`);
+    assert.ok(
+      html.includes('href="https://github.com/WebCu/createratio/blob/main/LICENSE"'),
+      `${page} links to the GitHub MIT license`
+    );
     for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const url = new URL(href, `${origin}/${page}.html`);
       if (url.origin !== origin) continue;
