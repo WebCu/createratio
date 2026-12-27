@@ -289,9 +289,14 @@ test('built Chromium extension: access gates and history controls', async t => {
         const entry = (await storage())._access.x;
         return entry?.expiresAt > 0 && entry;
       }, 'expiry fixture is actively timed');
+      const alarm = await evaluate(browser, browser.worker, 'chrome.alarms.get("access-x")');
+      assert.equal(alarm?.scheduledTime, running.expiresAt, 'worker schedules expiry alarm at active deadline');
       await browser.setTime(running.expiresAt + 100);
+      await cdp.send('Target.activateTarget', { targetId: popup.targetId });
       await atGate(page);
+      await expectText(popup, '.access-row button', 'Request access');
       const served = browser.documents.length;
+      await cdp.send('Target.activateTarget', { targetId: page.targetId });
       await navigate(page, 'https://x.com/home');
       await atGate(page);
       assert.equal(browser.documents.length, served, 'expiry removes DNR allow rule');
