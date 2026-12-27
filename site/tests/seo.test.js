@@ -455,6 +455,11 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
   );
 
   assert.throws(
+    () => checkSiteSeo(mutate('privacy.html', html => html.replace('"@type": "WebPage"', '"@type": "WebPge"'))),
+    /privacy\.html JSON-LD #1: missing valid @type/
+  );
+
+  assert.throws(
     () => checkSiteSeo(mutate('ios-privacy.html', html => html.replace(/<link rel="canonical"[^>]*>/, ''))),
     /ios-privacy\.html: expected exactly 1 canonical link/
   );

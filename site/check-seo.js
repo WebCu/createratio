@@ -4,6 +4,22 @@ const path = require('node:path');
 const { PUBLISHED_HTML_PAGES } = require('./build.js');
 
 const ORIGIN = 'https://createratio.com';
+const KNOWN_SCHEMA_TYPES = new Set([
+  'Answer',
+  'Article',
+  'BreadcrumbList',
+  'FAQPage',
+  'HowTo',
+  'ItemList',
+  'Offer',
+  'Organization',
+  'Person',
+  'Product',
+  'Question',
+  'SoftwareApplication',
+  'WebPage',
+  'WebSite'
+]);
 
 function attributes(html, tag) {
   return [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'gi'))].map(([element]) =>
@@ -16,9 +32,11 @@ function escapeRegExp(value) {
 }
 
 function hasValidType(value) {
-  if (typeof value === 'string') return value.trim().length > 0;
+  if (typeof value === 'string') return KNOWN_SCHEMA_TYPES.has(value);
   return (
-    Array.isArray(value) && value.length > 0 && value.every(item => typeof item === 'string' && item.trim().length > 0)
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(item => typeof item === 'string' && KNOWN_SCHEMA_TYPES.has(item))
   );
 }
 
