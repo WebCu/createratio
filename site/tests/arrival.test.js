@@ -616,4 +616,17 @@ test('first visit records localStorage when revealed, returning visitors skip be
   noStorage.flush();
   assert.equal(noStorage.classes.has('has-arrival'), true);
   assert.equal(noStorage.classes.has('arrival-skipped'), false);
+
+  const interrupted = harness();
+  interrupted.flush();
+  assert.equal(interrupted.clickHint().defaultPrevented, true);
+  assert.equal(interrupted.storage.get('createratio.arrivalSeen'), undefined);
+  interrupted.step(1400);
+  interrupted.windowEvents.wheel.fn();
+  interrupted.flush();
+  assert.equal(interrupted.storage.get('createratio.arrivalSeen'), undefined);
+
+  const compact = harness({ compact: true });
+  assert.equal(compact.clickHint().defaultPrevented, false);
+  assert.equal(compact.storage.get('createratio.arrivalSeen'), '1');
 });

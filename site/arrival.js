@@ -81,7 +81,6 @@
 
     function scrollThroughOpening(event) {
       if (
-        !enabled ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -90,12 +89,18 @@
         event.altKey
       )
         return;
+      if (!enabled) {
+        markIntroSeen();
+        return;
+      }
       event.preventDefault();
-      markIntroSeen();
       stopAutomaticScroll();
       const from = window.scrollY;
       const to = start + distance;
-      if (from >= to) return;
+      if (from >= to) {
+        markIntroSeen();
+        return;
+      }
       const started = performance.now();
       function step(now) {
         const progress = clamp((now - started) / 2800);
