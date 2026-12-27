@@ -15,7 +15,7 @@ function verifyInstallation(html) {
   const hero = html.split('<section class="hero"')[1].split('</section>')[0];
   assert.match(hero, /<article class="product-card product-card-extension" id="install">/);
   const buttons = [
-    ...hero.matchAll(/<a class="button" data-browser="(?:chrome|firefox)" href="([^"]+)">([^<]+)<\/a>/g)
+    ...hero.matchAll(/<a class="button[^"]*" data-browser="(?:chrome|firefox)" href="([^"]+)">([^<]+)<\/a>/g)
   ];
   assert.deepEqual(
     buttons.map(([, href, label]) => [href, label]),

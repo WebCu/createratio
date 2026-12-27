@@ -208,7 +208,7 @@ test('every published HTML page has consistent social metadata, icons, and site 
   }
 });
 
-test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching visible FAQs', t => {
+test('guide pages load only local Plausible analytics and publish Article and FAQPage JSON-LD matching visible FAQs', t => {
   const output = build(t);
   const ogImage = `${origin}/og-card.png`;
   const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
@@ -237,11 +237,17 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
   ]) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const scriptTags = attributes(html, 'script');
-    assert.equal(scriptTags.length, 2, `${filename}: only Article and FAQPage JSON-LD script tags are present`);
-    for (const tag of scriptTags) {
-      assert.equal(tag.type, 'application/ld+json', filename);
-      assert.equal(tag.src, undefined, filename);
-    }
+    assert.equal(
+      scriptTags.length,
+      3,
+      `${filename}: only Article, FAQPage JSON-LD, and local Plausible analytics module scripts are present`
+    );
+    const jsonLdTags = scriptTags.filter(tag => tag.type === 'application/ld+json');
+    const moduleTags = scriptTags.filter(tag => tag.type === 'module');
+    assert.equal(jsonLdTags.length, 2, filename);
+    for (const tag of jsonLdTags) assert.equal(tag.src, undefined, filename);
+    assert.equal(moduleTags.length, 1, filename);
+    assert.match(moduleTags[0].src, /^\.\.\/analytics-[a-f0-9]{12}\.js$/, filename);
     const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.equal(scripts.length, 2, filename);
     const article = JSON.parse(scripts[0][1]);
@@ -297,9 +303,15 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
   );
   assert.doesNotMatch(blogIndexHtml, /—|–|&mdash;|&ndash;|--/, 'blog/index.html avoids em/en/double dashes');
   const blogScriptTags = attributes(blogIndexHtml, 'script');
-  assert.equal(blogScriptTags.length, 1, 'blog/index.html has only a Blog JSON-LD script block');
+  assert.equal(
+    blogScriptTags.length,
+    2,
+    'blog/index.html has only a Blog JSON-LD script block and local Plausible analytics module'
+  );
   assert.equal(blogScriptTags[0].type, 'application/ld+json');
   assert.equal(blogScriptTags[0].src, undefined);
+  assert.equal(blogScriptTags[1].type, 'module');
+  assert.match(blogScriptTags[1].src, /^\.\.\/analytics-[a-f0-9]{12}\.js$/);
   const blogSchema = JSON.parse(blogIndexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(blogSchema['@context'], 'https://schema.org');
   assert.equal(blogSchema['@type'], 'Blog');
@@ -341,15 +353,21 @@ test('legacy root guide URLs serve lightweight SEO-safe canonical redirect stubs
   }
 });
 
-test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and enforces iPhone positioning rules', t => {
+test('ios.html loads only local Plausible analytics, publishes MobileApplication + FAQPage JSON-LD, and enforces iPhone positioning rules', t => {
   const output = build(t);
   const html = fs.readFileSync(path.join(output, 'ios.html'), 'utf8');
   const scriptTags = attributes(html, 'script');
-  assert.equal(scriptTags.length, 2, 'ios.html has only MobileApplication and FAQPage JSON-LD script tags');
-  for (const tag of scriptTags) {
-    assert.equal(tag.type, 'application/ld+json');
-    assert.equal(tag.src, undefined);
-  }
+  assert.equal(
+    scriptTags.length,
+    3,
+    'ios.html has only MobileApplication, FAQPage JSON-LD, and local Plausible analytics module scripts'
+  );
+  const jsonLdTags = scriptTags.filter(tag => tag.type === 'application/ld+json');
+  const moduleTags = scriptTags.filter(tag => tag.type === 'module');
+  assert.equal(jsonLdTags.length, 2);
+  for (const tag of jsonLdTags) assert.equal(tag.src, undefined);
+  assert.equal(moduleTags.length, 1);
+  assert.match(moduleTags[0].src, /^\.\/analytics-[a-f0-9]{12}\.js$/);
   const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   assert.equal(scripts.length, 2);
 
@@ -446,8 +464,8 @@ test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and en
   assert.ok(html.includes('$9.99'), 'publishes updated $9.99 one-time Plus pricing');
   assert.match(
     html,
-    /<form class="ios-kit-form" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
-    'includes live Kit TestFlight signup form'
+    /<form class="ios-kit-form plausible-event-name=Beta\+Signup plausible-event-source=ios-(?:hero|beta-section)" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
+    'includes live Kit TestFlight signup form with Plausible tagged event'
   );
   assert.ok(!html.includes('KIT_FORM_ID'), 'does not contain placeholder Kit form id');
 });
@@ -822,7 +840,10 @@ test('index.html showcases direct hero headline, attention statement, iPhone app
   assert.ok(header, 'index.html has main header');
   const nav = header.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
   assert.ok(nav, 'index.html has main navigation');
-  const navItems = [...nav.matchAll(/<a\s+href="([^"]+)">([^<]+)<\/a>/g)].map(([, href, label]) => [href, label]);
+  const navItems = [...nav.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, href, label]) => [
+    href,
+    label
+  ]);
   assert.deepEqual(navItems, [
     ['ios.html', 'iPhone app'],
     ['#install', 'Extension'],

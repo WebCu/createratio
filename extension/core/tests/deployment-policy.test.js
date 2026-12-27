@@ -293,6 +293,8 @@ test('public legal policies ship through both website deployment and local previ
   t.after(() => fs.rmSync(output, { recursive: true, force: true }));
   const { addSectionAnchors, buildSite, REDIRECT_HTML_PAGES } = require('../../../site/build.js');
   buildSite(output);
+  const analytics = fs.readdirSync(output).find(name => /^analytics-[a-f0-9]{12}\.js$/.test(name));
+  assert.ok(analytics, 'built site includes hashed analytics loader');
   const homepage = readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
@@ -309,7 +311,12 @@ test('public legal policies ship through both website deployment and local previ
   ]) {
     assert.equal(
       readFileSync(path.join(output, name), 'utf8'),
-      addSectionAnchors(renderHtmlPage(readFileSync(path.join(__dirname, '../../../site', name), 'utf8'), name))
+      addSectionAnchors(
+        renderHtmlPage(readFileSync(path.join(__dirname, '../../../site', name), 'utf8'), name).replace(
+          'src="../analytics.js"',
+          `src="../${analytics}"`
+        )
+      )
     );
   }
   for (const name of [
@@ -329,7 +336,7 @@ test('public legal policies ship through both website deployment and local previ
     const expected = name.endsWith('.html')
       ? Object.hasOwn(REDIRECT_HTML_PAGES, name)
         ? renderHtmlPage(raw, name)
-        : addSectionAnchors(renderHtmlPage(raw, name))
+        : addSectionAnchors(renderHtmlPage(raw, name).replace('src="analytics.js"', `src="./${analytics}"`))
       : raw;
     assert.equal(readFileSync(path.join(output, name), 'utf8'), expected);
     assert.ok(compose.includes(`./site/${name}:/srv/www/${name}:ro`));

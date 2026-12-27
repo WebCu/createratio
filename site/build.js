@@ -188,13 +188,21 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .readFileSync(path.join(__dirname, 'analytics.js'), 'utf8')
     .replace("'@plausible-analytics/tracker'", JSON.stringify(tracker));
   const analytics = writeHashedScript('analytics', analyticsSource);
+  const analyticsFilename = analytics.slice(2);
+  function rewriteAnalyticsScript(html, pageName) {
+    const depth = pageName.split('/').length - 1;
+    const sourcePrefix = depth > 0 ? '../'.repeat(depth) : '';
+    const builtPrefix = depth > 0 ? sourcePrefix : './';
+    return html.replace(`src="${sourcePrefix}analytics.js"`, `src="${builtPrefix}${analyticsFilename}"`);
+  }
   const partials = loadPartials(path.join(__dirname, 'partials'));
   const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const source = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const html = addSectionAnchors(
-    renderHtmlPage(source, 'index.html', { partials })
-      .replace('src="analytics.js"', `src="${analytics}"`)
-      .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`)
+    rewriteAnalyticsScript(renderHtmlPage(source, 'index.html', { partials }), 'index.html').replace(
+      /"softwareVersion":\s*"[^"]+"/,
+      `"softwareVersion": ${JSON.stringify(version)}`
+    )
   );
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of STATIC_ASSETS) {
@@ -202,7 +210,10 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     const destination = path.join(output, name);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     if (name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name)) {
-      const rendered = renderHtmlPage(fs.readFileSync(sourcePath, 'utf8'), name, { partials });
+      const rendered = rewriteAnalyticsScript(
+        renderHtmlPage(fs.readFileSync(sourcePath, 'utf8'), name, { partials }),
+        name
+      );
       fs.writeFileSync(destination, addSectionAnchors(rendered));
     } else {
       fs.copyFileSync(sourcePath, destination);

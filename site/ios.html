@@ -142,6 +142,7 @@
   }
   </script>
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="analytics.js"></script>
 </head>
 <body class="ios-page">
   <a class="skip-link" href="#main">Skip to CreateRatio for iPhone</a>
@@ -156,7 +157,7 @@
           <p class="description">Lock distracting iPhone apps with Apple Screen Time when today&rsquo;s feed allowance runs out, and earn scroll time back by writing in Studio.</p>
           <div class="ios-hero-cta">
             <p class="ios-hero-cta-label">Get early access to CreateRatio for iPhone</p>
-            <form class="ios-kit-form" action="https://app.kit.com/forms/10390162/subscriptions" method="post">
+            <form class="ios-kit-form plausible-event-name=Beta+Signup plausible-event-source=ios-hero" action="https://app.kit.com/forms/10390162/subscriptions" method="post">
               <label class="sr-only" for="kit-email-hero">Email address for CreateRatio for iPhone early access</label>
               <input id="kit-email-hero" name="email_address" type="email" required autocomplete="email" placeholder="you@example.com">
               <button class="button" type="submit">Get early access</button>
@@ -193,7 +194,7 @@
           </video>
         </div>
         <div class="ios-video-cta">
-          <a class="button" href="#join-beta">Get early access</a>
+          <a class="button plausible-event-name=iOS+CTA+Click plausible-event-source=ios-video" href="#join-beta">Get early access</a>
           <p>Leave your email and we&rsquo;ll send your iPhone invite as the next early access wave opens.</p>
         </div>
       </section>
@@ -304,7 +305,7 @@
               <li><strong>CreateRatio Plus &middot; $9.99 once (first 7 days free):</strong> Unlimited locked apps or whole categories, custom goals, daily cap and Feed Pass settings, plus upcoming Plus features (history, trends, new capture modes, and share targets) as they ship.</li>
               <li><strong>Later &middot; optional CreateRatio Sync ($1.49/month or $9.99/year):</strong> Keep writing time and feed time in step across iPhone, Mac, and the browser extensions. Only sync has server costs, so it is the only optional subscription.</li>
             </ul>
-            <a class="button" href="#join-beta">Get early access</a>
+            <a class="button plausible-event-name=iOS+CTA+Click plausible-event-source=ios-pricing" href="#join-beta">Get early access</a>
           </article>
 
           <article class="ios-plan ios-plan-extension">
@@ -317,8 +318,8 @@
               <li><strong>Works with no backend:</strong> Everything stays local in your browser; future Sync is completely optional.</li>
             </ul>
             <div class="ios-plan-actions">
-              <a class="button" href="./#install">Get the free extension</a>
-              <a class="text-link" href="https://github.com/WebCu/createratio">Inspect MIT source on GitHub</a>
+              <a class="button plausible-event-name=Extension+CTA+Click plausible-event-source=ios-pricing" href="./#install">Get the free extension</a>
+              <a class="text-link plausible-event-name=GitHub+Click plausible-event-source=ios-pricing" href="https://github.com/WebCu/createratio">Inspect MIT source on GitHub</a>
             </div>
           </article>
         </div>
@@ -340,12 +341,12 @@
           <h2 id="beta-title">Get early access to CreateRatio for iPhone</h2>
           <p>Leave your email and we&rsquo;ll send your invite to CreateRatio for iPhone as soon as the next early access wave opens.</p>
           <p>Everyone who wants to try CreateRatio on their daily routine is welcome. Signing up takes ten seconds.</p>
-          <form class="ios-kit-form" action="https://app.kit.com/forms/10390162/subscriptions" method="post">
+          <form class="ios-kit-form plausible-event-name=Beta+Signup plausible-event-source=ios-beta-section" action="https://app.kit.com/forms/10390162/subscriptions" method="post">
             <label class="sr-only" for="kit-email">Email address for CreateRatio for iPhone early access</label>
             <input id="kit-email" name="email_address" type="email" required autocomplete="email" placeholder="you@example.com">
             <button class="button" type="submit">Get early access</button>
           </form>
-          <p class="availability">Invites are delivered via Apple TestFlight through Kit; unsubscribe anytime (<a href="privacy.html">privacy policy</a>). Questions or feedback? Email <a href="mailto:hello@createratio.com">hello@createratio.com</a>, or <a href="./#install">use the free browser extension now</a>.</p>
+          <p class="availability">Invites are delivered via Apple TestFlight through Kit; unsubscribe anytime (<a href="privacy.html">privacy policy</a>). Questions or feedback? Email <a class="plausible-event-name=Contact+Click plausible-event-source=ios-beta-section" href="mailto:hello@createratio.com">hello@createratio.com</a>, or <a class="plausible-event-name=Extension+CTA+Click plausible-event-source=ios-beta-section" href="./#install">use the free browser extension now</a>.</p>
         </div>
         <div class="ios-beta-checklist">
           <h3>What early access members help us test</h3>
@@ -367,7 +368,7 @@
         <div class="faq-items">
           <details>
             <summary>How do I get early access to CreateRatio for iPhone?</summary>
-            <p>Sign up on this page with your email address. Everyone who wants to try CreateRatio for iPhone is welcome, and we send invite links via Apple TestFlight as early access waves open. You can also reach us at <a href="mailto:hello@createratio.com">hello@createratio.com</a>.</p>
+            <p>Sign up on this page with your email address. Everyone who wants to try CreateRatio for iPhone is welcome, and we send invite links via Apple TestFlight as early access waves open. You can also reach us at <a class="plausible-event-name=Contact+Click plausible-event-source=ios-faq" href="mailto:hello@createratio.com">hello@createratio.com</a>.</p>
           </details>
           <details>
             <summary>How does CreateRatio lock iPhone apps without seeing my activity?</summary>
@@ -383,7 +384,7 @@
           </details>
           <details>
             <summary>Is the CreateRatio browser extension still free and open source?</summary>
-            <p>Yes. The CreateRatio browser extension for Chrome, Firefox, and Edge source builds is <a href="https://github.com/WebCu/createratio/blob/main/LICENSE">MIT open source</a> and will always stay free, with no account, subscription, or paywalled extension features. Optional iPhone Plus unlocks fund the project without weakening the free browser extension.</p>
+            <p>Yes. The CreateRatio browser extension for Chrome, Firefox, and Edge source builds is <a class="plausible-event-name=GitHub+Click plausible-event-source=ios-faq" href="https://github.com/WebCu/createratio/blob/main/LICENSE">MIT open source</a> and will always stay free, with no account, subscription, or paywalled extension features. Optional iPhone Plus unlocks fund the project without weakening the free browser extension.</p>
           </details>
           <details>
             <summary>Which apps and platforms does CreateRatio support?</summary>
