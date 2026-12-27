@@ -225,17 +225,35 @@ function validateSectionAnchors(filename, html, errors) {
   }
   const mainMatch = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(html);
   if (!mainMatch) return;
-  for (const match of mainMatch[0].matchAll(/<nav\b[^>]*>[\s\S]*?<\/nav>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
-    const [, tag, rawAttrs, innerHtml] = match;
-    if (!tag) continue;
-    const withoutSectionAnchor = innerHtml.replace(/<a\b[^>]*\bclass="section-anchor"[^>]*>[\s\S]*?<\/a>/gi, '');
-    if (/<a\b/i.test(withoutSectionAnchor)) continue;
+  for (const match of mainMatch[0].matchAll(
+    /<nav\b[^>]*>[\s\S]*?<\/nav>|<div\s+class="section-heading">([\s\S]*?)<\/div>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\2>/gi
+  )) {
+    const [, wrapperHtml, bareTag, bareAttrs, bareInner] = match;
+    if (bareTag) {
+      if (/<a\b/i.test(bareInner)) continue;
+      const attrs = parseAttributes(bareAttrs);
+      const label = attrs.id ? `<${bareTag} id="${attrs.id}">` : `<${bareTag}>`;
+      errors.push(`${filename}: ${label} expected 1 section-anchor link, found 0`);
+      continue;
+    }
+    if (!wrapperHtml) continue;
+    const headingMatch = /<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/i.exec(wrapperHtml);
+    if (!headingMatch) {
+      errors.push(`${filename}: section-heading wrapper missing h2/h3`);
+      continue;
+    }
+    const [, tag, rawAttrs, innerHtml] = headingMatch;
+    if (/<a\b[^>]*\bclass="section-anchor"/i.test(innerHtml)) {
+      errors.push(`${filename}: <${tag}> must not nest section-anchor inside heading`);
+      continue;
+    }
     const attrs = parseAttributes(rawAttrs);
     if (!attrs.id) {
       errors.push(`${filename}: <${tag}> missing deterministic id`);
       continue;
     }
-    const anchorLinks = attributes(innerHtml, 'a').filter(link => link.class === 'section-anchor');
+    const afterHeading = wrapperHtml.slice(headingMatch.index + headingMatch[0].length);
+    const anchorLinks = attributes(afterHeading, 'a').filter(link => link.class === 'section-anchor');
     const expectedHref = `#${encodeURIComponent(attrs.id)}`;
     if (anchorLinks.length !== 1) {
       errors.push(`${filename}: <${tag} id="${attrs.id}"> expected 1 section-anchor link, found ${anchorLinks.length}`);

@@ -131,7 +131,7 @@ function addSectionAnchors(html) {
   if (!mainMatch) return html;
   const usedIds = collectExistingIds(html);
   const transformedMain = mainMatch[0].replace(
-    /<!--[\s\S]*?-->|<nav\b[^>]*>[\s\S]*?<\/nav>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+    /<!--[\s\S]*?-->|<nav\b[^>]*>[\s\S]*?<\/nav>|<div\s+class="section-heading">[\s\S]*?<\/div>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi,
     (match, tag, rawAttrs, innerHtml) => {
       if (!tag) return match;
       if (/<a\b/i.test(innerHtml)) return match;
@@ -155,7 +155,7 @@ function addSectionAnchors(html) {
       const href = `#${encodeURIComponent(id)}`;
       const label = escapeHtmlAttribute(`Link to section: ${text}`);
       const anchor = `<a class="section-anchor" href="${href}" aria-label="${label}"><span aria-hidden="true">#</span></a>`;
-      return `<${tag}${attrs}>${innerHtml}${anchor}</${tag}>`;
+      return `<div class="section-heading"><${tag}${attrs}>${innerHtml}</${tag}>${anchor}</div>`;
     }
   );
   return `${html.slice(0, mainMatch.index)}${transformedMain}${html.slice(mainMatch.index + mainMatch[0].length)}`;

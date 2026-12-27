@@ -876,13 +876,19 @@ test('slugifyHeading and addSectionAnchors produce deterministic, idempotent, co
   assert.match(anchored, /<nav class="guide-toc"><h2>In this guide<\/h2><\/nav>/);
   assert.match(
     anchored,
-    /<h2 id="existing-id">1\. Existing heading<a class="section-anchor" href="#existing-id" aria-label="Link to section: 1\. Existing heading"><span aria-hidden="true">#<\/span><\/a><\/h2>/
+    /<div class="section-heading"><h2 id="existing-id">1\. Existing heading<\/h2><a class="section-anchor" href="#existing-id" aria-label="Link to section: 1\. Existing heading"><span aria-hidden="true">#<\/span><\/a><\/div>/
   );
-  assert.match(anchored, /<h2 id="overview-2">Overview<a class="section-anchor" href="#overview-2"/);
-  assert.match(anchored, /<h3 id="overview-3">Overview<a class="section-anchor" href="#overview-3"/);
   assert.match(
     anchored,
-    /<h3 id="freelancers-independents">Freelancers &amp; independents<a class="section-anchor" href="#freelancers-independents" aria-label="Link to section: Freelancers &amp; independents"><span aria-hidden="true">#<\/span><\/a><\/h3>/
+    /<div class="section-heading"><h2 id="overview-2">Overview<\/h2><a class="section-anchor" href="#overview-2"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h3 id="overview-3">Overview<\/h3><a class="section-anchor" href="#overview-3"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h3 id="freelancers-independents">Freelancers &amp; independents<\/h3><a class="section-anchor" href="#freelancers-independents" aria-label="Link to section: Freelancers &amp; independents"><span aria-hidden="true">#<\/span><\/a><\/div>/
   );
   assert.match(anchored, /<h3><a href="other\.html">Linked card title<\/a><\/h3>/);
   assert.match(anchored, /<!-- <h2>Commented heading<\/h2> -->/);
@@ -908,7 +914,7 @@ test('every published page has linkable section anchors in both build output and
     const extractAnchors = html =>
       [
         ...html.matchAll(
-          /<(h[23])\b[^>]*\bid="([^"]+)"[^>]*>[\s\S]*?<a class="section-anchor" href="(#[^"]+)" aria-label="([^"]+)">/gi
+          /<div class="section-heading"><(h[23])\b[^>]*\bid="([^"]+)"[^>]*>[\s\S]*?<\/\1><a class="section-anchor" href="(#[^"]+)" aria-label="([^"]+)">/gi
         )
       ].map(([, tag, id, href, label]) => ({ tag: tag.toLowerCase(), id, href, label }));
 
