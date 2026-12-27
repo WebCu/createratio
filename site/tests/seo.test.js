@@ -237,8 +237,14 @@ test('published HTML pages form a connected internal link graph with legal page 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
+  const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
+  assert.ok(privacyLinks.includes('ios-privacy.html'), 'privacy.html links to ios-privacy.html');
 
-  for (const filename of ['privacy.html', 'terms.html']) {
+  for (const [filename, expectedCurrent] of [
+    ['privacy.html', ['privacy.html']],
+    ['terms.html', ['terms.html']],
+    ['ios-privacy.html', []]
+  ]) {
     const html = pages[filename];
     const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
     assert.ok(header, `${filename} has header`);
@@ -252,7 +258,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     );
     assert.deepEqual(
       navLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [filename],
+      expectedCurrent,
       `${filename} marks only itself as current in header navigation`
     );
 
@@ -260,19 +266,22 @@ test('published HTML pages form a connected internal link graph with legal page 
     assert.ok(cta, `${filename} has install CTA`);
     const ctaLinks = attributes(cta, 'a').map(link => link.href);
     assert.ok(ctaLinks.includes('./#install'), `${filename} install CTA links to landing page install section`);
+    assert.ok(
+      ctaLinks.includes('./#how-it-works'),
+      `${filename} install CTA links to landing page how-it-works section`
+    );
 
     const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
     assert.ok(footer, `${filename} has footer`);
     const footerLinks = attributes(footer, 'a');
-    for (const target of ['./', 'privacy.html', 'terms.html']) {
-      assert.ok(
-        footerLinks.some(link => link.href === target),
-        `${filename} footer links to ${target}`
-      );
-    }
+    assert.deepEqual(
+      footerLinks.map(link => link.href),
+      ['./', 'privacy.html', 'terms.html', 'https://github.com/WebCu/createratio'],
+      `${filename} footer links Home, Privacy policy, Terms of use, and GitHub`
+    );
     assert.deepEqual(
       footerLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
-      [filename],
+      expectedCurrent,
       `${filename} marks only itself as current in footer`
     );
   }
