@@ -53,11 +53,6 @@ function clearIntentionError() {
   intentionError = '';
   renderError();
 }
-/** @param {Milliseconds} milliseconds */
-function remaining(milliseconds) {
-  const seconds = Math.max(0, Math.ceil(Core.secondsFromMilliseconds(milliseconds)));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
 function render() {
   if (!access) return;
   const now = Date.now(),
@@ -104,7 +99,7 @@ function render() {
   if (waiting) {
     const untilReady = Core.asMilliseconds(access.readyAt - now);
     const seconds = Math.max(0, Math.ceil(Core.secondsFromMilliseconds(untilReady)));
-    $('clock').textContent = remaining(untilReady);
+    $('clock').textContent = Core.countdown(untilReady);
     const progress = /** @type {HTMLProgressElement} */ (document.getElementById('progress'));
     progress.max = waitSeconds;
     progress.value = Math.max(0, waitSeconds - seconds);
@@ -120,7 +115,7 @@ function render() {
   if (active)
     $('active-time').textContent = access.goalAllowed
       ? 'Blocking returns at or below your current daily target, or on a new day, unless a timed session still has time left.'
-      : `${remaining(access.expiresAt ? Core.asMilliseconds(access.expiresAt - now) : access.remainingMs)} remaining${access.expiresAt ? '' : ' · paused'}. All ${access.name} tabs will block again when time runs out.`;
+      : `${Core.countdown(access.expiresAt ? Core.asMilliseconds(access.expiresAt - now) : access.remainingMs)} remaining${access.expiresAt ? '' : ' · paused'}. All ${access.name} tabs will block again when time runs out.`;
   RefillAnimation.render($('active-countdown'), access.goalAllowed ? { ...access, remainingMs: 0 } : access);
 }
 /** @param {AccessSessionMessage['type']} type
