@@ -1400,8 +1400,8 @@ footer.site-footer {
   max-width: 268px;
 }
 .ios-phone-frame {
-  width: 100%;
-  max-width: 252px;
+  width: min(252px, calc(100vw - 84px));
+  max-width: 100%;
   aspect-ratio: 540 / 1170;
   border-radius: 36px;
   border: 8px solid #16141f;
@@ -2035,6 +2035,12 @@ footer.site-footer {
   :root {
     --arrival-height: 100svh;
     --arrival-travel: clamp(160px, 32svh, 300px);
+  }
+}
+
+@media (max-width: 1020px) {
+  .ios-screens-grid {
+    grid-template-columns: 1fr;
   }
 }
 
