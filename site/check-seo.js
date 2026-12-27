@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('./build.js');
+const { decodeHtmlEntities, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('./build.js');
 
 const ORIGIN = 'https://createratio.com';
 const KNOWN_SCHEMA_TYPES = new Set([
@@ -210,13 +210,22 @@ function validateJsonLd(filename, html, expectedCanonical, errors) {
   return blocks.length;
 }
 
+function extractDecodedIds(html) {
+  const ids = [];
+  for (const [tag] of html.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    for (const [, doubleQuoted, singleQuoted, unquoted] of tag.matchAll(
+      /(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+    )) {
+      const id = decodeHtmlEntities((doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim());
+      if (id) ids.push(id);
+    }
+  }
+  return ids;
+}
+
 function validateSectionAnchors(filename, html, errors) {
   const seenIds = new Set();
-  for (const [, doubleQuoted, singleQuoted, unquoted] of html.matchAll(
-    /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
-  )) {
-    const id = (doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim();
-    if (!id) continue;
+  for (const id of extractDecodedIds(html)) {
     if (seenIds.has(id)) {
       errors.push(`${filename}: duplicate id "${id}"`);
     } else {
@@ -248,24 +257,27 @@ function validateSectionAnchors(filename, html, errors) {
       continue;
     }
     const attrs = parseAttributes(rawAttrs);
-    if (!attrs.id) {
+    const decodedId = attrs.id ? decodeHtmlEntities(attrs.id.trim()) : '';
+    if (!decodedId) {
       errors.push(`${filename}: <${tag}> missing deterministic id`);
       continue;
     }
     const afterHeading = wrapperHtml.slice(headingMatch.index + headingMatch[0].length);
     const anchorLinks = attributes(afterHeading, 'a').filter(link => link.class === 'section-anchor');
-    const expectedHref = `#${encodeURIComponent(attrs.id)}`;
+    const expectedHref = `#${encodeURIComponent(decodedId)}`;
     if (anchorLinks.length !== 1) {
-      errors.push(`${filename}: <${tag} id="${attrs.id}"> expected 1 section-anchor link, found ${anchorLinks.length}`);
+      errors.push(
+        `${filename}: <${tag} id="${decodedId}"> expected 1 section-anchor link, found ${anchorLinks.length}`
+      );
       continue;
     }
     if (anchorLinks[0].href !== expectedHref) {
       errors.push(
-        `${filename}: <${tag} id="${attrs.id}"> section-anchor href ${anchorLinks[0].href} does not match ${expectedHref}`
+        `${filename}: <${tag} id="${decodedId}"> section-anchor href ${anchorLinks[0].href} does not match ${expectedHref}`
       );
     }
     if (!anchorLinks[0]['aria-label']) {
-      errors.push(`${filename}: <${tag} id="${attrs.id}"> section-anchor missing aria-label`);
+      errors.push(`${filename}: <${tag} id="${decodedId}"> section-anchor missing aria-label`);
     }
   }
 }
@@ -293,8 +305,7 @@ function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl,
       return;
     }
     const targetHtml = pages.get(target.relative) ?? stripHtmlComments(fs.readFileSync(target.resolved, 'utf8'));
-    const escaped = escapeRegExp(fragment);
-    if (!new RegExp(`\\b[iI][dD]\\s*=\\s*(?:"${escaped}"|'${escaped}'|${escaped}(?=[\\s/>]))`).test(targetHtml)) {
+    if (!extractDecodedIds(targetHtml).includes(fragment)) {
       errors.push(`${sourceLabel}: missing fragment #${fragment} on ${target.relative} (${href})`);
     }
   }

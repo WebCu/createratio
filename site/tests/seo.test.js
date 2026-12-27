@@ -863,11 +863,15 @@ test('slugifyHeading and addSectionAnchors produce deterministic, idempotent, co
 
   const sample = [
     '<body>',
+    '<!-- <main><h2>Old draft</h2></main> -->',
     '<main id="overview">',
     '<nav class="guide-toc"><h2>In this guide</h2></nav>',
     '<h2 id="existing-id">1. Existing heading</h2>',
-    '<h2>Overview</h2>',
+    '<h2 data-id="overview">Overview</h2>',
     '<h3>Overview</h3>',
+    '<h2 id="a&amp;b">A &amp; B</h2>',
+    '<div id="caf&#101;"></div>',
+    '<h2>Café</h2>',
     '<h3>Freelancers &amp; independents</h3>',
     '<h3><a href="other.html">Linked card title</a></h3>',
     '<!-- <h2>Commented heading</h2> -->',
@@ -877,6 +881,7 @@ test('slugifyHeading and addSectionAnchors produce deterministic, idempotent, co
   ].join('\n');
 
   const anchored = addSectionAnchors(sample);
+  assert.match(anchored, /<!-- <main><h2>Old draft<\/h2><\/main> -->/);
   assert.match(anchored, /<nav class="guide-toc"><h2>In this guide<\/h2><\/nav>/);
   assert.match(
     anchored,
@@ -884,11 +889,19 @@ test('slugifyHeading and addSectionAnchors produce deterministic, idempotent, co
   );
   assert.match(
     anchored,
-    /<div class="section-heading"><h2 id="overview-2">Overview<\/h2><a class="section-anchor" href="#overview-2"/
+    /<div class="section-heading"><h2 data-id="overview" id="overview-2">Overview<\/h2><a class="section-anchor" href="#overview-2"/
   );
   assert.match(
     anchored,
     /<div class="section-heading"><h3 id="overview-3">Overview<\/h3><a class="section-anchor" href="#overview-3"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 id="a&amp;b">A &amp; B<\/h2><a class="section-anchor" href="#a%26b" aria-label="Link to section: A &amp; B"><span aria-hidden="true">#<\/span><\/a><\/div>/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 id="cafe-2">Café<\/h2><a class="section-anchor" href="#cafe-2"/
   );
   assert.match(
     anchored,

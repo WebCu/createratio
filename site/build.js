@@ -96,7 +96,7 @@ function slugifyHeading(text) {
   return slug || 'section';
 }
 
-function stripHtmlComments(html) {
+function maskHtmlComments(html) {
   let result = '';
   let cursor = 0;
   while (cursor < html.length) {
@@ -107,7 +107,11 @@ function stripHtmlComments(html) {
     }
     result += html.slice(cursor, start);
     const end = html.indexOf('-->', start + 4);
-    if (end === -1) break;
+    if (end === -1) {
+      result += ' '.repeat(html.length - start);
+      break;
+    }
+    result += ' '.repeat(end + 3 - start);
     cursor = end + 3;
   }
   return result;
@@ -115,50 +119,56 @@ function stripHtmlComments(html) {
 
 function collectExistingIds(html) {
   const ids = new Set();
-  const withoutComments = stripHtmlComments(html);
-  for (const [, doubleQuoted, singleQuoted, unquoted] of withoutComments.matchAll(
-    /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
-  )) {
-    const id = (doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim();
-    if (id) ids.add(id);
+  const withoutComments = maskHtmlComments(html);
+  for (const [tag] of withoutComments.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    for (const [, doubleQuoted, singleQuoted, unquoted] of tag.matchAll(
+      /(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+    )) {
+      const id = decodeHtmlEntities((doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim());
+      if (id) ids.add(id);
+    }
   }
   return ids;
 }
 
 function addSectionAnchors(html) {
-  const mainPattern = /<main\b[^>]*>[\s\S]*?<\/main>/i;
-  const mainMatch = mainPattern.exec(html);
+  const masked = maskHtmlComments(html);
+  const mainMatch = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(masked);
   if (!mainMatch) return html;
+  const mainStart = mainMatch.index;
+  const mainEnd = mainStart + mainMatch[0].length;
   const usedIds = collectExistingIds(html);
-  const transformedMain = mainMatch[0].replace(
-    /<!--[\s\S]*?-->|<nav\b[^>]*>[\s\S]*?<\/nav>|<div\s+class="section-heading">[\s\S]*?<\/div>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi,
-    (match, tag, rawAttrs, innerHtml) => {
-      if (!tag) return match;
-      if (/<a\b/i.test(innerHtml)) return match;
-      const text = headingPlainText(innerHtml);
-      if (!text) return match;
-      const idMatch = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i.exec(rawAttrs);
-      let id = idMatch ? (idMatch[1] ?? idMatch[2] ?? idMatch[3] ?? '').trim() : '';
-      let attrs = rawAttrs;
-      if (!id) {
-        const base = slugifyHeading(text);
-        id = base;
-        let suffix = 2;
-        while (usedIds.has(id)) {
-          id = `${base}-${suffix}`;
-          suffix += 1;
+  const transformedMain = html
+    .slice(mainStart, mainEnd)
+    .replace(
+      /<!--[\s\S]*?-->|<nav\b[^>]*>[\s\S]*?<\/nav>|<div\s+class="section-heading">[\s\S]*?<\/div>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+      (match, tag, rawAttrs, innerHtml) => {
+        if (!tag) return match;
+        if (/<a\b/i.test(innerHtml)) return match;
+        const text = headingPlainText(innerHtml);
+        if (!text) return match;
+        const idMatch = /(?:^|\s)(id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))/i.exec(rawAttrs);
+        let id = idMatch ? decodeHtmlEntities((idMatch[2] ?? idMatch[3] ?? idMatch[4] ?? '').trim()) : '';
+        let attrs = rawAttrs;
+        if (!id) {
+          const base = slugifyHeading(text);
+          id = base;
+          let suffix = 2;
+          while (usedIds.has(id)) {
+            id = `${base}-${suffix}`;
+            suffix += 1;
+          }
+          usedIds.add(id);
+          const idAttr = `id="${escapeHtmlAttribute(id)}"`;
+          attrs = idMatch ? rawAttrs.replace(idMatch[1], idAttr) : `${rawAttrs} ${idAttr}`;
         }
-        usedIds.add(id);
-        const idAttr = `id="${escapeHtmlAttribute(id)}"`;
-        attrs = idMatch ? rawAttrs.replace(idMatch[0], idAttr) : `${rawAttrs} ${idAttr}`;
+        const href = `#${encodeURIComponent(id)}`;
+        const label = escapeHtmlAttribute(`Link to section: ${text}`);
+        const anchor = `<a class="section-anchor" href="${href}" aria-label="${label}"><span aria-hidden="true">#</span></a>`;
+        return `<div class="section-heading"><${tag}${attrs}>${innerHtml}</${tag}>${anchor}</div>`;
       }
-      const href = `#${encodeURIComponent(id)}`;
-      const label = escapeHtmlAttribute(`Link to section: ${text}`);
-      const anchor = `<a class="section-anchor" href="${href}" aria-label="${label}"><span aria-hidden="true">#</span></a>`;
-      return `<div class="section-heading"><${tag}${attrs}>${innerHtml}</${tag}>${anchor}</div>`;
-    }
-  );
-  return `${html.slice(0, mainMatch.index)}${transformedMain}${html.slice(mainMatch.index + mainMatch[0].length)}`;
+    );
+  return `${html.slice(0, mainStart)}${transformedMain}${html.slice(mainEnd)}`;
 }
 
 function buildSite(output = path.resolve(__dirname, '../dist/site')) {
@@ -202,6 +212,7 @@ if (require.main === module) buildSite();
 module.exports = {
   addSectionAnchors,
   buildSite,
+  decodeHtmlEntities,
   PUBLISHED_HTML_PAGES,
   REDIRECT_HTML_PAGES,
   slugifyHeading,
