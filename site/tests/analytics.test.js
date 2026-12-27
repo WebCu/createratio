@@ -110,7 +110,7 @@ test('the website build ships only public assets and the licensed official track
     'slow-scrolling.html',
     'vs-site-blockers.html'
   ]);
-  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html']) {
+  for (const page of ['privacy.html', 'terms.html']) {
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,
@@ -129,6 +129,14 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /class="skip-link" href="#main"/);
     assert.match(legal, /<main id="main" tabindex="-1">/);
   }
+  const iosPrivacyRedirect = fs.readFileSync(path.join(output, 'ios-privacy.html'), 'utf8');
+  assert.equal(
+    iosPrivacyRedirect,
+    fs.readFileSync(path.join(__dirname, '..', 'ios-privacy.html'), 'utf8'),
+    'production ios-privacy.html matches redirect stub source'
+  );
+  assert.doesNotMatch(iosPrivacyRedirect, /<script\b/i, 'ios-privacy.html loads no scripts');
+  assert.doesNotMatch(iosPrivacyRedirect, /<iframe\b/i, 'ios-privacy.html has no iframes');
   const iosHtml = fs.readFileSync(path.join(output, 'ios.html'), 'utf8');
   assert.doesNotMatch(iosHtml, /<!-- partial:/, 'ios.html has no uncompiled partial placeholders');
   assert.doesNotMatch(iosHtml, /<iframe\b/i, 'ios.html has no iframes');

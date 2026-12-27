@@ -332,12 +332,13 @@ test('guide pages load only local Plausible analytics and publish Article and FA
   assert.ok([...tableMatch[1].matchAll(/<th scope="row">/g)].length >= 8, 'comparison matrix has structured rows');
 });
 
-test('legacy root guide URLs serve lightweight SEO-safe canonical redirect stubs', t => {
+test('legacy root URLs serve lightweight SEO-safe canonical redirect stubs', t => {
   const output = build(t);
   for (const [legacyFile, targetPage] of Object.entries(REDIRECT_HTML_PAGES)) {
     const html = fs.readFileSync(path.join(output, legacyFile), 'utf8');
-    const targetCanonical = canonicalFor(targetPage);
-    const targetPath = new URL(targetCanonical).pathname;
+    const targetUrl = new URL(canonicalFor(targetPage));
+    const targetCanonical = `${targetUrl.origin}${targetUrl.pathname}`;
+    const targetPath = `${targetUrl.pathname}${targetUrl.hash}`;
     assert.equal(canonical(html), targetCanonical, `${legacyFile} canonical points to ${targetCanonical}`);
     assert.equal(attributes(html, 'script').length, 0, `${legacyFile} is zero-JS`);
     const refresh = attributes(html, 'meta').filter(meta => (meta['http-equiv'] || '').toLowerCase() === 'refresh');
@@ -436,7 +437,7 @@ test('ios.html loads only local Plausible analytics, publishes MobileApplication
     /<button[^>]*>Join TestFlight<\/button>/i,
     'CTA invites early access to the app rather than Join TestFlight'
   );
-  assert.ok(html.includes('href="ios-privacy.html"'), 'links to /ios-privacy.html');
+  assert.ok(html.includes('href="privacy.html#iphone-app"'), 'links to /privacy.html#iphone-app');
   assert.match(html, /MIT open source/i);
   assert.match(html, /always\s+(?:stay\s+)?free/i);
 
@@ -541,8 +542,9 @@ test('published HTML pages form a connected internal link graph with legal page 
   assert.ok(indexLinks.includes('blog/vs-site-blockers.html'), 'index.html links to blog/vs-site-blockers.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
-  const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
-  assert.ok(privacyLinks.includes('ios-privacy.html'), 'privacy.html links to ios-privacy.html');
+  assert.match(pages['privacy.html'], /\bid="website"/, 'privacy.html has website section');
+  assert.match(pages['privacy.html'], /\bid="browser-extension"/, 'privacy.html has browser extension section');
+  assert.match(pages['privacy.html'], /\bid="iphone-app"/, 'privacy.html has iphone-app section');
 
   const guideLinks = attributes(pages['blog/intentional-browsing.html'], 'a').map(link => link.href);
   assert.ok(guideLinks.includes('slow-scrolling.html'), 'blog/intentional-browsing.html links to slow-scrolling.html');
@@ -568,7 +570,6 @@ test('published HTML pages form a connected internal link graph with legal page 
     './',
     '../#faq',
     '../privacy.html',
-    '../ios-privacy.html',
     '../terms.html',
     'https://github.com/WebCu/createratio',
     'https://github.com/WebCu/createratio/blob/main/LICENSE',
@@ -626,7 +627,6 @@ test('published HTML pages form a connected internal link graph with legal page 
     'blog/',
     './#faq',
     'privacy.html',
-    'ios-privacy.html',
     'terms.html',
     'https://github.com/WebCu/createratio',
     'https://github.com/WebCu/createratio/blob/main/LICENSE',
@@ -636,8 +636,7 @@ test('published HTML pages form a connected internal link graph with legal page 
   for (const [filename, expectedNavCurrent, expectedFooterCurrent] of [
     ['ios.html', ['ios.html'], ['ios.html']],
     ['privacy.html', [], ['privacy.html']],
-    ['terms.html', [], ['terms.html']],
-    ['ios-privacy.html', [], ['ios-privacy.html']]
+    ['terms.html', [], ['terms.html']]
   ]) {
     const html = pages[filename];
     const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
@@ -781,16 +780,14 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
   assert.throws(
     () =>
       checkSiteSeo(
-        mutate('sitemap.xml', xml =>
-          xml.replace('  <url><loc>https://createratio.com/ios-privacy.html</loc></url>\n', '')
-        )
+        mutate('sitemap.xml', xml => xml.replace('  <url><loc>https://createratio.com/privacy.html</loc></url>\n', ''))
       ),
-    /sitemap\.xml: missing published page https:\/\/createratio\.com\/ios-privacy\.html/
+    /sitemap\.xml: missing published page https:\/\/createratio\.com\/privacy\.html/
   );
 
   assert.throws(
-    () => checkSiteSeo(mutate('llms.txt', text => text.replace(/.*ios-privacy\.html.*\n/, ''))),
-    /llms\.txt: missing published page https:\/\/createratio\.com\/ios-privacy\.html/
+    () => checkSiteSeo(mutate('llms.txt', text => text.replace(/.*https:\/\/createratio\.com\/privacy\.html.*\n/, ''))),
+    /llms\.txt: missing published page https:\/\/createratio\.com\/privacy\.html/
   );
 
   assert.throws(
@@ -843,6 +840,24 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
   assert.throws(
     () => checkSiteSeo(mutate('slow-scrolling.html', html => html.replace(/<meta http-equiv="refresh"[^>]*>/, ''))),
     /slow-scrolling\.html: expected meta refresh/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('ios-privacy.html', html =>
+          html.replace(
+            '<link rel="canonical" href="https://createratio.com/privacy.html">',
+            '<link rel="canonical" href="https://createratio.com/ios-privacy.html">'
+          )
+        )
+      ),
+    /ios-privacy\.html: redirect canonical/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('ios-privacy.html', html => html.replace(/<meta http-equiv="refresh"[^>]*>/, ''))),
+    /ios-privacy\.html: expected meta refresh/
   );
 });
 

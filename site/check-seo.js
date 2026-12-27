@@ -343,8 +343,9 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
   for (const [filename, html] of pages) {
     if (Object.hasOwn(REDIRECT_HTML_PAGES, filename)) {
       const targetPage = REDIRECT_HTML_PAGES[filename];
-      const targetCanonical = canonicalUrlForPage(targetPage);
-      const targetPath = new URL(targetCanonical).pathname;
+      const targetUrl = new URL(canonicalUrlForPage(targetPage));
+      const targetCanonical = `${targetUrl.origin}${targetUrl.pathname}`;
+      const targetPath = `${targetUrl.pathname}${targetUrl.hash}`;
       const canonicalLinks = attributes(html, 'link').filter(link => link.rel === 'canonical');
       if (canonicalLinks.length !== 1) {
         errors.push(`${filename}: expected exactly 1 canonical link, found ${canonicalLinks.length}`);

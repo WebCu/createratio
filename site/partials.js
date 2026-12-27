@@ -25,13 +25,11 @@ function tokensForPage(pagePath) {
     BLOG_HREF: isBlog ? './' : 'blog/',
     FAQ_HREF: isRootIndex ? '#faq' : `${homeHref}#faq`,
     PRIVACY_HREF: `${rootPrefix}privacy.html`,
-    IOS_PRIVACY_HREF: `${rootPrefix}ios-privacy.html`,
     TERMS_HREF: `${rootPrefix}terms.html`,
     LLMS_HREF: `${rootPrefix}llms.txt`,
     IOS_CURRENT: normalized === 'ios.html' ? ' aria-current="page"' : '',
     BLOG_CURRENT: normalized === 'blog/index.html' ? ' aria-current="page"' : '',
     PRIVACY_CURRENT: normalized === 'privacy.html' ? ' aria-current="page"' : '',
-    IOS_PRIVACY_CURRENT: normalized === 'ios-privacy.html' ? ' aria-current="page"' : '',
     TERMS_CURRENT: normalized === 'terms.html' ? ' aria-current="page"' : '',
     REPLAY_INTRO_ITEM: isRootIndex
       ? '\n        <li><a href="#arrival" class="replay-intro" data-replay-intro>Replay intro</a></li>'
