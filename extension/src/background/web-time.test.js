@@ -27,6 +27,7 @@ function harness(data = {}, session = {}) {
     tab: { id: 1, url: 'https://www.example.com/private?secret=1' },
     queries: 0
   };
+  const counts = { localGet: 0, sessionGet: 0, sessionSet: 0, alarmClear: 0, serialized: 0 };
   const alarms = {};
   const api = {
     permissions: {
@@ -63,15 +64,22 @@ function harness(data = {}, session = {}) {
     },
     storage: {
       session: {
-        async get(key) {
-          return { [key]: structuredClone(session[key]) };
+        async get(keys) {
+          counts.sessionGet++;
+          return Object.fromEntries(
+            (keys === null ? Object.keys(session) : Array.isArray(keys) ? keys : [keys])
+              .filter(key => Object.hasOwn(session, key))
+              .map(key => [key, structuredClone(session[key])])
+          );
         },
         async set(values) {
+          counts.sessionSet++;
           Object.assign(session, structuredClone(values));
         }
       },
       local: {
         async get(keys) {
+          counts.localGet++;
           return Object.fromEntries(
             (keys === null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys])
               .filter(key => Object.hasOwn(data, key))
@@ -91,6 +99,7 @@ function harness(data = {}, session = {}) {
         alarms[key] = options;
       },
       async clear(key) {
+        counts.alarmClear++;
         delete alarms[key];
       }
     }
@@ -108,6 +117,7 @@ function harness(data = {}, session = {}) {
   const history = context.ActivityHistory.create(api.storage.local, Core);
   vm.runInContext(fs.readFileSync(path.join(__dirname, 'web-time.js'), 'utf8'), context);
   function serialize(task) {
+    counts.serialized++;
     const next = queue.then(task);
     queue = next.catch(() => {});
     return next;
@@ -127,9 +137,11 @@ function harness(data = {}, session = {}) {
     session,
     api,
     state,
+    counts,
     tracker,
     history,
     alarms,
+    serialize,
     advance(ms) {
       now += ms;
     },
@@ -741,4 +753,100 @@ test('concurrent ticks share the serialized writer without double counting', asy
   h.advance(5000);
   await Promise.all([h.tick(), h.tick(), h.tick()]);
   assert.equal(h.data['_websiteTime:2026-10-11']['example.com'], 5);
+});
+
+test('disabled startup batches storage reads and skips redundant alarm clears, checkpoints and queued activity', async () => {
+  const h = harness();
+  await h.tracker.start();
+  assert.equal(h.counts.localGet, 1);
+  assert.equal(h.counts.sessionGet, 1);
+  assert.equal(h.counts.sessionSet, 0);
+  assert.equal(h.counts.alarmClear, 0);
+
+  h.api.tabs.onActivated.emit();
+  h.api.tabs.onUpdated.emit(1, { url: 'https://other.test/' });
+  h.api.tabs.onUpdated.emit(1, { status: 'complete' });
+  h.api.tabs.onRemoved.emit();
+  h.api.windows.onFocusChanged.emit(1);
+  h.api.idle.onStateChanged.emit('idle');
+  h.api.permissions.onRemoved.emit();
+  assert.equal(h.counts.serialized, 0);
+
+  await h.tracker.setEnabled(true);
+  await h.tracker.setEnabled(false);
+  const beforeDisabledEvents = h.counts.serialized;
+  h.api.tabs.onActivated.emit();
+  h.api.tabs.onUpdated.emit(1, { url: 'https://third.test/' });
+  h.api.tabs.onRemoved.emit();
+  h.api.windows.onFocusChanged.emit(1);
+  h.api.idle.onStateChanged.emit('active');
+  h.api.permissions.onRemoved.emit();
+  assert.equal(h.counts.serialized, beforeDisabledEvents);
+});
+
+test('enabled startup batches storage reads and preserves cold-start wake-up events', async () => {
+  const sampleAt = new Date(2026, 9, 11, 11, 59, 55).getTime();
+  const h = harness(
+    { _websiteTimeEnabled: true },
+    {
+      _websiteTimeEpoch: false,
+      _websiteTimeSample: { id: 'website:cold', domain: 'example.com', at: sampleAt },
+      _websiteTimePending: []
+    }
+  );
+  const boot = h.serialize(() => h.tracker.start());
+  h.state.tab.url = 'https://other.test/';
+  h.api.tabs.onActivated.emit();
+  await boot;
+  assert.equal(h.counts.localGet, 1);
+  assert.equal(h.counts.sessionGet, 1);
+  await h.drain();
+  assert.equal(h.data['_websiteTime:2026-10-11']['example.com'], 5);
+});
+
+test('startup clears alarm and stale checkpoint when stored enabled loses permissions', async () => {
+  const h = harness(
+    { _websiteTimeEnabled: true },
+    {
+      _websiteTimeEpoch: false,
+      _websiteTimeSample: {
+        id: 'website:stale',
+        domain: 'example.com',
+        at: new Date(2026, 9, 11, 11, 59, 55).getTime()
+      },
+      _websiteTimePending: []
+    }
+  );
+  h.alarms['website-time'] = { periodInMinutes: 1 };
+  h.state.allowed = false;
+  await h.tracker.start();
+  assert.equal(h.tracker.enabled, false);
+  assert.equal(h.alarms['website-time'], undefined);
+  assert.equal(h.session._websiteTimeSample, null);
+});
+
+test('stray website-time alarm clears itself when tracking is disabled', async () => {
+  const h = harness();
+  await h.tracker.start();
+  h.alarms['website-time'] = { periodInMinutes: 1 };
+  await h.tick({ name: 'website-time' });
+  assert.equal(h.alarms['website-time'], undefined);
+});
+
+test('history reset while disabled checkpoints only when stale session state exists', async () => {
+  const h = harness({}, {});
+  await h.tracker.start(true);
+  assert.equal(h.counts.sessionSet, 0);
+
+  const stale = harness(
+    {},
+    {
+      _websiteTimeEpoch: false,
+      _websiteTimeSample: null,
+      _websiteTimePending: [{ id: 'website:old', domain: 'example.com', segments: [{ date: '2026-10-11', sec: 5 }] }]
+    }
+  );
+  await stale.tracker.start(true);
+  assert.equal(stale.counts.sessionSet, 1);
+  assert.deepEqual(stale.session._websiteTimePending, []);
 });
