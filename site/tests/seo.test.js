@@ -464,7 +464,13 @@ test('ios.html loads only local Plausible analytics, publishes MobileApplication
   assert.ok(html.includes('$9.99'), 'publishes updated $9.99 one-time Plus pricing');
   assert.match(
     html,
-    /<form class="ios-kit-form plausible-event-name=Beta\+Signup plausible-event-source=ios-(?:hero|beta-section)" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
+    /<section class="hero ios-hero" id="join-beta" aria-labelledby="ios-hero-title">/,
+    'places #join-beta anchor on the top hero section so old links land at the top form'
+  );
+  assert.doesNotMatch(html, /class="[^"]*\bios-beta\b/, 'does not render a duplicate bottom beta signup section');
+  assert.match(
+    html,
+    /<form class="ios-kit-form plausible-event-name=Beta\+Signup plausible-event-source=ios-hero" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
     'includes live Kit TestFlight signup form with Plausible tagged event'
   );
   assert.ok(!html.includes('KIT_FORM_ID'), 'does not contain placeholder Kit form id');
@@ -515,6 +521,13 @@ test('published HTML pages form a connected internal link graph with legal page 
 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
   assert.ok(indexLinks.includes('ios.html'), 'index.html links to ios.html');
+  for (const [page, html] of Object.entries(pages)) {
+    const hrefs = attributes(html, 'a').map(link => link.href || '');
+    assert.ok(
+      hrefs.every(href => !/ios\.html#join(?:-beta)?\b/i.test(href)),
+      `${page} links to ios.html directly rather than a bottom join fragment`
+    );
+  }
   assert.ok(indexLinks.includes('blog/'), 'index.html links to blog/');
   assert.ok(
     indexLinks.includes('blog/intentional-browsing.html'),
