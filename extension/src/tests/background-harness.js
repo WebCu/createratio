@@ -298,7 +298,7 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     install: () => installed(),
     startup: () => started(),
     alarm: name => {
-      if (alarms[name] && alarms[name].periodInMinutes === undefined) delete alarms[name];
+      if (alarms[name] && alarms[name].periodInMinutes == null) delete alarms[name];
       return alarmListener({ name });
     },
     send(message, sender = { id: 'test-extension', tab: { id: 1 }, frameId: 0, url: 'https://x.com/home' }) {

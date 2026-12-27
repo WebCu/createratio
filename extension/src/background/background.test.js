@@ -2007,3 +2007,15 @@ test('daily-badge firing slightly before midnight re-arms for the upcoming midni
   assert.equal((await w.send({ type: 'access-status' })).ok, true);
   assert.deepEqual(w.alarms['daily-badge'], { when: oct13 });
 });
+
+test('daily-badge still re-arms for the next midnight when snapshot work fails', async () => {
+  const oct13 = new Date(2026, 9, 13).getTime();
+  const oct14 = new Date(2026, 9, 14).getTime();
+  const w = worker({ settings: { allowAboveGoal: true }, '2026-10-12': { x: { posts: 1 } } }, 'chrome', oct13 - 30000);
+  assert.equal((await w.send({ type: 'snapshot' })).ok, true);
+  w.advance(60000);
+  w.failRules = true;
+  w.alarm('daily-badge');
+  assert.equal((await w.send({ type: 'access-status' })).ok, false);
+  assert.deepEqual(w.alarms['daily-badge'], { when: oct14 });
+});

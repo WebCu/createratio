@@ -48,16 +48,16 @@ async function scheduleDailyBadge(now = Date.now()) {
   return true;
 }
 async function snapshot() {
+  const now = Date.now();
+  await scheduleDailyBadge(now);
   await history.prepare();
   const access = await SiteAccess.reconcile();
-  const now = Date.now();
   const date = Core.localDate(new Date(now));
   const stored = /** @type {StoredData} */ (
     await extensionAPI.storage.local.get([date, 'settings', '_historyGeneration'])
   );
   const day = Core.creationDayFromStored(stored[date]);
   await badge(day);
-  await scheduleDailyBadge(now);
   return {
     ok: true,
     generation: stored._historyGeneration ?? null,
