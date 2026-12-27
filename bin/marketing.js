@@ -5,15 +5,6 @@ const { createHash } = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 const screenshotIds = ['01-websites', '02-intention', '03-creation-score'];
-const announcementPattern = /<aside\b[^>]*\bdata-release-announcement[\s\S]*?<\/aside>/g;
-const linkPattern = /(<a\b[^>]*\bdata-release-link[^>]*>)[\s\S]*?(<\/a>)/g;
-
-function escapeHTML(value) {
-  return value.replace(
-    /[&<>"']/g,
-    character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]
-  );
-}
 
 function readRelease(filename = path.join(root, 'marketing/release.json')) {
   const release = JSON.parse(fs.readFileSync(filename, 'utf8'));
@@ -39,26 +30,6 @@ function readRelease(filename = path.join(root, 'marketing/release.json')) {
   return release;
 }
 
-function renderAnnouncement(release) {
-  return `<aside class="release-note" id="latest" aria-labelledby="release-title" data-release-announcement>
-        <h2 id="release-title">${escapeHTML(release.headline)}</h2>
-        <div><p>${escapeHTML(release.summary)}</p><p>${escapeHTML(release.activation)}</p><a href="#install">Get CreateRatio</a></div>
-      </aside>`;
-}
-
-function syncWebsite(html, release) {
-  if ([...html.matchAll(announcementPattern)].length !== 1 || [...html.matchAll(linkPattern)].length !== 1)
-    throw new Error('The website must contain exactly one release announcement and opening link.');
-  return html
-    .replace(announcementPattern, () => renderAnnouncement(release))
-    .replace(linkPattern, (_, start, end) => start + escapeHTML(release.headline) + end);
-}
-
-function assertWebsiteCurrent(html, release = readRelease()) {
-  if (syncWebsite(html, release) !== html)
-    throw new Error('Website announcement is out of date. Run pnpm marketing:copy, then rebuild.');
-}
-
 function writeKit(output, release) {
   fs.mkdirSync(output, { recursive: true });
   fs.rmSync(path.join(output, 'screenshots'), { recursive: true, force: true });
@@ -81,22 +52,14 @@ function releaseFingerprint(release) {
 
 function prepareKit() {
   const release = readRelease();
-  const filename = path.join(root, 'site/index.html');
-  const html = fs.readFileSync(filename, 'utf8');
-  const updated = syncWebsite(html, release);
-  if (updated !== html) fs.writeFileSync(filename, updated);
   const output = path.join(root, 'dist/marketing');
   writeKit(output, release);
-  console.log(`Website announcement synchronized. Listing copy: ${output}`);
+  console.log(`Listing copy generated: ${output}`);
 }
 
 if (require.main === module) prepareKit();
 module.exports = {
   readRelease,
-  escapeHTML,
-  renderAnnouncement,
-  syncWebsite,
-  assertWebsiteCurrent,
   writeKit,
   releaseFingerprint
 };

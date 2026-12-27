@@ -772,7 +772,7 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
   );
 });
 
-test('index.html showcases iPhone app and always-free extension, highest-need platforms, blog nav, and Replay intro', t => {
+test('index.html showcases direct hero headline, attention statement, iPhone app and always-free extension, blog nav, and structured footer', t => {
   const output = build(t);
   const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   const header = html.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
@@ -788,16 +788,18 @@ test('index.html showcases iPhone app and always-free extension, highest-need pl
     ['https://github.com/WebCu/createratio', 'GitHub']
   ]);
 
-  assert.match(html, /<h1 id="hero-title">You&rsquo;ve watched enough\.<br>Your turn\.<\/h1>/);
-  assert.match(html, /Create more than you consume\./);
+  assert.match(html, /<h1 id="hero-title">Create more than you consume\.<\/h1>/);
+  assert.doesNotMatch(html, /You(?:&rsquo;|'|’)ve watched enough\./);
+  assert.doesNotMatch(html, /Your turn\./);
+  assert.doesNotMatch(html, /Seven platforms\. Your choice\./);
+  assert.doesNotMatch(html, /ordered by highest need/i);
+  assert.doesNotMatch(html, /first-visit opening/i);
+  assert.doesNotMatch(html, /class="release-note"/);
+  assert.doesNotMatch(html, /class="platform-strip"/);
+  assert.match(html, /<section class="attention-statement"[^>]*>[\s\S]*?Attention is all you need\./);
   assert.match(html, /CreateRatio for iPhone/);
   assert.match(html, /TestFlight Beta/);
   assert.match(html, /Always Free &middot; MIT/);
-
-  const platformList = html.match(/<ol class="platform-strip">[\s\S]*?<\/ol>/)?.[0];
-  assert.ok(platformList, 'index.html renders ordered supported platform strip');
-  const platforms = [...platformList.matchAll(/<strong>([^<]+)<\/strong>/g)].map(([, name]) => name);
-  assert.deepEqual(platforms, ['Instagram', 'TikTok', 'YouTube', 'X', 'Reddit', 'LinkedIn', 'Facebook']);
 
   const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
   const graph = JSON.parse(scripts[0][1])['@graph'];
@@ -810,7 +812,10 @@ test('index.html showcases iPhone app and always-free extension, highest-need pl
     'homepage JSON-LD @graph includes Blog entity'
   );
 
-  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+  const footer = html.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
   assert.ok(footer, 'index.html has footer');
   assert.match(footer, /<a href="#arrival"[^>]*data-replay-intro>Replay intro<\/a>/);
+  assert.match(footer, /href="llms\.txt"/);
+  assert.match(footer, /href="privacy\.html"/);
+  assert.match(footer, /href="terms\.html"/);
 });

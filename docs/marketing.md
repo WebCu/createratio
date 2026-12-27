@@ -15,11 +15,9 @@ browser profile for these captures.
 
 ## Inputs and outputs
 
-The JSON owns the latest website announcement, activation instructions, listing
-summary and description, release notes, social post and screenshot captions.
-`pnpm marketing:copy` synchronizes the two static website announcement locations
-and writes reviewable text files to `dist/marketing/`. Website builds reject an
-outdated announcement; they never silently rewrite source files. The rest of the
+The JSON owns the release headline, activation instructions, listing summary and
+description, release notes, social post and screenshot captions.
+`pnpm marketing:copy` writes reviewable text files to `dist/marketing/`. The
 website, metadata, agent guide and legal disclosures still need factual review
 when capabilities change.
 

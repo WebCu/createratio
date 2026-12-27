@@ -2,7 +2,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
 const REDIRECT_HTML_PAGES = {
   'intentional-browsing.html': 'blog/intentional-browsing.html',
@@ -57,7 +56,6 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   const analytics = writeHashedScript('analytics', analyticsSource);
   const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const source = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  assertWebsiteCurrent(source);
   const html = source
     .replace('src="analytics.js"', `src="${analytics}"`)
     .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
