@@ -40,6 +40,7 @@ test('preview serves every public asset with its MIME type and no caching', asyn
   const assets = [
     ['/', 'site/index.html', 'text/html'],
     ['/index.html?preview=1', 'site/index.html', 'text/html'],
+    ['/ios.html', 'site/ios.html', 'text/html'],
     ['/intentional-browsing.html', 'site/intentional-browsing.html', 'text/html'],
     ['/slow-scrolling.html', 'site/slow-scrolling.html', 'text/html'],
     ['/creation-vs-consumption-ratio.html', 'site/creation-vs-consumption-ratio.html', 'text/html'],
