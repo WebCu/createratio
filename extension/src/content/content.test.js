@@ -1538,6 +1538,8 @@ test('sustained ingest failures pause at 64 packets without losing queued action
   }
   assert.equal(t.packets.length, 0);
   assert.ok(options.attempts.every(packet => packet.id === options.attempts[0].id));
+  assert.equal(t.observers[0].target, null, 'full outbox pause must disconnect MutationObserver');
+  assert.equal(t.mutate([]), 0, 'paused tracker must not receive mutation callbacks');
   options.failIngest = false;
   t.setNow(1060000);
   await t.tick();
@@ -1545,6 +1547,12 @@ test('sustained ingest failures pause at 64 packets without losing queued action
   assert.equal(t.packets.flatMap(packet => packet.actions).length, 64);
   assert.equal(seconds(t, 'consume'), 320);
   assert.equal(new Set(t.packets.map(packet => packet.id)).size, 64);
+  assert.equal(
+    t.observers[0].target,
+    t.document.documentElement,
+    'draining the outbox must reconnect MutationObserver'
+  );
+  assert.equal(t.mutate([]), 1, 'resumed tracker must receive mutation callbacks');
   t.setNow(1065000);
   await t.tick();
   assert.equal(t.packets.length, 64, 'input during the pause cannot backfill after recovery');
