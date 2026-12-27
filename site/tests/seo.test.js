@@ -412,9 +412,34 @@ test('ios.html is zero-JS, publishes MobileApplication + FAQPage JSON-LD, and en
   assert.match(html, /MIT open source/i);
   assert.match(html, /always\s+(?:stay\s+)?free/i);
 
-  const platformList = html.match(/<ol class="ios-platform-list">([\s\S]*?)<\/ol>/)?.[1] || '';
+  const platformList = html.match(/<ul class="ios-platform-list">([\s\S]*?)<\/ul>/)?.[1] || '';
   const platforms = [...platformList.matchAll(/<li><strong>([^<]+)<\/strong>/g)].map(([, name]) => name);
-  assert.deepEqual(platforms, ['Instagram', 'TikTok', 'YouTube', 'X', 'Reddit', 'LinkedIn', 'Facebook']);
+  assert.deepEqual(platforms, [
+    'Any iPhone app or category',
+    'Instagram',
+    'TikTok',
+    'YouTube',
+    'X',
+    'Reddit',
+    'LinkedIn',
+    'Facebook'
+  ]);
+  assert.doesNotMatch(html, /ordered by highest need/i);
+  assert.ok(html.includes('mailto:hello@createratio.com'), 'uses hello@createratio.com contact email');
+  assert.doesNotMatch(html, /privacy@sunsetatomic\.com/i, 'does not expose privacy@sunsetatomic.com on ios.html');
+  assert.ok(html.includes('createratio-promo-v3-widescreen.mp4'), 'embeds widescreen promo video');
+  assert.ok(html.includes('createratio-promo-v3-vertical.mp4'), 'embeds vertical promo video');
+  assert.ok(html.includes('ios-screen-ratio.png'), 'shows real iPhone ratio screen');
+  assert.ok(html.includes('ios-screen-cutoff.png'), 'shows real iPhone feed cutoff screen');
+  assert.ok(html.includes('ios-screen-studio.png'), 'shows real iPhone Studio screen');
+  assert.ok(html.includes('ios-screen-feedpass.png'), 'shows real iPhone Feed Pass screen');
+  assert.ok(html.includes('$9.99'), 'publishes updated $9.99 one-time Plus pricing');
+  assert.match(
+    html,
+    /<form class="ios-kit-form" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
+    'includes live Kit TestFlight signup form'
+  );
+  assert.ok(!html.includes('KIT_FORM_ID'), 'does not contain placeholder Kit form id');
 });
 
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {

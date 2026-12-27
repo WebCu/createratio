@@ -30,7 +30,15 @@ const STATIC_ASSETS = [
   'favicon.svg',
   'favicon-48.png',
   'apple-touch-icon.png',
-  'og-card.png'
+  'og-card.png',
+  'ios-screen-ratio.png',
+  'ios-screen-cutoff.png',
+  'ios-screen-studio.png',
+  'ios-screen-feedpass.png',
+  'ios-promo-poster-widescreen.jpg',
+  'ios-promo-poster-vertical.jpg',
+  'createratio-promo-v3-widescreen.mp4',
+  'createratio-promo-v3-vertical.mp4'
 ];
 
 const PUBLISHED_HTML_PAGES = [

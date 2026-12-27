@@ -40,8 +40,41 @@ const assets = {
   '/favicon.svg': { filename: 'favicon.svg', contentType: 'image/svg+xml' },
   '/favicon-48.png': { filename: 'favicon-48.png', contentType: 'image/png' },
   '/apple-touch-icon.png': { filename: 'apple-touch-icon.png', contentType: 'image/png' },
-  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' }
+  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' },
+  '/ios-screen-ratio.png': { filename: 'ios-screen-ratio.png', contentType: 'image/png' },
+  '/ios-screen-cutoff.png': { filename: 'ios-screen-cutoff.png', contentType: 'image/png' },
+  '/ios-screen-studio.png': { filename: 'ios-screen-studio.png', contentType: 'image/png' },
+  '/ios-screen-feedpass.png': { filename: 'ios-screen-feedpass.png', contentType: 'image/png' },
+  '/ios-promo-poster-widescreen.jpg': { filename: 'ios-promo-poster-widescreen.jpg', contentType: 'image/jpeg' },
+  '/ios-promo-poster-vertical.jpg': { filename: 'ios-promo-poster-vertical.jpg', contentType: 'image/jpeg' },
+  '/createratio-promo-v3-widescreen.mp4': {
+    filename: 'createratio-promo-v3-widescreen.mp4',
+    contentType: 'video/mp4'
+  },
+  '/createratio-promo-v3-vertical.mp4': {
+    filename: 'createratio-promo-v3-vertical.mp4',
+    contentType: 'video/mp4'
+  }
 };
+
+function parseByteRange(header, size) {
+  if (typeof header !== 'string' || !header.startsWith('bytes=')) return undefined;
+  const spec = header.slice('bytes='.length).trim();
+  if (spec.includes(',')) return undefined;
+  const match = /^(\d*)-(\d*)$/.exec(spec);
+  if (!match || (!match[1] && !match[2])) return undefined;
+  if (size === 0) return null;
+  if (!match[1]) {
+    const suffix = Number(match[2]);
+    if (suffix <= 0) return null;
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(match[1]);
+  if (start >= size) return null;
+  const end = match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (end < start) return null;
+  return { start, end };
+}
 
 function createDevServer(directory = site) {
   return http.createServer(async (request, response) => {
@@ -60,11 +93,34 @@ function createDevServer(directory = site) {
     try {
       const file = path.join(directory, asset.filename);
       const body = await readFile(file);
-      response.writeHead(200, {
+      const baseHeaders = {
         'Content-Type': asset.contentType,
-        'Content-Length': body.length,
+        'Accept-Ranges': 'bytes',
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff'
+      };
+      const range = request.method === 'GET' ? parseByteRange(request.headers.range, body.length) : undefined;
+      if (range === null) {
+        response.writeHead(416, {
+          ...baseHeaders,
+          'Content-Range': `bytes */${body.length}`
+        });
+        response.end();
+        return;
+      }
+      if (range) {
+        const chunk = body.subarray(range.start, range.end + 1);
+        response.writeHead(206, {
+          ...baseHeaders,
+          'Content-Range': `bytes ${range.start}-${range.end}/${body.length}`,
+          'Content-Length': chunk.length
+        });
+        response.end(request.method === 'HEAD' ? undefined : chunk);
+        return;
+      }
+      response.writeHead(200, {
+        ...baseHeaders,
+        'Content-Length': body.length
       });
       response.end(request.method === 'HEAD' ? undefined : body);
     } catch (error) {

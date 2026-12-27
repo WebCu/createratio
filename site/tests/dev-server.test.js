@@ -16,10 +16,10 @@ async function start(t, ...args) {
   t.after(() => new Promise(resolve => server.close(resolve)));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  return (pathname, method = 'GET') =>
+  return (pathname, method = 'GET', headers = {}) =>
     new Promise((resolve, reject) => {
       const request = http.request(
-        { hostname: '127.0.0.1', port: server.address().port, path: pathname, method },
+        { hostname: '127.0.0.1', port: server.address().port, path: pathname, method, headers },
         response => {
           const chunks = [];
           response.on('data', chunk => chunks.push(chunk));
@@ -64,7 +64,15 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/favicon.svg', 'site/favicon.svg', 'image/svg+xml'],
     ['/favicon-48.png', 'site/favicon-48.png', 'image/png'],
     ['/apple-touch-icon.png', 'site/apple-touch-icon.png', 'image/png'],
-    ['/og-card.png', 'site/og-card.png', 'image/png']
+    ['/og-card.png', 'site/og-card.png', 'image/png'],
+    ['/ios-screen-ratio.png', 'site/ios-screen-ratio.png', 'image/png'],
+    ['/ios-screen-cutoff.png', 'site/ios-screen-cutoff.png', 'image/png'],
+    ['/ios-screen-studio.png', 'site/ios-screen-studio.png', 'image/png'],
+    ['/ios-screen-feedpass.png', 'site/ios-screen-feedpass.png', 'image/png'],
+    ['/ios-promo-poster-widescreen.jpg', 'site/ios-promo-poster-widescreen.jpg', 'image/jpeg'],
+    ['/ios-promo-poster-vertical.jpg', 'site/ios-promo-poster-vertical.jpg', 'image/jpeg'],
+    ['/createratio-promo-v3-widescreen.mp4', 'site/createratio-promo-v3-widescreen.mp4', 'video/mp4'],
+    ['/createratio-promo-v3-vertical.mp4', 'site/createratio-promo-v3-vertical.mp4', 'video/mp4']
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);
@@ -212,4 +220,34 @@ test('legal pages are discoverable and their local links and anchors resolve', a
   }
   const settings = await readFile(path.join(root, 'extension/src/pages/settings/settings.html'), 'utf8');
   assert.match(settings, /href="https:\/\/createratio\.com\/terms\.html" target="_blank" rel="noopener noreferrer"/);
+});
+
+test('preview supports byte-range requests for promo video playback', async t => {
+  const request = await start(t);
+  const full = await readFile(path.join(root, 'site/createratio-promo-v3-widescreen.mp4'));
+
+  const partial = await request('/createratio-promo-v3-widescreen.mp4', 'GET', { Range: 'bytes=0-1' });
+  assert.equal(partial.status, 206);
+  assert.equal(partial.headers['accept-ranges'], 'bytes');
+  assert.equal(partial.headers['content-type'], 'video/mp4');
+  assert.equal(partial.headers['content-range'], `bytes 0-1/${full.length}`);
+  assert.equal(partial.headers['content-length'], '2');
+  assert.deepEqual(partial.buffer, full.subarray(0, 2));
+
+  const suffix = await request('/createratio-promo-v3-widescreen.mp4', 'GET', { Range: 'bytes=-16' });
+  assert.equal(suffix.status, 206);
+  assert.equal(suffix.headers['content-range'], `bytes ${full.length - 16}-${full.length - 1}/${full.length}`);
+  assert.deepEqual(suffix.buffer, full.subarray(full.length - 16));
+
+  const headWithRange = await request('/createratio-promo-v3-widescreen.mp4', 'HEAD', { Range: 'bytes=0-15' });
+  assert.equal(headWithRange.status, 200);
+  assert.equal(headWithRange.headers['content-length'], String(full.length));
+  assert.equal(headWithRange.headers['accept-ranges'], 'bytes');
+  assert.equal(headWithRange.body, '');
+
+  const invalid = await request('/createratio-promo-v3-widescreen.mp4', 'GET', {
+    Range: `bytes=${full.length + 10}-`
+  });
+  assert.equal(invalid.status, 416);
+  assert.equal(invalid.headers['content-range'], `bytes */${full.length}`);
 });
