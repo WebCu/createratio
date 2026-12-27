@@ -64,7 +64,15 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/favicon.svg', 'site/favicon.svg', 'image/svg+xml'],
     ['/favicon-48.png', 'site/favicon-48.png', 'image/png'],
     ['/apple-touch-icon.png', 'site/apple-touch-icon.png', 'image/png'],
-    ['/og-card.png', 'site/og-card.png', 'image/png']
+    ['/og-card.png', 'site/og-card.png', 'image/png'],
+    ['/ios-screen-ratio.png', 'site/ios-screen-ratio.png', 'image/png'],
+    ['/ios-screen-cutoff.png', 'site/ios-screen-cutoff.png', 'image/png'],
+    ['/ios-screen-studio.png', 'site/ios-screen-studio.png', 'image/png'],
+    ['/ios-screen-feedpass.png', 'site/ios-screen-feedpass.png', 'image/png'],
+    ['/ios-promo-poster-widescreen.jpg', 'site/ios-promo-poster-widescreen.jpg', 'image/jpeg'],
+    ['/ios-promo-poster-vertical.jpg', 'site/ios-promo-poster-vertical.jpg', 'image/jpeg'],
+    ['/createratio-promo-v3-widescreen.mp4', 'site/createratio-promo-v3-widescreen.mp4', 'video/mp4'],
+    ['/createratio-promo-v3-vertical.mp4', 'site/createratio-promo-v3-vertical.mp4', 'video/mp4']
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);

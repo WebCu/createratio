@@ -40,7 +40,21 @@ const assets = {
   '/favicon.svg': { filename: 'favicon.svg', contentType: 'image/svg+xml' },
   '/favicon-48.png': { filename: 'favicon-48.png', contentType: 'image/png' },
   '/apple-touch-icon.png': { filename: 'apple-touch-icon.png', contentType: 'image/png' },
-  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' }
+  '/og-card.png': { filename: 'og-card.png', contentType: 'image/png' },
+  '/ios-screen-ratio.png': { filename: 'ios-screen-ratio.png', contentType: 'image/png' },
+  '/ios-screen-cutoff.png': { filename: 'ios-screen-cutoff.png', contentType: 'image/png' },
+  '/ios-screen-studio.png': { filename: 'ios-screen-studio.png', contentType: 'image/png' },
+  '/ios-screen-feedpass.png': { filename: 'ios-screen-feedpass.png', contentType: 'image/png' },
+  '/ios-promo-poster-widescreen.jpg': { filename: 'ios-promo-poster-widescreen.jpg', contentType: 'image/jpeg' },
+  '/ios-promo-poster-vertical.jpg': { filename: 'ios-promo-poster-vertical.jpg', contentType: 'image/jpeg' },
+  '/createratio-promo-v3-widescreen.mp4': {
+    filename: 'createratio-promo-v3-widescreen.mp4',
+    contentType: 'video/mp4'
+  },
+  '/createratio-promo-v3-vertical.mp4': {
+    filename: 'createratio-promo-v3-vertical.mp4',
+    contentType: 'video/mp4'
+  }
 };
 
 function createDevServer(directory = site) {

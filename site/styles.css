@@ -1296,6 +1296,17 @@ footer a[aria-current="page"] {
   padding: 12px 18px;
   font-size: 14px;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .ios-eyebrow {
   margin: 0 0 18px;
   font-size: 14px;
@@ -1308,72 +1319,106 @@ footer a[aria-current="page"] {
   line-height: 1.65;
   color: var(--muted);
 }
-.ios-preview-ratio {
+.ios-hero-device {
+  margin: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 20px 0 18px;
-  border-bottom: 1px solid #d2c9e6;
+  gap: 14px;
 }
-.ios-preview-ratio > div {
-  flex: 0 0 auto;
-}
-.ios-preview-ratio strong {
-  font-size: 54px;
-  letter-spacing: -3px;
-  line-height: 1.1;
-}
-.ios-preview-ratio p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-.ios-preview-bars {
-  display: grid;
-  gap: 12px;
-  margin: 18px 0;
-}
-.ios-bar-row {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) 38px;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-}
-.ios-bar-row strong {
-  text-align: right;
-  font-size: 13px;
-}
-.ios-bar-track {
-  height: 14px;
-  border-radius: 999px;
-  background: #e4ddf4;
-  overflow: hidden;
-}
-.ios-bar-fill {
-  height: 100%;
-  border-radius: 999px;
-}
-.ios-bar-fill.creating {
-  background: var(--violet);
-}
-.ios-bar-fill.consuming {
-  background: #b6a6da;
-}
-.ios-preview-pills {
-  list-style: none;
-  padding: 16px 0 0;
-  margin: 0;
-  border-top: 1px solid #d2c9e6;
-  display: grid;
-  gap: 10px;
+.ios-hero-device figcaption {
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
+  text-align: center;
+  max-width: 34ch;
 }
-.ios-preview-pills strong {
+.ios-phone-frame {
+  width: 100%;
+  max-width: 300px;
+  border-radius: 40px;
+  border: 9px solid #16141f;
+  background: #f9f9fc;
+  overflow: hidden;
+  box-shadow:
+    0 24px 60px rgba(22, 20, 31, 0.16),
+    0 4px 14px rgba(22, 20, 31, 0.08);
+}
+.ios-phone-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ios-phone-frame-sm {
+  max-width: 248px;
+  border-radius: 34px;
+  border-width: 8px;
+}
+.ios-video-section {
+  padding: 64px 0 72px;
+  border-top: 1px solid #dedbe6;
+  scroll-margin-top: 32px;
+}
+.ios-video-shell {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #16141f;
+  box-shadow: 0 24px 60px rgba(22, 20, 31, 0.16);
+}
+.ios-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #16141f;
+}
+.ios-video-widescreen {
+  aspect-ratio: 16 / 9;
+}
+.ios-video-vertical {
+  display: none;
+  aspect-ratio: 9 / 16;
+  max-width: 390px;
+  margin: 0 auto;
+}
+.ios-video-cta {
+  display: flex;
+  align-items: center;
+  gap: 18px 24px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.ios-video-cta p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.ios-screens-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin: 8px 0 20px;
+}
+.ios-screen-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 20px;
+  background: #f0ecf9;
+  border-radius: 20px;
+}
+.ios-screen-card figcaption {
+  margin-top: auto;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-align: center;
+  max-width: 28ch;
+}
+.ios-screen-card figcaption strong {
   color: var(--ink);
 }
 .ios-section-head {
@@ -1462,31 +1507,18 @@ footer a[aria-current="page"] {
   list-style: none;
   padding: 0;
   margin: 0;
-  counter-reset: platform;
 }
 .ios-platform-list li {
-  counter-increment: platform;
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 4px 12px;
-  align-items: baseline;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 18px 20px;
   background: #f0ecf9;
   border-radius: 14px;
 }
-.ios-platform-list li::before {
-  content: counter(platform);
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--violet);
-  color: white;
-  font-size: 13px;
-  font-weight: 700;
-  align-self: center;
+.ios-platform-list li:first-child {
+  background: var(--lavender);
+  border: 1px solid #c5b9df;
 }
 .ios-platform-list strong {
   font-size: 16px;
@@ -1495,9 +1527,6 @@ footer a[aria-current="page"] {
   font-size: 13px;
   line-height: 1.5;
   color: var(--muted);
-}
-.ios-platform-list li:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
 }
 .ios-plans {
   display: grid;
@@ -1590,6 +1619,35 @@ footer a[aria-current="page"] {
 }
 .ios-beta .actions {
   margin-bottom: 18px;
+}
+.ios-kit-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 16px;
+  max-width: 480px;
+}
+.ios-kit-form input[type="email"] {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #c5b9df;
+  background: #ffffff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+.ios-kit-form input[type="email"]:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+  border-color: var(--violet);
+}
+.ios-kit-form button.button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
 }
 .ios-beta-checklist {
   padding: 28px 30px;
@@ -1986,7 +2044,8 @@ footer a[aria-current="page"] {
     grid-template-columns: 1fr;
     gap: 32px;
   }
-  .ios-plans {
+  .ios-plans,
+  .ios-screens-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -2156,10 +2215,27 @@ footer a[aria-current="page"] {
     font-size: 19px;
     margin-top: 0;
   }
+  .ios-video-section,
   .ios-audience,
   .ios-platforms,
   .ios-pricing {
     padding: 48px 0 56px;
+  }
+  .ios-video-shell {
+    background: transparent;
+    box-shadow: none;
+  }
+  .ios-video-widescreen {
+    display: none;
+  }
+  .ios-video-vertical {
+    display: block;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(22, 20, 31, 0.16);
+  }
+  .ios-kit-form button.button {
+    width: 100%;
+    text-align: center;
   }
   .ios-audience-grid,
   .ios-platform-list {
