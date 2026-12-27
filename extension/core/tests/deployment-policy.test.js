@@ -165,7 +165,10 @@ test('a newer deployment followed by older CI completion cannot publish the olde
   const localConfig = git('config', '--local', '--list');
   const latest = deploy(newer);
   assert.equal(latest.status, 0, latest.stderr);
-  assert.equal(latest.publications.length, 4);
+  assert.equal(latest.publications.length, 5);
+  assert.ok(latest.publications[1].startsWith('s3 sync '));
+  assert.equal(latest.publications[2], 's3api delete-object --bucket test-bucket --key LICENSE');
+  assert.ok(latest.publications[3].startsWith('cloudfront create-invalidation '));
   const stale = deploy(older);
   assert.equal(stale.status, 0, stale.stderr);
   assert.deepEqual(stale.publications, []);
