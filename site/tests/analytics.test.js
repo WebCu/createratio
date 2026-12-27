@@ -250,13 +250,13 @@ test('built pages wire valid Plausible tagged conversion events with zero custom
   const kitForms = [
     ...iosHtml.matchAll(/<form\b[^>]*action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions"[^>]*>/g)
   ];
-  assert.equal(kitForms.length, 2, 'ios.html has both hero and beta-section Kit forms');
+  assert.equal(kitForms.length, 1, 'ios.html has a single hero Kit form');
   for (const [formTag] of kitForms) {
     assert.match(formTag, /plausible-event-name=Beta\+Signup/, `Kit form tags Beta+Signup: ${formTag}`);
-    assert.match(formTag, /plausible-event-source=ios-(hero|beta-section)/, `Kit form tags source: ${formTag}`);
+    assert.match(formTag, /plausible-event-source=ios-hero/, `Kit form tags source: ${formTag}`);
   }
   const contactLinks = [...iosHtml.matchAll(/<a\b[^>]*href="mailto:hello@createratio\.com"[^>]*>/g)];
-  assert.equal(contactLinks.length, 2, 'ios.html has two hello@createratio.com contact links');
+  assert.equal(contactLinks.length, 1, 'ios.html has a hello@createratio.com contact link');
   for (const [linkTag] of contactLinks) {
     assert.match(linkTag, /plausible-event-name=Contact\+Click/, `contact link tags Contact+Click: ${linkTag}`);
   }
