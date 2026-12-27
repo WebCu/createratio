@@ -46,6 +46,104 @@ const PUBLISHED_HTML_PAGES = [
   ...STATIC_ASSETS.filter(name => name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name))
 ];
 
+const NAMED_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  middot: '·',
+  lsquo: "'",
+  rsquo: "'",
+  ldquo: '"',
+  rdquo: '"',
+  ndash: '-',
+  mdash: '-'
+};
+
+function decodeHtmlEntities(value) {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity) => {
+    if (entity[0] === '#') {
+      const codePoint = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : parseInt(entity.slice(1), 10);
+      return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+        ? String.fromCodePoint(codePoint)
+        : match;
+    }
+    const decoded = NAMED_ENTITIES[entity.toLowerCase()];
+    return decoded === undefined ? match : decoded;
+  });
+}
+
+function escapeHtmlAttribute(value) {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function headingPlainText(innerHtml) {
+  return decodeHtmlEntities(innerHtml.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function slugifyHeading(text) {
+  const slug = text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/['\u2018\u2019]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'section';
+}
+
+function collectExistingIds(html) {
+  const ids = new Set();
+  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  for (const [, doubleQuoted, singleQuoted, unquoted] of withoutComments.matchAll(
+    /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+  )) {
+    const id = (doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim();
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
+function addSectionAnchors(html) {
+  const mainPattern = /<main\b[^>]*>[\s\S]*?<\/main>/i;
+  const mainMatch = mainPattern.exec(html);
+  if (!mainMatch) return html;
+  const usedIds = collectExistingIds(html);
+  const transformedMain = mainMatch[0].replace(
+    /<!--[\s\S]*?-->|<nav\b[^>]*>[\s\S]*?<\/nav>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi,
+    (match, tag, rawAttrs, innerHtml) => {
+      if (!tag) return match;
+      if (/<a\b/i.test(innerHtml)) return match;
+      const text = headingPlainText(innerHtml);
+      if (!text) return match;
+      const idMatch = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i.exec(rawAttrs);
+      let id = idMatch ? (idMatch[1] ?? idMatch[2] ?? idMatch[3] ?? '').trim() : '';
+      let attrs = rawAttrs;
+      if (!id) {
+        const base = slugifyHeading(text);
+        id = base;
+        let suffix = 2;
+        while (usedIds.has(id)) {
+          id = `${base}-${suffix}`;
+          suffix += 1;
+        }
+        usedIds.add(id);
+        const idAttr = `id="${escapeHtmlAttribute(id)}"`;
+        attrs = idMatch ? rawAttrs.replace(idMatch[0], idAttr) : `${rawAttrs} ${idAttr}`;
+      }
+      const href = `#${encodeURIComponent(id)}`;
+      const label = escapeHtmlAttribute(`Link to section: ${text}`);
+      const anchor = `<a class="section-anchor" href="${href}" aria-label="${label}"><span aria-hidden="true">#</span></a>`;
+      return `<${tag}${attrs}>${innerHtml}${anchor}</${tag}>`;
+    }
+  );
+  return `${html.slice(0, mainMatch.index)}${transformedMain}${html.slice(mainMatch.index + mainMatch[0].length)}`;
+}
+
 function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(output, { recursive: true });
@@ -64,17 +162,31 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   const analytics = writeHashedScript('analytics', analyticsSource);
   const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
   const source = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  const html = source
-    .replace('src="analytics.js"', `src="${analytics}"`)
-    .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
+  const html = addSectionAnchors(
+    source
+      .replace('src="analytics.js"', `src="${analytics}"`)
+      .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`)
+  );
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of STATIC_ASSETS) {
     const destination = path.join(output, name);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
-    fs.copyFileSync(path.join(__dirname, name), destination);
+    if (name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name)) {
+      const pageSource = fs.readFileSync(path.join(__dirname, name), 'utf8');
+      fs.writeFileSync(destination, addSectionAnchors(pageSource));
+    } else {
+      fs.copyFileSync(path.join(__dirname, name), destination);
+    }
   }
   fs.copyFileSync(path.join(path.dirname(trackerSource), 'LICENSE.md'), path.join(output, 'plausible-MIT.txt'));
 }
 
 if (require.main === module) buildSite();
-module.exports = { buildSite, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES, STATIC_ASSETS };
+module.exports = {
+  addSectionAnchors,
+  buildSite,
+  PUBLISHED_HTML_PAGES,
+  REDIRECT_HTML_PAGES,
+  slugifyHeading,
+  STATIC_ASSETS
+};

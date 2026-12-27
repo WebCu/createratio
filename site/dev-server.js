@@ -2,6 +2,7 @@
 const http = require('node:http');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { REDIRECT_HTML_PAGES, addSectionAnchors } = require('./build.js');
 
 const site = __dirname;
 const assets = {
@@ -92,7 +93,11 @@ function createDevServer(directory = site) {
     }
     try {
       const file = path.join(directory, asset.filename);
-      const body = await readFile(file);
+      const raw = await readFile(file);
+      const body =
+        asset.filename.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, asset.filename)
+          ? Buffer.from(addSectionAnchors(raw.toString('utf8')), 'utf8')
+          : raw;
       const baseHeaders = {
         'Content-Type': asset.contentType,
         'Accept-Ranges': 'bytes',

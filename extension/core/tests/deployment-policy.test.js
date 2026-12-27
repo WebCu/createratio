@@ -291,7 +291,8 @@ test('public legal policies ship through both website deployment and local previ
   const homepage = readFileSync(path.join(__dirname, '../../../site/index.html'), 'utf8');
   const output = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-public-assets-'));
   t.after(() => fs.rmSync(output, { recursive: true, force: true }));
-  require('../../../site/build.js').buildSite(output);
+  const { addSectionAnchors, buildSite, REDIRECT_HTML_PAGES } = require('../../../site/build.js');
+  buildSite(output);
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp -R dist\/site\/\. "\$RUNNER_TEMP\/site\/"/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp -R dist/site/.'));
@@ -305,7 +306,7 @@ test('public legal policies ship through both website deployment and local previ
   ]) {
     assert.equal(
       readFileSync(path.join(output, name), 'utf8'),
-      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
+      addSectionAnchors(readFileSync(path.join(__dirname, '../../../site', name), 'utf8'))
     );
   }
   for (const name of [
@@ -321,10 +322,9 @@ test('public legal policies ship through both website deployment and local previ
     'robots.txt',
     'sitemap.xml'
   ]) {
-    assert.equal(
-      readFileSync(path.join(output, name), 'utf8'),
-      readFileSync(path.join(__dirname, '../../../site', name), 'utf8')
-    );
+    const raw = readFileSync(path.join(__dirname, '../../../site', name), 'utf8');
+    const expected = name.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, name) ? addSectionAnchors(raw) : raw;
+    assert.equal(readFileSync(path.join(output, name), 'utf8'), expected);
     assert.ok(compose.includes(`./site/${name}:/srv/www/${name}:ro`));
   }
   assert.match(compose, /\.\/site\/browser-install\.js:\/srv\/www\/browser-install\.js:ro/);

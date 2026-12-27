@@ -210,6 +210,48 @@ function validateJsonLd(filename, html, expectedCanonical, errors) {
   return blocks.length;
 }
 
+function validateSectionAnchors(filename, html, errors) {
+  const seenIds = new Set();
+  for (const [, doubleQuoted, singleQuoted, unquoted] of html.matchAll(
+    /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+  )) {
+    const id = (doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim();
+    if (!id) continue;
+    if (seenIds.has(id)) {
+      errors.push(`${filename}: duplicate id "${id}"`);
+    } else {
+      seenIds.add(id);
+    }
+  }
+  const mainMatch = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(html);
+  if (!mainMatch) return;
+  for (const match of mainMatch[0].matchAll(/<nav\b[^>]*>[\s\S]*?<\/nav>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/gi)) {
+    const [, tag, rawAttrs, innerHtml] = match;
+    if (!tag) continue;
+    const withoutSectionAnchor = innerHtml.replace(/<a\b[^>]*\bclass="section-anchor"[^>]*>[\s\S]*?<\/a>/gi, '');
+    if (/<a\b/i.test(withoutSectionAnchor)) continue;
+    const attrs = parseAttributes(rawAttrs);
+    if (!attrs.id) {
+      errors.push(`${filename}: <${tag}> missing deterministic id`);
+      continue;
+    }
+    const anchorLinks = attributes(innerHtml, 'a').filter(link => link.class === 'section-anchor');
+    const expectedHref = `#${encodeURIComponent(attrs.id)}`;
+    if (anchorLinks.length !== 1) {
+      errors.push(`${filename}: <${tag} id="${attrs.id}"> expected 1 section-anchor link, found ${anchorLinks.length}`);
+      continue;
+    }
+    if (anchorLinks[0].href !== expectedHref) {
+      errors.push(
+        `${filename}: <${tag} id="${attrs.id}"> section-anchor href ${anchorLinks[0].href} does not match ${expectedHref}`
+      );
+    }
+    if (!anchorLinks[0]['aria-label']) {
+      errors.push(`${filename}: <${tag} id="${attrs.id}"> section-anchor missing aria-label`);
+    }
+  }
+}
+
 function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl, errors) {
   let resolved;
   try {
@@ -345,6 +387,7 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
     }
 
     jsonLdBlocks += validateJsonLd(filename, html, expectedCanonical, errors);
+    validateSectionAnchors(filename, html, errors);
 
     for (const anchor of attributes(html, 'a')) {
       const href = anchor.href;

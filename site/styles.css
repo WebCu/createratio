@@ -529,6 +529,54 @@ h2 {
   line-height: 1.3;
   margin: 0 0 14px;
 }
+main h2[id],
+main h3[id] {
+  scroll-margin-top: 32px;
+}
+.section-anchor {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0 0.15em;
+  font-weight: 400;
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0;
+  border-radius: 6px;
+  user-select: none;
+  overflow-wrap: normal;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease;
+}
+main h2:hover .section-anchor,
+main h3:hover .section-anchor,
+main h2:focus-within .section-anchor,
+main h3:focus-within .section-anchor,
+main h2:target .section-anchor,
+main h3:target .section-anchor {
+  opacity: 0.72;
+}
+.section-anchor:hover,
+.section-anchor:focus-visible,
+main h2:target .section-anchor,
+main h3:target .section-anchor {
+  color: var(--violet);
+  opacity: 1;
+  text-decoration: none;
+}
+.section-anchor:focus-visible {
+  outline-offset: 3px;
+}
+@media (hover: none) {
+  .section-anchor {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-anchor {
+    transition: none;
+  }
+}
 .features p,
 .install-copy p,
 .faq-copy p {

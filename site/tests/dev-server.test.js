@@ -7,7 +7,7 @@ const { readFile, mkdtemp, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createDevServer } = require('../dev-server.js');
-const { buildSite } = require('../build.js');
+const { addSectionAnchors, buildSite, REDIRECT_HTML_PAGES } = require('../build.js');
 
 const root = path.resolve(__dirname, '../..');
 
@@ -76,11 +76,16 @@ test('preview serves every public asset with its MIME type and no caching', asyn
   ];
   for (const [url, file, type] of assets) {
     const response = await request(url);
-    const bytes = await readFile(path.join(root, file));
+    const raw = await readFile(path.join(root, file));
+    const relative = file.replace(/^site\//, '');
+    const expected =
+      relative.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, relative)
+        ? Buffer.from(addSectionAnchors(raw.toString('utf8')), 'utf8')
+        : raw;
     assert.equal(response.status, 200, url);
-    assert.deepEqual(response.buffer, bytes, url);
+    assert.deepEqual(response.buffer, expected, url);
     assert.ok(response.headers['content-type'].startsWith(type), url);
-    assert.equal(response.headers['content-length'], String(bytes.length));
+    assert.equal(response.headers['content-length'], String(expected.length));
     assert.equal(response.headers['cache-control'], 'no-store');
     assert.equal(response.headers['x-content-type-options'], 'nosniff');
   }
