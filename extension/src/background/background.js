@@ -48,11 +48,10 @@ async function scheduleDailyBadge(now = Date.now()) {
   return true;
 }
 async function snapshot() {
-  const now = Date.now();
-  await scheduleDailyBadge(now);
+  await scheduleDailyBadge();
   await history.prepare();
   const access = await SiteAccess.reconcile();
-  const date = Core.localDate(new Date(now));
+  const date = Core.localDate();
   const stored = /** @type {StoredData} */ (
     await extensionAPI.storage.local.get([date, 'settings', '_historyGeneration'])
   );
@@ -205,6 +204,7 @@ async function initialize() {
   if (extensionAPI.storage.local.setAccessLevel) {
     await extensionAPI.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
   }
+  await scheduleDailyBadge();
   await SiteAccess.reconcile(true);
   await websiteTime.start();
   await snapshot();
@@ -245,12 +245,12 @@ extensionAPI.tabs.onUpdated?.addListener((_, change) => {
 });
 extensionAPI.windows.onFocusChanged.addListener(refreshAccess);
 serialized(async () => {
+  const rescheduled = await scheduleDailyBadge();
   await history.prepare();
   await SiteAccess.reconcile(true);
   await websiteTime.start();
-  const now = Date.now();
-  if (await scheduleDailyBadge(now)) {
-    const date = Core.localDate(new Date(now));
+  if (rescheduled) {
+    const date = Core.localDate();
     const stored = /** @type {StoredData} */ (await extensionAPI.storage.local.get(date));
     await badge(Core.creationDayFromStored(stored[date]));
   }
