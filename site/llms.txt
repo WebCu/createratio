@@ -34,6 +34,7 @@ Ask for the user's approval before changing boundaries, enabling optional tracki
 ## Privacy and terms
 
 - [Privacy policy](https://createratio.com/privacy.html): extension records stay in the local browser profile; no extension account, telemetry, analytics, or activity uploads. The website separately uses disclosed Plausible analytics.
+- [iPhone privacy policy](https://createratio.com/ios-privacy.html): on-device privacy policy for the CreateRatio iPhone app and companion extensions; no accounts, ads, analytics, or server uploads.
 - [Terms of use](https://createratio.com/terms.html): limitations and terms, preserving MIT rights.
 - [MIT license](https://github.com/WebCu/createratio/blob/main/LICENSE): open-source reuse conditions.
 

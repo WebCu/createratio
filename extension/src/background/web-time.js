@@ -69,6 +69,7 @@
   function create(api, serialize, core, history) {
     const pendingLimit = Math.min(100, Math.floor(core.DELIVERY_LIMITS.receiptLimit / 4) - 1);
     let enabled = false,
+      initialized = false,
       previous = null,
       pending = [],
       checkpointFailed = false,
@@ -129,7 +130,10 @@
       if (domain) previous = { id: 'website:' + crypto.randomUUID(), domain, at: now };
     }
     async function tick(alarm = {}) {
-      if (!enabled) return;
+      if (!enabled) {
+        if (alarm?.name === 'website-time') await api.alarms.clear('website-time');
+        return;
+      }
       if (!(await allowed())) {
         previous = null;
         enabled = false;
@@ -150,10 +154,10 @@
         }
       }
     }
-    async function updateMonitoring() {
+    async function updateMonitoring({ clearAlarm = true, persist = true } = {}) {
       if (!enabled) {
-        await api.alarms.clear('website-time');
-        await checkpoint();
+        if (clearAlarm) await api.alarms.clear('website-time');
+        if (persist) await checkpoint();
         return;
       }
       api.idle.setDetectionInterval(30);
@@ -162,24 +166,33 @@
       await checkpoint();
     }
     async function start(reset = false) {
+      const wasEnabled = enabled;
       if (reset) {
         previous = null;
         pending = [];
       }
-      const stored = await api.storage.local.get('_websiteTimeEnabled');
-      epoch = (await api.storage.local.get('_historyReset'))._historyReset === true;
-      const savedEpoch = (await api.storage.session?.get('_websiteTimeEpoch'))?._websiteTimeEpoch === true;
-      previous =
-        reset || savedEpoch !== epoch
-          ? null
-          : (await api.storage.session?.get('_websiteTimeSample'))?._websiteTimeSample || null;
-      pending =
-        reset || savedEpoch !== epoch
-          ? []
-          : (await api.storage.session?.get('_websiteTimePending'))?._websiteTimePending || [];
-      enabled = stored._websiteTimeEnabled === true && (await allowed());
+      const [stored, rawSession] = await Promise.all([
+        api.storage.local.get(['_websiteTimeEnabled', '_historyReset']),
+        api.storage.session?.get(['_websiteTimeEpoch', '_websiteTimeSample', '_websiteTimePending'])
+      ]);
+      const session = rawSession || {};
+      epoch = stored._historyReset === true;
+      const savedEpoch = session._websiteTimeEpoch === true;
+      const stale = reset || savedEpoch !== epoch;
+      previous = stale ? null : session._websiteTimeSample || null;
+      pending = stale ? [] : session._websiteTimePending || [];
+      const storedEnabled = stored._websiteTimeEnabled === true;
+      enabled = storedEnabled && (await allowed());
+      initialized = true;
       if (!enabled) previous = null;
-      await updateMonitoring();
+      const hasSessionSample = session._websiteTimeSample != null;
+      const hasSessionPending = Array.isArray(session._websiteTimePending)
+        ? session._websiteTimePending.length > 0
+        : session._websiteTimePending != null;
+      await updateMonitoring({
+        clearAlarm: !enabled && (wasEnabled || storedEnabled),
+        persist: enabled || checkpointFailed || hasSessionSample || (stale && hasSessionPending)
+      });
     }
     async function setEnabled(value) {
       if (typeof value !== 'boolean')
@@ -194,18 +207,23 @@
         throw error;
       }
       enabled = value;
+      initialized = true;
       previous = null;
       await updateMonitoring();
       return { ok: true, enabled };
     }
-    api.tabs.onActivated?.addListener(() => schedule(tick));
+    function onActivity() {
+      if (initialized && !enabled) return;
+      void schedule(tick);
+    }
+    api.tabs.onActivated?.addListener(onActivity);
     api.tabs.onUpdated?.addListener((_, change) => {
-      if (change.url || change.status) void schedule(tick);
+      if (change.url || change.status) onActivity();
     });
-    api.tabs.onRemoved?.addListener(() => schedule(tick));
-    api.windows?.onFocusChanged.addListener(() => schedule(tick));
-    api.idle?.onStateChanged.addListener(() => schedule(tick));
-    api.permissions?.onRemoved.addListener(() => schedule(tick));
+    api.tabs.onRemoved?.addListener(onActivity);
+    api.windows?.onFocusChanged.addListener(onActivity);
+    api.idle?.onStateChanged.addListener(onActivity);
+    api.permissions?.onRemoved.addListener(onActivity);
     return {
       start,
       tick,

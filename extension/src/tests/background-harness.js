@@ -158,8 +158,12 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     storage: {
       onChanged: event('storage'),
       session: {
-        async get(key) {
-          return Object.hasOwn(session, key) ? { [key]: structuredClone(session[key]) } : {};
+        async get(keys) {
+          return Object.fromEntries(
+            (keys === null ? Object.keys(session) : Array.isArray(keys) ? keys : [keys])
+              .filter(key => Object.hasOwn(session, key))
+              .map(key => [key, structuredClone(session[key])])
+          );
         },
         async set(values) {
           Object.assign(session, structuredClone(values));
