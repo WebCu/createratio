@@ -13,27 +13,20 @@ const listings = [
 
 function verifyInstallation(html) {
   const hero = html.split('<section class="hero"')[1].split('</section>')[0];
-  const install = html.split('<section class="install"')[1].split('</section>')[0];
-  for (const section of [hero, install]) {
-    const buttons = [
-      ...section.matchAll(/<a class="button" data-browser="(?:chrome|firefox)" href="([^"]+)">([^<]+)<\/a>/g)
-    ];
-    assert.deepEqual(
-      buttons.map(([, href, label]) => [href, label]),
-      listings,
-      'installation has plain Chrome and Firefox links that work without JavaScript'
-    );
-  }
-  assert.match(hero, /href="#install">Other browsers &amp; source<\/a>/);
-  assert.match(install, /<details>\s*<summary>Build from source/);
-  assert.match(install, /https:\/\/github\.com\/WebCu\/createratio\.git/);
-  for (const bundle of ['dist/chrome', 'dist/edge', 'dist/firefox/manifest.json']) {
-    assert.ok(install.includes(bundle), bundle);
-  }
-  assert.match(install, /Firefox.*removed when Firefox restarts/s);
-  const firefoxInstructions = install.split('<summary>Install in Firefox</summary>')[1]?.split('</details>')[0];
-  assert.ok(firefoxInstructions, 'Firefox store installation has its own instructions');
-  assert.ok(firefoxInstructions.includes(`href="${listings[1][0]}"`));
+  assert.match(hero, /<article class="product-card product-card-extension" id="install">/);
+  const buttons = [
+    ...hero.matchAll(/<a class="button" data-browser="(?:chrome|firefox)" href="([^"]+)">([^<]+)<\/a>/g)
+  ];
+  assert.deepEqual(
+    buttons.map(([, href, label]) => [href, label]),
+    listings,
+    'installation has plain Chrome and Firefox links that work without JavaScript'
+  );
+  assert.match(
+    hero,
+    /href="https:\/\/github\.com\/WebCu\/createratio\/blob\/main\/extension\/README\.md">Other browsers &amp; source<\/a>/
+  );
+  assert.doesNotMatch(html, /<section class="install"/);
   assert.doesNotMatch(html, /For now, install from source|Install from source<\/a>/);
 }
 
