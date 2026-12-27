@@ -45,6 +45,17 @@ test('hover wiggle is limited to opening distractions, not the stats card', () =
   assert.doesNotMatch(css, /\.example:hover/);
 });
 
+test('the opening stage matches reveal height by default and gates sticky overlap on arrival.js', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '../styles.css'), 'utf8');
+  assert.match(html, /<script src="arrival\.js"><\/script>/);
+  assert.match(css, /^\.arrival-stage\s*\{[^}]*height:\s*var\(--arrival-height\);/m);
+  assert.doesNotMatch(css, /^\.arrival-stage\s*\{[^}]*height:\s*min\(90vh,\s*800px\);/m);
+  assert.doesNotMatch(css, /@media \(scripting: enabled\)/);
+  assert.match(css, /^\.has-arrival \.arrival-stage\s*\{[^}]*position:\s*sticky;/m);
+  assert.match(css, /^\.has-arrival \.page\s*\{[^}]*margin-top:\s*calc\(-1 \* var\(--arrival-height\)\);/m);
+});
+
 test('clicking the cue slowly reveals the homepage and stops at the end of the opening', () => {
   const h = harness();
   h.flush();
@@ -136,7 +147,16 @@ test('modified and non-primary clicks keep native link behavior without starting
   }
 });
 
-function harness({ reduced = false, supportsMask = true, compact = false, hash = '', scrollY = 0 } = {}) {
+function harness({
+  reduced = false,
+  supportsMask = true,
+  compact = false,
+  hash = '',
+  scrollY = 0,
+  readyState = 'interactive',
+  missingElements = false,
+  throwOnInit = false
+} = {}) {
   const frames = new Map();
   const timers = new Map();
   let now = 0;
@@ -169,8 +189,11 @@ function harness({ reduced = false, supportsMask = true, compact = false, hash =
     scrollY,
     innerWidth: 1280,
     location: { hash },
-    matchMedia: () => motion,
-    getComputedStyle: () => ({ getPropertyValue: name => (name === '--arrival-layout' && compact ? 'compact' : '') }),
+    matchMedia: query => (query.includes('prefers-reduced-motion') ? motion : { matches: compact }),
+    getComputedStyle: () => {
+      if (throwOnInit) throw new Error('init failure');
+      return { getPropertyValue: name => (name === '--arrival-layout' && compact ? 'compact' : '') };
+    },
     addEventListener(name, fn, options) {
       windowEvents[name] = { fn, options };
     },
@@ -216,12 +239,18 @@ function harness({ reduced = false, supportsMask = true, compact = false, hash =
     }
   };
   const document = {
+    readyState,
     documentElement: { classList: classList(classes) },
     querySelector: selector =>
-      ({ '.arrival': arrival, '.arrival-stage': stage, '#your-space': space, '.scroll-hint': scrollHint })[selector],
+      missingElements
+        ? null
+        : { '.arrival': arrival, '.arrival-stage': stage, '#your-space': space, '.scroll-hint': scrollHint }[selector],
     getElementById: id => (id === 'main' ? main : ['install', 'your-space'].includes(id) ? anchor : null),
     addEventListener(name, fn) {
       documentEvents[name] = fn;
+    },
+    removeEventListener(name, fn) {
+      if (documentEvents[name] === fn) delete documentEvents[name];
     }
   };
   vm.runInNewContext(source, {
@@ -266,6 +295,7 @@ function harness({ reduced = false, supportsMask = true, compact = false, hash =
     properties,
     scrolls,
     window,
+    document,
     arrival,
     stage,
     pageLink,
@@ -462,5 +492,39 @@ test('pointer focus during partial reveal does not jump scroll while keyboard fo
     assert.equal(h.scrolls[0].top, 288, input);
     h.flush();
     assert.ok(h.arrivalClasses.has('is-open'), input);
+  }
+});
+
+test('arrival.js enables reveal geometry before first paint, initializes at interactive before DOMContentLoaded, and restores static flow if initialization fails', () => {
+  const ready = harness({ readyState: 'loading' });
+  assert.equal(ready.classes.has('has-arrival'), true);
+  assert.equal(ready.windowEvents.scroll, undefined);
+  ready.documentEvents.readystatechange();
+  assert.equal(ready.windowEvents.scroll, undefined);
+  ready.document.readyState = 'interactive';
+  ready.documentEvents.readystatechange();
+  assert.equal(ready.classes.has('has-arrival'), true);
+  assert.equal(typeof ready.windowEvents.scroll.fn, 'function');
+  assert.equal(ready.documentEvents.readystatechange, undefined);
+  assert.equal(ready.documentEvents.DOMContentLoaded, undefined);
+
+  for (const options of [
+    { readyState: 'loading', reduced: true },
+    { readyState: 'loading', compact: true },
+    { readyState: 'loading', supportsMask: false }
+  ]) {
+    const h = harness(options);
+    assert.equal(h.classes.has('has-arrival'), false);
+  }
+
+  for (const options of [
+    { readyState: 'loading', missingElements: true },
+    { readyState: 'loading', throwOnInit: true }
+  ]) {
+    const h = harness(options);
+    assert.equal(h.classes.has('has-arrival'), true);
+    h.document.readyState = 'interactive';
+    h.documentEvents.readystatechange();
+    assert.equal(h.classes.has('has-arrival'), false);
   }
 });
