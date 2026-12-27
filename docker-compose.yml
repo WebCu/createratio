@@ -15,6 +15,7 @@ services:
       - no-new-privileges:true
     volumes:
       - ./site/dev-server.js:/srv/dev-server.js:ro
+      - ./site/build.js:/srv/build.js:ro
       - ./site/index.html:/srv/www/index.html:ro
       - ./site/ios.html:/srv/www/ios.html:ro
       - ./site/blog:/srv/www/blog:ro
