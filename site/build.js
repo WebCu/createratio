@@ -53,14 +53,14 @@ const NAMED_ENTITIES = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: ' ',
-  middot: '·',
-  lsquo: "'",
-  rsquo: "'",
-  ldquo: '"',
-  rdquo: '"',
-  ndash: '-',
-  mdash: '-'
+  nbsp: '\u00a0',
+  middot: '\u00b7',
+  lsquo: '\u2018',
+  rsquo: '\u2019',
+  ldquo: '\u201c',
+  rdquo: '\u201d',
+  ndash: '\u2013',
+  mdash: '\u2014'
 };
 
 function decodeHtmlEntities(value) {
