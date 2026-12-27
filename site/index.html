@@ -294,7 +294,7 @@
             </div>
           </article>
 
-          <article class="product-card product-card-extension">
+          <article class="product-card product-card-extension" id="install">
             <div class="product-card-meta">
               <span class="product-badge">Browser Extension</span>
               <span class="product-pill is-free">Always Free &middot; MIT</span>
@@ -310,7 +310,7 @@
             <div class="actions" data-install-actions>
               <a class="button" data-browser="chrome" href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Add to Chrome</a>
               <a class="button" data-browser="firefox" href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Add to Firefox</a>
-              <a class="text-link" href="#install">Other browsers &amp; source</a>
+              <a class="text-link" href="https://github.com/WebCu/createratio/blob/main/extension/README.md">Other browsers &amp; source</a>
             </div>
             <p class="browser-note" data-browser-note hidden></p>
           </article>
@@ -377,51 +377,6 @@
             <p>Side-by-side comparison of hard blockers, delay-only apps, and CreateRatio, including when another tool fits better.</p>
             <a class="blog-card-link" href="blog/vs-site-blockers.html">Read guide &rarr;</a>
           </article>
-        </div>
-      </section>
-
-      <section class="install" id="install" aria-labelledby="install-title">
-        <div class="install-copy">
-          <h2 id="install-title">Install the always-free browser extension.</h2>
-          <p>Get CreateRatio from the Chrome Web Store or Firefox Add-ons. No developer tools needed, MIT licensed, and always free. Save drafts on Instagram, TikTok, YouTube, X, Reddit, LinkedIn, and Facebook before installing: open site tabs redirect to the access gate.</p>
-          <p>All seven platforms start with <strong>Limit &amp; track On</strong> for fresh installs. Manage each site in <strong>Settings &rarr; Websites</strong>. Turning a site Off removes limits and stops new creation-score measurements, without deleting history. Existing saved choices are preserved.</p>
-          <div class="actions" data-install-actions>
-            <a class="button" data-browser="chrome" href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Add to Chrome</a>
-            <a class="button" data-browser="firefox" href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Add to Firefox</a>
-          </div>
-          <p class="browser-note" data-browser-note hidden></p>
-        </div>
-        <div class="install-steps">
-          <details open data-install-browser="chrome">
-            <summary>Install in Chrome</summary>
-            <ol>
-              <li>Open the <a href="https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk">Chrome Web Store listing</a> and choose <strong>Add to Chrome</strong>.</li>
-              <li>Confirm the installation, then pin CreateRatio from Chrome&rsquo;s extensions menu.</li>
-              <li>Visit any supported site to set an intention and start your first session. Adjust access limits in Settings.</li>
-            </ol>
-          </details>
-          <details data-install-browser="firefox">
-            <summary>Install in Firefox</summary>
-            <ol>
-              <li>Open the <a href="https://addons.mozilla.org/en-US/firefox/addon/createratio/">Firefox Add-ons listing</a> and choose <strong>Add to Firefox</strong>.</li>
-              <li>Confirm the installation.</li>
-              <li>Visit any supported site to set an intention and start your first session. Adjust access limits in Settings.</li>
-            </ol>
-          </details>
-          <details>
-            <summary>Build from source <span>(Chrome, Edge, Firefox)</span></summary>
-            <p>You&rsquo;ll need Git, stable Node.js 24.x and pnpm 12.x. The extension has no runtime dependencies.</p>
-            <pre aria-label="Commands to download and build CreateRatio"><code>git clone https://github.com/WebCu/createratio.git
-cd createratio
-pnpm install --frozen-lockfile
-pnpm build</code></pre>
-            <ol>
-              <li><strong>Chrome 111+ or Edge:</strong> open <code>chrome://extensions</code> or <code>edge://extensions</code>, enable <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select <code>dist/chrome</code> or <code>dist/edge</code>.</li>
-              <li><strong>Firefox 140+:</strong> open <code>about:debugging#/runtime/this-firefox</code>, choose <strong>Load Temporary Add-on</strong>, select <code>dist/firefox/manifest.json</code>, then refresh your enabled site tabs.</li>
-            </ol>
-            <p>The temporary Firefox source install is removed when Firefox restarts; use the Firefox Add-ons listing above for a permanent installation. Edge is available as a development build, not a store release.</p>
-            <p><a href="https://github.com/WebCu/createratio/blob/main/extension/README.md">Read the full installation guide</a></p>
-          </details>
         </div>
       </section>
 
