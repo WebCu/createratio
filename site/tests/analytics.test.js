@@ -96,7 +96,11 @@ test('the website build ships only public assets and the licensed official track
       fs.readFileSync(path.join(__dirname, '..', page), 'utf8'),
       `production ${page} matches the public source`
     );
-    assert.doesNotMatch(legal, /<(?:script|iframe)\b/i, `${page} has no analytics bootstrap or embedded scripts`);
+    assert.doesNotMatch(legal, /<iframe\b/i, `${page} has no iframes`);
+    for (const [scriptTag] of legal.matchAll(/<script\b[^>]*>/gi)) {
+      assert.match(scriptTag, /\btype="application\/ld\+json"/i, `${page} allows only JSON-LD script tags`);
+      assert.doesNotMatch(scriptTag, /\bsrc=/i, `${page} loads no external scripts`);
+    }
     assert.match(legal, /<html lang="en">/);
     assert.match(legal, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
     assert.match(legal, /<link rel="stylesheet" href="styles\.css">/);

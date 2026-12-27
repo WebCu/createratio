@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { buildSite } = require('../build.js');
+const { buildSite, PUBLISHED_HTML_PAGES } = require('../build.js');
+const { checkSiteSeo } = require('../check-seo.js');
 const { createDevServer } = require('../dev-server.js');
 
 const origin = 'https://createratio.com';
@@ -417,4 +418,125 @@ test('published HTML pages form a connected internal link graph with legal page 
       }
     }
   }
+});
+
+test('checkSiteSeo validates every published page in site/build.js including JSON-LD, sitemap, and llms.txt', t => {
+  const output = build(t);
+  const summary = checkSiteSeo(output);
+  assert.equal(summary.pages, PUBLISHED_HTML_PAGES.length);
+  assert.ok(summary.jsonLdBlocks >= PUBLISHED_HTML_PAGES.length);
+  assert.equal(summary.sitemapUrls, PUBLISHED_HTML_PAGES.length);
+});
+
+test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta description, broken links, or coverage gaps', t => {
+  const mutate = (filename, transform) => {
+    const output = build(t);
+    const target = path.join(output, filename);
+    fs.writeFileSync(target, transform(fs.readFileSync(target, 'utf8')));
+    return output;
+  };
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('privacy.html', html => html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ''))
+      ),
+    /privacy\.html: missing JSON-LD script block/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('terms.html', html =>
+          html.replace('<script type="application/ld+json">', '<script type="application/ld+json">{ invalid')
+        )
+      ),
+    /terms\.html JSON-LD #1: invalid JSON/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('privacy.html', html => html.replace('"@type": "WebPage"', '"@type": "WebPge"'))),
+    /privacy\.html JSON-LD #1: missing valid @type/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(mutate('privacy.html', html => html.replace('"@type": "Organization"', '"@type": "Organizaton"'))),
+    /privacy\.html JSON-LD #1\.publisher: missing valid @type/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('ios-privacy.html', html => html.replace(/<link rel="canonical"[^>]*>/, ''))),
+    /ios-privacy\.html: expected exactly 1 canonical link/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('privacy.html', html => html.replace(/<meta name="description"[^>]*>/, ''))),
+    /privacy\.html: expected exactly 1 non-empty meta description/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(mutate('privacy.html', html => html.replace('href="terms.html"', 'href="nonexistent-page.html"'))),
+    /privacy\.html: broken internal link nonexistent-page\.html/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('terms.html', html =>
+          html.replace('href="privacy.html#retention"', 'href="privacy.html#missing-anchor"')
+        )
+      ),
+    /terms\.html: missing fragment #missing-anchor on privacy\.html/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('sitemap.xml', xml =>
+          xml.replace('  <url><loc>https://createratio.com/ios-privacy.html</loc></url>\n', '')
+        )
+      ),
+    /sitemap\.xml: missing published page https:\/\/createratio\.com\/ios-privacy\.html/
+  );
+
+  assert.throws(
+    () => checkSiteSeo(mutate('llms.txt', text => text.replace(/.*ios-privacy\.html.*\n/, ''))),
+    /llms\.txt: missing published page https:\/\/createratio\.com\/ios-privacy\.html/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('privacy.html', html =>
+          html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, block => `<!-- ${block} -->`)
+        )
+      ),
+    /privacy\.html: missing JSON-LD script block/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('privacy.html', html => html.replace('</head>', `<meta name="robots" content='noindex'></head>`))
+      ),
+    /privacy\.html: disallow directive in meta robots/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(
+        mutate('terms.html', html =>
+          html.replace('</head>', `<link rel='canonical' href='https://createratio.com/terms.html'></head>`)
+        )
+      ),
+    /terms\.html: expected exactly 1 canonical link, found 2/
+  );
+
+  assert.throws(
+    () =>
+      checkSiteSeo(mutate('llms.txt', text => `${text}\n- [Broken](https://createratio.com/does-not-exist.html)\n`)),
+    /llms\.txt: broken internal link https:\/\/createratio\.com\/does-not-exist\.html/
+  );
 });

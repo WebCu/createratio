@@ -19,11 +19,13 @@ Keep public pages identifiable, linkable, and readable by browsers and crawlers.
 - Preserve working internal links, keyboard/mobile access, reduced motion,
   and fast delivery. Follow the [website checks](testing.md#website).
 
-Run `node --test site/tests/seo.test.js` for the focused checks and `pnpm check`
-before merging. Existing PR CI runs these tests automatically. They verify
-built-page metadata, canonical and sitemap coverage, static site identity/social
-metadata, and GET/HEAD delivery of crawl files in source and built previews.
-They do not prove live CDN behavior.
+Run `node --test site/tests/seo.test.js` for the focused checks, `pnpm check:site`
+for the built SEO/AEO validator, `pnpm check:site:cls` for the mobile and desktop
+layout-stability (`CLS <= 0.01`) budget check, and `pnpm check` before merging.
+Existing PR CI runs these checks automatically across `test-and-build` and
+`browser-journeys`. They verify built-page metadata, JSON-LD, canonical, internal
+links, sitemap and `llms.txt` coverage, layout stability, and GET/HEAD delivery of
+crawl files in source and built previews. They do not prove live CDN behavior.
 
 ## After deployment
 

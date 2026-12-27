@@ -4,6 +4,25 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { assertWebsiteCurrent } = require('../bin/marketing.js');
 
+const STATIC_ASSETS = [
+  'intentional-browsing.html',
+  'privacy.html',
+  'ios-privacy.html',
+  'terms.html',
+  'llms.txt',
+  'robots.txt',
+  'sitemap.xml',
+  'styles.css',
+  'arrival.js',
+  'browser-install.js',
+  'favicon.svg',
+  'favicon-48.png',
+  'apple-touch-icon.png',
+  'og-card.png'
+];
+
+const PUBLISHED_HTML_PAGES = ['index.html', ...STATIC_ASSETS.filter(name => name.endsWith('.html'))];
+
 function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(output, { recursive: true });
@@ -27,26 +46,11 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
     .replace('src="analytics.js"', `src="${analytics}"`)
     .replace(/"softwareVersion":\s*"[^"]+"/, `"softwareVersion": ${JSON.stringify(version)}`);
   fs.writeFileSync(path.join(output, 'index.html'), html);
-  for (const name of [
-    'intentional-browsing.html',
-    'privacy.html',
-    'ios-privacy.html',
-    'terms.html',
-    'llms.txt',
-    'robots.txt',
-    'sitemap.xml',
-    'styles.css',
-    'arrival.js',
-    'browser-install.js',
-    'favicon.svg',
-    'favicon-48.png',
-    'apple-touch-icon.png',
-    'og-card.png'
-  ]) {
+  for (const name of STATIC_ASSETS) {
     fs.copyFileSync(path.join(__dirname, name), path.join(output, name));
   }
   fs.copyFileSync(path.join(path.dirname(trackerSource), 'LICENSE.md'), path.join(output, 'plausible-MIT.txt'));
 }
 
 if (require.main === module) buildSite();
-module.exports = { buildSite };
+module.exports = { buildSite, PUBLISHED_HTML_PAGES, STATIC_ASSETS };
