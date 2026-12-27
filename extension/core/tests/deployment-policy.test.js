@@ -180,7 +180,11 @@ test('a newer deployment followed by older CI completion cannot publish the olde
   const localConfig = git('config', '--local', '--list');
   const latest = deploy(newer);
   assert.equal(latest.status, 0, latest.stderr);
-  assert.equal(latest.publications.length, 5);
+  assert.equal(latest.publications.length, 6);
+  assert.deepEqual(latest.publications[1].slice(0, 2), ['s3', 'sync']);
+  assert.deepEqual(latest.publications[2].slice(0, 2), ['s3', 'cp']);
+  assert.deepEqual(latest.publications[3], ['s3api', 'delete-object', '--bucket', 'test-bucket', '--key', 'LICENSE']);
+  assert.deepEqual(latest.publications[4].slice(0, 2), ['cloudfront', 'create-invalidation']);
   const stale = deploy(older);
   assert.equal(stale.status, 0, stale.stderr);
   assert.deepEqual(stale.publications, []);
@@ -219,6 +223,7 @@ test('deployment uploads llms.txt with an explicit UTF-8 content type before inv
       '--no-progress',
       '--only-show-errors'
     ],
+    ['s3api', 'delete-object', '--bucket', 'test-bucket', '--key', 'LICENSE'],
     [
       'cloudfront',
       'create-invalidation',

@@ -94,6 +94,9 @@ jobs:
             --content-type 'text/plain; charset=utf-8' \
             --cache-control "$cache_control" \
             --no-progress --only-show-errors
+          aws s3api delete-object \
+            --bucket "$AWS_S3_BUCKET" \
+            --key LICENSE >/dev/null
       - name: Refresh CloudFront and wait for propagation
         if: steps.freshness.outputs.publish == 'true'
         shell: bash

@@ -43,7 +43,6 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   ]) {
     fs.copyFileSync(path.join(__dirname, name), path.join(output, name));
   }
-  fs.copyFileSync(path.join(__dirname, '../LICENSE'), path.join(output, 'LICENSE'));
   fs.copyFileSync(path.join(path.dirname(trackerSource), 'LICENSE.md'), path.join(output, 'plausible-MIT.txt'));
 }
 
