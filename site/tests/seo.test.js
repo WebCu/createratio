@@ -278,8 +278,18 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
       assert.ok(item.acceptedAnswer.text.trim().length > 0, filename);
     }
     assert.match(html, /<link rel="alternate" type="text\/plain" href="\.\.\/llms\.txt"/, filename);
+    assert.match(html, /class="blog-platform-badge(?:\s[^"]*)?"/, `${filename} declares platform applicability badge`);
+    assert.match(html, /class="blog-applies"/, `${filename} declares Applies to callout`);
+    assert.match(html, /<figure class="blog-visual"/, `${filename} includes a product visual`);
+    assert.doesNotMatch(html, /—|–|&mdash;|&ndash;|--/, `${filename} avoids em/en/double dashes`);
   }
   const blogIndexHtml = fs.readFileSync(path.join(output, 'blog/index.html'), 'utf8');
+  assert.equal(
+    [...blogIndexHtml.matchAll(/class="blog-platform-badge(?:\s[^"]*)?"/g)].length,
+    4,
+    'blog/index.html shows platform applicability badge on all 4 guide cards'
+  );
+  assert.doesNotMatch(blogIndexHtml, /—|–|&mdash;|&ndash;|--/, 'blog/index.html avoids em/en/double dashes');
   const blogScriptTags = attributes(blogIndexHtml, 'script');
   assert.equal(blogScriptTags.length, 1, 'blog/index.html has only a Blog JSON-LD script block');
   assert.equal(blogScriptTags[0].type, 'application/ld+json');
