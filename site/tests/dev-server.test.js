@@ -79,11 +79,14 @@ test('built preview delivers discoverable agent and crawler assets without expos
   const homepage = (await request('/')).body;
   assert.match(homepage, /<link rel="alternate" type="text\/plain" href="llms.txt"/);
   assert.match(homepage, /<a href="llms.txt">/);
-  const schema = JSON.parse(homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(schema['@context'], 'https://schema.org');
-  assert.equal(schema['@type'], 'SoftwareApplication');
+  const schemaDoc = JSON.parse(homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(schemaDoc['@context'], 'https://schema.org');
+  assert.ok(Array.isArray(schemaDoc['@graph']));
+  const schema = schemaDoc['@graph'].find(entity => entity['@type'] === 'SoftwareApplication');
+  assert.ok(schema);
   assert.equal(new URL(schema.url).protocol, 'https:');
   for (const link of schema.downloadUrl) assert.ok(homepage.includes(`href="${link}"`));
+  for (const link of schema.sameAs) assert.ok(homepage.includes(`href="${link}"`));
   for (const [url, type] of [
     ['/llms.txt', 'text/plain; charset=utf-8'],
     ['/robots.txt', 'text/plain'],
