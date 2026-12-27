@@ -1,8 +1,10 @@
 'use strict';
 const http = require('node:http');
+const fs = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
 const { REDIRECT_HTML_PAGES, addSectionAnchors } = require('./build.js');
+const { renderHtmlPage } = require('./partials.js');
 
 const site = __dirname;
 const assets = {
@@ -93,11 +95,19 @@ function createDevServer(directory = site) {
     }
     try {
       const file = path.join(directory, asset.filename);
-      const raw = await readFile(file);
-      const body =
-        asset.filename.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, asset.filename)
-          ? Buffer.from(addSectionAnchors(raw.toString('utf8')), 'utf8')
-          : raw;
+      let body = await readFile(file);
+      if (asset.contentType.startsWith('text/html')) {
+        let html = body.toString('utf8');
+        if (html.includes('<!-- partial:')) {
+          const dirPartials = path.join(directory, 'partials');
+          const partialsDir = fs.existsSync(dirPartials) ? dirPartials : path.join(__dirname, 'partials');
+          html = renderHtmlPage(html, asset.filename, { partialsDir });
+        }
+        if (!Object.hasOwn(REDIRECT_HTML_PAGES, asset.filename)) {
+          html = addSectionAnchors(html);
+        }
+        body = Buffer.from(html, 'utf8');
+      }
       const baseHeaders = {
         'Content-Type': asset.contentType,
         'Accept-Ranges': 'bytes',

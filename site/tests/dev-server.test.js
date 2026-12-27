@@ -8,6 +8,7 @@ const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { createDevServer } = require('../dev-server.js');
 const { addSectionAnchors, buildSite, REDIRECT_HTML_PAGES } = require('../build.js');
+const { renderHtmlPage } = require('../partials.js');
 
 const root = path.resolve(__dirname, '../..');
 
@@ -77,11 +78,15 @@ test('preview serves every public asset with its MIME type and no caching', asyn
   for (const [url, file, type] of assets) {
     const response = await request(url);
     const raw = await readFile(path.join(root, file));
-    const relative = file.replace(/^site\//, '');
-    const expected =
-      relative.endsWith('.html') && !Object.hasOwn(REDIRECT_HTML_PAGES, relative)
-        ? Buffer.from(addSectionAnchors(raw.toString('utf8')), 'utf8')
-        : raw;
+    const relative = file.slice('site/'.length);
+    const expected = type.startsWith('text/html')
+      ? Buffer.from(
+          Object.hasOwn(REDIRECT_HTML_PAGES, relative)
+            ? renderHtmlPage(raw.toString('utf8'), relative)
+            : addSectionAnchors(renderHtmlPage(raw.toString('utf8'), relative)),
+          'utf8'
+        )
+      : raw;
     assert.equal(response.status, 200, url);
     assert.deepEqual(response.buffer, expected, url);
     assert.ok(response.headers['content-type'].startsWith(type), url);
@@ -151,6 +156,9 @@ test('preview rejects non-public files, traversal, and write methods', async t =
     '/README.md',
     '/tests/',
     '/dev-server.js',
+    '/partials.js',
+    '/partials/header.html',
+    '/partials/footer.html',
     '/LICENSE',
     '/../LICENSE',
     '/%2e%2e/LICENSE',
