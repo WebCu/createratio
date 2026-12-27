@@ -8,6 +8,10 @@ const assets = {
   '/': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/index.html': { filename: 'index.html', contentType: 'text/html; charset=utf-8' },
   '/intentional-browsing.html': { filename: 'intentional-browsing.html', contentType: 'text/html; charset=utf-8' },
+  '/creation-vs-consumption-ratio.html': {
+    filename: 'creation-vs-consumption-ratio.html',
+    contentType: 'text/html; charset=utf-8'
+  },
   '/vs-site-blockers.html': { filename: 'vs-site-blockers.html', contentType: 'text/html; charset=utf-8' },
   '/privacy.html': { filename: 'privacy.html', contentType: 'text/html; charset=utf-8' },
   '/ios-privacy.html': { filename: 'ios-privacy.html', contentType: 'text/html; charset=utf-8' },

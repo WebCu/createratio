@@ -72,6 +72,11 @@ test('every published HTML page has consistent social metadata, icons, and site 
   assert.ok(fs.existsSync(path.join(output, 'og-card.png')));
   assert.ok(fs.existsSync(path.join(output, 'favicon-48.png')));
   assert.ok(fs.existsSync(path.join(output, 'apple-touch-icon.png')));
+  const articlePages = new Set([
+    'intentional-browsing.html',
+    'creation-vs-consumption-ratio.html',
+    'vs-site-blockers.html'
+  ]);
   for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
@@ -81,7 +86,7 @@ test('every published HTML page has consistent social metadata, icons, and site 
     assert.deepEqual(metadata(html, 'property', 'og:url'), [canonical(html)], filename);
     assert.deepEqual(
       metadata(html, 'property', 'og:type'),
-      [filename === 'intentional-browsing.html' || filename === 'vs-site-blockers.html' ? 'article' : 'website'],
+      [articlePages.has(filename) ? 'article' : 'website'],
       filename
     );
     assert.deepEqual(metadata(html, 'property', 'og:site_name'), ['CreateRatio'], filename);
@@ -189,7 +194,7 @@ test('every published HTML page has consistent social metadata, icons, and site 
   }
 });
 
-test('article guide pages are zero-JS and publish Article and FAQPage JSON-LD matching visible FAQs', t => {
+test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching visible FAQs', t => {
   const output = build(t);
   const ogImage = `${origin}/og-card.png`;
   const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
@@ -210,7 +215,7 @@ test('article guide pages are zero-JS and publish Article and FAQPage JSON-LD ma
       .replace(/\s+/g, ' ')
       .trim();
   };
-  for (const filename of ['intentional-browsing.html', 'vs-site-blockers.html']) {
+  for (const filename of ['intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'vs-site-blockers.html']) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const scriptTags = attributes(html, 'script');
     assert.equal(scriptTags.length, 2, `${filename}: only Article and FAQPage JSON-LD script tags are present`);
@@ -320,13 +325,42 @@ test('published HTML pages form a connected internal link graph with legal page 
 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
   assert.ok(indexLinks.includes('intentional-browsing.html'), 'index.html links to intentional-browsing.html');
+  assert.ok(
+    indexLinks.includes('creation-vs-consumption-ratio.html'),
+    'index.html links to creation-vs-consumption-ratio.html'
+  );
   assert.ok(indexLinks.includes('vs-site-blockers.html'), 'index.html links to vs-site-blockers.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
   const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
   assert.ok(privacyLinks.includes('ios-privacy.html'), 'privacy.html links to ios-privacy.html');
 
-  for (const filename of ['intentional-browsing.html', 'vs-site-blockers.html']) {
+  const guideLinks = attributes(pages['intentional-browsing.html'], 'a').map(link => link.href);
+  assert.ok(
+    guideLinks.includes('creation-vs-consumption-ratio.html'),
+    'intentional-browsing.html links to creation-vs-consumption-ratio.html'
+  );
+  assert.ok(guideLinks.includes('vs-site-blockers.html'), 'intentional-browsing.html links to vs-site-blockers.html');
+  const ratioLinks = attributes(pages['creation-vs-consumption-ratio.html'], 'a').map(link => link.href);
+  assert.ok(
+    ratioLinks.includes('intentional-browsing.html'),
+    'creation-vs-consumption-ratio.html links to intentional-browsing.html'
+  );
+
+  for (const [filename, expectedNav] of [
+    [
+      'intentional-browsing.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+    ],
+    [
+      'creation-vs-consumption-ratio.html',
+      ['./', 'intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'privacy.html', 'terms.html']
+    ],
+    [
+      'vs-site-blockers.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+    ]
+  ]) {
     const guideHtml = pages[filename];
     const guideHeader = guideHtml.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
     assert.ok(guideHeader, `${filename} has header`);
@@ -335,8 +369,8 @@ test('published HTML pages form a connected internal link graph with legal page 
     const guideNavLinks = attributes(guideNav, 'a');
     assert.deepEqual(
       guideNavLinks.map(link => link.href),
-      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html'],
-      `${filename} header navigation links Home, Guide, Compare, Privacy, and Terms`
+      expectedNav,
+      `${filename} header navigation links expected destinations`
     );
     assert.deepEqual(
       guideNavLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
@@ -353,6 +387,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     for (const target of [
       './',
       'intentional-browsing.html',
+      'creation-vs-consumption-ratio.html',
       'vs-site-blockers.html',
       'privacy.html',
       'terms.html',
