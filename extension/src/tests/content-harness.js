@@ -20,11 +20,14 @@ function catalogWithIntegration(catalog, integration) {
 async function tracker(browser = 'chrome', options = {}) {
   let now = 0,
     focused = true,
-    interval;
+    interval,
+    timerId = 0;
   const base = new Date(2026, 9, 11, 12).getTime(),
     events = {},
     packets = [],
     messages = [],
+    observers = [],
+    timers = new Map(),
     runtimeListeners = new Set();
   function listen(type, fn) {
     if (!(events[type] ||= []).includes(fn)) events[type].push(fn);
@@ -98,10 +101,29 @@ async function tracker(browser = 'chrome', options = {}) {
     },
     MutationObserver: class {
       constructor(fn) {
-        options.observeMutations?.(fn);
+        this.fn = fn;
+        this.target = null;
+        this.options = null;
+        this.observeCalls = 0;
+        this.disconnectCalls = 0;
+        this.callbackCalls = 0;
+        observers.push(this);
+        options.observeMutations?.(records => {
+          if (!this.target) return;
+          this.callbackCalls++;
+          this.fn(records, this);
+        }, this);
       }
-      observe() {}
-      disconnect() {}
+      observe(target, config) {
+        this.target = target;
+        this.options = config;
+        this.observeCalls++;
+      }
+      disconnect() {
+        this.target = null;
+        this.options = null;
+        this.disconnectCalls++;
+      }
     },
     setInterval(fn) {
       interval = fn;
@@ -109,10 +131,17 @@ async function tracker(browser = 'chrome', options = {}) {
     },
     clearInterval() {},
     setTimeout(fn) {
-      options.scheduleTimeout?.(fn);
-      return 1;
+      const id = ++timerId;
+      timers.set(id, fn);
+      options.scheduleTimeout?.(() => {
+        if (!timers.delete(id)) return;
+        fn();
+      });
+      return id;
     },
-    clearTimeout() {},
+    clearTimeout(id) {
+      timers.delete(id);
+    },
     [browser]: {
       runtime: {
         id: 'extension',
@@ -164,9 +193,20 @@ async function tracker(browser = 'chrome', options = {}) {
     messages,
     elements,
     warnings,
+    observers,
     document: doc,
     editor: fixture.editor,
     button: fixture.button,
+    mutate(records = []) {
+      let delivered = 0;
+      for (const observer of observers) {
+        if (!observer.target) continue;
+        observer.callbackCalls++;
+        delivered++;
+        observer.fn(records, observer);
+      }
+      return delivered;
+    },
     async reinject() {
       for (const file of ['lifecycle.js', 'content.js'])
         vm.runInContext(fs.readFileSync(path.join(__dirname, '../content', file), 'utf8'), context);

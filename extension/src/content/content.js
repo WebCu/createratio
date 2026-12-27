@@ -48,6 +48,37 @@
   const INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'input'];
   /** @type {Document[]} */
   let frameDocuments = [];
+  const OBSERVER_OPTIONS = {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['contenteditable', 'aria-hidden', 'style', 'class', 'data-testid']
+  };
+  let observedRoot = null;
+  const observer = new MutationObserver(() => {
+    if (!observedRoot || !pageActive || document.visibilityState !== 'visible') return;
+    scheduleRefresh();
+  });
+
+  function clearRefreshTimer() {
+    if (refreshTimer !== null) {
+      clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+  function syncObserver() {
+    const root =
+      !stopped && !updating && enabled && !recordingPaused && pageActive && document.visibilityState === 'visible'
+        ? document.documentElement
+        : null;
+    if (root === observedRoot) return;
+    if (observedRoot) {
+      observer.disconnect();
+      clearRefreshTimer();
+    }
+    observedRoot = root;
+    if (root) observer.observe(root, OBSERVER_OPTIONS);
+  }
 
   function resetInput() {
     lastInput = null;
@@ -62,6 +93,7 @@
       recordingPaused = true;
       mode = 'neutral';
       resetInput();
+      syncObserver();
     }
   }
 
@@ -158,6 +190,7 @@
     scrollFriction.setSpeed(
       scrollFrictionEnabled && mode === 'consume' && pageActive && wasVisible && wasFocused ? scrollSpeed : 1
     );
+    syncObserver();
   }
   function scheduleRefresh() {
     if (refreshTimer === null)
@@ -197,6 +230,7 @@
     outbox = [];
     lastInput = null;
     lastSample = TrackerCore.asPageTime(performance.now());
+    syncObserver();
     console.warn(`CreateRatio: ${integration.name} integration paused until page reload.`, error.message);
   }
   function synchronizeTracking(nextEnabled, nextGeneration, preserveOutbox) {
@@ -350,16 +384,6 @@
     boundary();
   });
   for (const type of ['c3:route-change', 'popstate', 'hashchange']) listen(window, type, refresh);
-  const observer = new MutationObserver(() => {
-    if (!pageActive || document.visibilityState !== 'visible') return;
-    scheduleRefresh();
-  });
-  observer.observe(document.documentElement, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ['contenteditable', 'aria-hidden', 'style', 'class', 'data-testid']
-  });
   const interval = setInterval(() => {
     if (!extensionAPI.runtime?.id) {
       stop();
@@ -381,8 +405,8 @@
     stopped = true;
     scrollFriction.setSpeed(1);
     clearInterval(interval);
-    clearTimeout(refreshTimer);
-    observer.disconnect();
+    clearRefreshTimer();
+    syncObserver();
     for (const [target, type, fn, options] of listeners) target.removeEventListener(type, fn, options);
     listeners.length = 0;
     watchFrames([]);
@@ -419,6 +443,7 @@
       updating = true;
       pageActive = false;
       scrollFriction.setSpeed(1);
+      syncObserver();
       await pump();
       queuePacket();
       await pump();
