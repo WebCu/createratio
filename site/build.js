@@ -29,6 +29,7 @@ function buildSite(output = path.resolve(__dirname, '../dist/site')) {
   fs.writeFileSync(path.join(output, 'index.html'), html);
   for (const name of [
     'intentional-browsing.html',
+    'slow-scrolling.html',
     'privacy.html',
     'ios-privacy.html',
     'terms.html',
