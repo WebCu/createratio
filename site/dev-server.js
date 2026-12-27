@@ -3,6 +3,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { REDIRECT_HTML_PAGES, addSectionAnchors } = require('./build.js');
 const { renderHtmlPage } = require('./partials.js');
 
 const site = __dirname;
@@ -96,12 +97,16 @@ function createDevServer(directory = site) {
       const file = path.join(directory, asset.filename);
       let body = await readFile(file);
       if (asset.contentType.startsWith('text/html')) {
-        const html = body.toString('utf8');
+        let html = body.toString('utf8');
         if (html.includes('<!-- partial:')) {
           const dirPartials = path.join(directory, 'partials');
           const partialsDir = fs.existsSync(dirPartials) ? dirPartials : path.join(__dirname, 'partials');
-          body = Buffer.from(renderHtmlPage(html, asset.filename, { partialsDir }), 'utf8');
+          html = renderHtmlPage(html, asset.filename, { partialsDir });
         }
+        if (!Object.hasOwn(REDIRECT_HTML_PAGES, asset.filename)) {
+          html = addSectionAnchors(html);
+        }
+        body = Buffer.from(html, 'utf8');
       }
       const baseHeaders = {
         'Content-Type': asset.contentType,

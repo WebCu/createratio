@@ -5,7 +5,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { once } = require('node:events');
-const { buildSite, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('../build.js');
+const {
+  addSectionAnchors,
+  buildSite,
+  PUBLISHED_HTML_PAGES,
+  REDIRECT_HTML_PAGES,
+  slugifyHeading
+} = require('../build.js');
 const { checkSiteSeo } = require('../check-seo.js');
 const { createDevServer } = require('../dev-server.js');
 
@@ -855,4 +861,112 @@ test('index.html showcases direct hero headline, attention statement, iPhone app
   assert.match(footer, /href="llms\.txt"/);
   assert.match(footer, /href="privacy\.html"/);
   assert.match(footer, /href="terms\.html"/);
+});
+
+test('slugifyHeading and addSectionAnchors produce deterministic, idempotent, collision-free heading anchors', () => {
+  assert.equal(slugifyHeading('CreateRatio for iPhone'), 'createratio-for-iphone');
+  assert.equal(slugifyHeading("Children's privacy & café"), 'childrens-privacy-cafe');
+  assert.equal(slugifyHeading('50% resistance (default)'), '50-resistance-default');
+  assert.equal(slugifyHeading('!!!'), 'section');
+
+  const sample = [
+    '<body>',
+    '<!-- <main><h2>Old draft</h2></main> -->',
+    '<main id="overview">',
+    '<nav class="guide-toc"><h2>In this guide</h2></nav>',
+    '<h2 id="existing-id">1. Existing heading</h2>',
+    '<h2 data-id="overview">Overview</h2>',
+    '<h3>Overview</h3>',
+    '<h2 id="a&amp;b">A &amp; B</h2>',
+    '<div id="caf&#101;"></div>',
+    '<h2>Café</h2>',
+    '<h3>Freelancers &amp; independents</h3>',
+    '<h3><a href="other.html">Linked card title</a></h3>',
+    '<!-- <h2>Commented heading</h2> -->',
+    '</main>',
+    '<footer><h2>Footer Column</h2></footer>',
+    '</body>'
+  ].join('\n');
+
+  const anchored = addSectionAnchors(sample);
+  assert.match(anchored, /<!-- <main><h2>Old draft<\/h2><\/main> -->/);
+  assert.match(anchored, /<nav class="guide-toc"><h2>In this guide<\/h2><\/nav>/);
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 id="existing-id">1\. Existing heading<\/h2><a class="section-anchor" href="#existing-id" aria-label="Link to section: 1\. Existing heading"><span aria-hidden="true">#<\/span><\/a><\/div>/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 data-id="overview" id="overview-2">Overview<\/h2><a class="section-anchor" href="#overview-2"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h3 id="overview-3">Overview<\/h3><a class="section-anchor" href="#overview-3"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 id="a&amp;b">A &amp; B<\/h2><a class="section-anchor" href="#a%26b" aria-label="Link to section: A &amp; B"><span aria-hidden="true">#<\/span><\/a><\/div>/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h2 id="cafe-2">Café<\/h2><a class="section-anchor" href="#cafe-2"/
+  );
+  assert.match(
+    anchored,
+    /<div class="section-heading"><h3 id="freelancers-independents">Freelancers &amp; independents<\/h3><a class="section-anchor" href="#freelancers-independents" aria-label="Link to section: Freelancers &amp; independents"><span aria-hidden="true">#<\/span><\/a><\/div>/
+  );
+  assert.match(anchored, /<h3><a href="other\.html">Linked card title<\/a><\/h3>/);
+  assert.match(anchored, /<!-- <h2>Commented heading<\/h2> -->/);
+  assert.match(anchored, /<footer><h2>Footer Column<\/h2><\/footer>/);
+  assert.equal(addSectionAnchors(anchored), anchored, 'addSectionAnchors is idempotent');
+});
+
+test('every published page has linkable section anchors in both build output and dev server', async t => {
+  const output = build(t);
+  const server = createDevServer();
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+  for (const filename of PUBLISHED_HTML_PAGES) {
+    const builtHtml = fs.readFileSync(path.join(output, filename), 'utf8');
+    const route = filename === 'index.html' ? '/' : `/${filename}`;
+    const response = await fetch(`${baseUrl}${route}`);
+    assert.equal(response.status, 200, filename);
+    const devHtml = await response.text();
+
+    const extractAnchors = html =>
+      [
+        ...html.matchAll(
+          /<div class="section-heading"><(h[23])\b[^>]*\bid="([^"]+)"[^>]*>[\s\S]*?<\/\1><a class="section-anchor" href="(#[^"]+)" aria-label="([^"]+)">/gi
+        )
+      ].map(([, tag, id, href, label]) => ({ tag: tag.toLowerCase(), id, href, label }));
+
+    const builtAnchors = extractAnchors(builtHtml);
+    const devAnchors = extractAnchors(devHtml);
+    assert.ok(builtAnchors.length > 0, `${filename} has section anchors`);
+    assert.deepEqual(devAnchors, builtAnchors, `${filename} dev server matches build anchors`);
+    const ids = new Set();
+    for (const anchor of builtAnchors) {
+      assert.equal(anchor.href, `#${encodeURIComponent(anchor.id)}`, `${filename}: ${anchor.id}`);
+      assert.ok(anchor.label.startsWith('Link to section: '), `${filename}: ${anchor.id} aria-label`);
+      assert.ok(!ids.has(anchor.id), `${filename}: unique id ${anchor.id}`);
+      ids.add(anchor.id);
+    }
+  }
+
+  const indexBuilt = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
+  const footer = indexBuilt.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0] || '';
+  assert.doesNotMatch(footer, /class="section-anchor"/, 'footer headings are not given section anchors');
+
+  const broken = fs.mkdtempSync(path.join(os.tmpdir(), 'createratio-anchor-seo-'));
+  t.after(() => fs.rmSync(broken, { recursive: true, force: true }));
+  buildSite(broken);
+  const guidePath = path.join(broken, 'blog/intentional-browsing.html');
+  fs.writeFileSync(
+    guidePath,
+    fs.readFileSync(guidePath, 'utf8').replace(/<a class="section-anchor"[^>]*>[\s\S]*?<\/a>/, '')
+  );
+  assert.throws(() => checkSiteSeo(broken), /expected 1 section-anchor link, found 0/);
 });

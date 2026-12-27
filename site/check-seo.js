@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('./build.js');
+const { decodeHtmlEntities, PUBLISHED_HTML_PAGES, REDIRECT_HTML_PAGES } = require('./build.js');
 
 const ORIGIN = 'https://createratio.com';
 const KNOWN_SCHEMA_TYPES = new Set([
@@ -210,6 +210,78 @@ function validateJsonLd(filename, html, expectedCanonical, errors) {
   return blocks.length;
 }
 
+function extractDecodedIds(html) {
+  const ids = [];
+  for (const [tag] of html.matchAll(/<[a-zA-Z][^>]*>/g)) {
+    for (const [, doubleQuoted, singleQuoted, unquoted] of tag.matchAll(
+      /(?:^|\s)id\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
+    )) {
+      const id = decodeHtmlEntities((doubleQuoted ?? singleQuoted ?? unquoted ?? '').trim());
+      if (id) ids.push(id);
+    }
+  }
+  return ids;
+}
+
+function validateSectionAnchors(filename, html, errors) {
+  const seenIds = new Set();
+  for (const id of extractDecodedIds(html)) {
+    if (seenIds.has(id)) {
+      errors.push(`${filename}: duplicate id "${id}"`);
+    } else {
+      seenIds.add(id);
+    }
+  }
+  const mainMatch = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(html);
+  if (!mainMatch) return;
+  for (const match of mainMatch[0].matchAll(
+    /<nav\b[^>]*>[\s\S]*?<\/nav>|<div\s+class="section-heading">([\s\S]*?)<\/div>|<(h[23])\b([^>]*)>([\s\S]*?)<\/\2>/gi
+  )) {
+    const [, wrapperHtml, bareTag, bareAttrs, bareInner] = match;
+    if (bareTag) {
+      if (/<a\b/i.test(bareInner)) continue;
+      const attrs = parseAttributes(bareAttrs);
+      const label = attrs.id ? `<${bareTag} id="${attrs.id}">` : `<${bareTag}>`;
+      errors.push(`${filename}: ${label} expected 1 section-anchor link, found 0`);
+      continue;
+    }
+    if (!wrapperHtml) continue;
+    const headingMatch = /<(h[23])\b([^>]*)>([\s\S]*?)<\/\1>/i.exec(wrapperHtml);
+    if (!headingMatch) {
+      errors.push(`${filename}: section-heading wrapper missing h2/h3`);
+      continue;
+    }
+    const [, tag, rawAttrs, innerHtml] = headingMatch;
+    if (/<a\b[^>]*\bclass="section-anchor"/i.test(innerHtml)) {
+      errors.push(`${filename}: <${tag}> must not nest section-anchor inside heading`);
+      continue;
+    }
+    const attrs = parseAttributes(rawAttrs);
+    const decodedId = attrs.id ? decodeHtmlEntities(attrs.id.trim()) : '';
+    if (!decodedId) {
+      errors.push(`${filename}: <${tag}> missing deterministic id`);
+      continue;
+    }
+    const afterHeading = wrapperHtml.slice(headingMatch.index + headingMatch[0].length);
+    const anchorLinks = attributes(afterHeading, 'a').filter(link => link.class === 'section-anchor');
+    const expectedHref = `#${encodeURIComponent(decodedId)}`;
+    if (anchorLinks.length !== 1) {
+      errors.push(
+        `${filename}: <${tag} id="${decodedId}"> expected 1 section-anchor link, found ${anchorLinks.length}`
+      );
+      continue;
+    }
+    if (anchorLinks[0].href !== expectedHref) {
+      errors.push(
+        `${filename}: <${tag} id="${decodedId}"> section-anchor href ${anchorLinks[0].href} does not match ${expectedHref}`
+      );
+    }
+    if (!anchorLinks[0]['aria-label']) {
+      errors.push(`${filename}: <${tag} id="${decodedId}"> section-anchor missing aria-label`);
+    }
+  }
+}
+
 function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl, errors) {
   let resolved;
   try {
@@ -233,8 +305,7 @@ function validateSameOriginTarget(outputRoot, pages, sourceLabel, href, baseUrl,
       return;
     }
     const targetHtml = pages.get(target.relative) ?? stripHtmlComments(fs.readFileSync(target.resolved, 'utf8'));
-    const escaped = escapeRegExp(fragment);
-    if (!new RegExp(`\\b[iI][dD]\\s*=\\s*(?:"${escaped}"|'${escaped}'|${escaped}(?=[\\s/>]))`).test(targetHtml)) {
+    if (!extractDecodedIds(targetHtml).includes(fragment)) {
       errors.push(`${sourceLabel}: missing fragment #${fragment} on ${target.relative} (${href})`);
     }
   }
@@ -345,6 +416,7 @@ function checkSiteSeo(output = path.resolve(__dirname, '../dist/site')) {
     }
 
     jsonLdBlocks += validateJsonLd(filename, html, expectedCanonical, errors);
+    validateSectionAnchors(filename, html, errors);
 
     for (const anchor of attributes(html, 'a')) {
       const href = anchor.href;

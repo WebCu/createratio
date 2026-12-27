@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const vm = require('node:vm');
-const { buildSite } = require('../build.js');
+const { addSectionAnchors, buildSite } = require('../build.js');
 const { renderHtmlPage } = require('../partials.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../analytics.js'), 'utf8');
@@ -114,8 +114,8 @@ test('the website build ships only public assets and the licensed official track
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,
-      renderHtmlPage(fs.readFileSync(path.join(__dirname, '..', page), 'utf8'), page),
-      `production ${page} matches the compiled public source`
+      addSectionAnchors(renderHtmlPage(fs.readFileSync(path.join(__dirname, '..', page), 'utf8'), page)),
+      `production ${page} matches the compiled public source with section anchors`
     );
     assert.doesNotMatch(legal, /<!-- partial:/, `${page} has no uncompiled partial placeholders`);
     assert.doesNotMatch(legal, /<iframe\b/i, `${page} has no iframes`);
@@ -139,8 +139,8 @@ test('the website build ships only public assets and the licensed official track
     const guide = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       guide,
-      renderHtmlPage(fs.readFileSync(path.join(__dirname, '..', page), 'utf8'), page),
-      `production ${page} matches the compiled public source`
+      addSectionAnchors(renderHtmlPage(fs.readFileSync(path.join(__dirname, '..', page), 'utf8'), page)),
+      `production ${page} matches the compiled public source with section anchors`
     );
     assert.doesNotMatch(guide, /<!-- partial:/, `${page} has no uncompiled partial placeholders`);
     assert.doesNotMatch(guide, /<iframe\b/i, `${page} has no iframes`);
