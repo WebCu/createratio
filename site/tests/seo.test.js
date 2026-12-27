@@ -218,11 +218,29 @@ test('intentional-browsing.html is zero-JS and publishes Article and FAQPage JSO
   assert.equal(faq['@context'], 'https://schema.org');
   assert.equal(faq['@type'], 'FAQPage');
   const faqSection = html.split('<section class="guide-faq"')[1].split('</section>')[0];
-  const visibleQuestions = [...faqSection.matchAll(/<summary>([^<]+)<\/summary>/g)].map(([, text]) => text.trim());
+  const visibleDetails = [
+    ...faqSection.matchAll(/<details>\s*<summary>([^<]+)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)
+  ];
+  const visibleQuestions = visibleDetails.map(([, question]) => question.trim());
+  const normalizeText = value =>
+    value
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\s+/g, ' ')
+      .trim();
+  const visibleAnswers = visibleDetails.map(([, , answer]) => normalizeText(answer));
   assert.ok(visibleQuestions.length >= 5);
   assert.deepEqual(
     faq.mainEntity.map(item => item.name),
     visibleQuestions
+  );
+  assert.deepEqual(
+    faq.mainEntity.map(item => normalizeText(item.acceptedAnswer.text)),
+    visibleAnswers
   );
   for (const item of faq.mainEntity) {
     assert.equal(item['@type'], 'Question');

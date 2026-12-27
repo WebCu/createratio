@@ -95,7 +95,7 @@
         "name": "How do you measure your creation-to-consumption ratio?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "CreateRatio calculates a daily creation score across enabled sites using (createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1): active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality."
+          "text": "CreateRatio calculates a daily creation score across that day's recorded sites (including integrations later turned off or removed) using (createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1): active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality."
         }
       },
       {
@@ -227,7 +227,7 @@
         </article>
         <article>
           <h3>YouTube</h3>
-          <p>Helps break autoplay rabbit holes with an intention wait and active-time budget while distinguishing creator studio and comment activity from passive watching.</p>
+          <p>Helps break autoplay rabbit holes with an intention wait and active-time budget while tracking focused comment writing and comment submits versus passive watching (YouTube Studio and video uploads are unsupported).</p>
         </article>
         <article>
           <h3>Reddit</h3>
@@ -262,7 +262,7 @@
           </details>
           <details>
             <summary>How do you measure your creation-to-consumption ratio?</summary>
-            <p>CreateRatio calculates a daily creation score across enabled sites using <code>(createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1)</code>: active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality.</p>
+            <p>CreateRatio calculates a daily creation score across that day's recorded sites (including integrations later turned off or removed) using <code>(createSec + 120 * (posts + replies + comments)) / max(consumeSec, 1)</code>: active time spent creating plus two minutes of credit for each post, reply, or comment, divided by active time spent consuming. Idle time and background tabs do not count, and the score is a local approximation rather than a measure of creative quality.</p>
           </details>
           <details>
             <summary>Which platforms and browsers support intentional access and creation tracking?</summary>
