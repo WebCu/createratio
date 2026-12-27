@@ -89,7 +89,18 @@ for (const kind of ['ratio', 'websites']) {
     p.refresh();
     await p.ready();
     assert.equal(button.disabled, true);
-    release();
+    if (kind === 'websites') {
+      const releaseHistory = p.holdMessage('history');
+      release();
+      await p.ready();
+      assert.equal(button.disabled, true);
+      const duringHistory = p.messages.length;
+      await button.fire('click');
+      assert.equal(p.messages.length, duringHistory);
+      releaseHistory();
+    } else {
+      release();
+    }
     await exporting;
     assert.equal(button.disabled, false);
     assert.equal(p.blobs.length, 1);
