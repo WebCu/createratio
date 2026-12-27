@@ -35,9 +35,18 @@ test('renderHtmlPage resolves relative paths, active-nav state, indentation, and
     'blog/index.html'
   );
   assert.match(blogHtml, /\n    <header class="header">\n/);
-  assert.match(blogHtml, /<a href="\.\.\/ios\.html">iPhone app<\/a>/);
-  assert.match(blogHtml, /<a href="\.\.\/#install">Extension<\/a>/);
-  assert.match(blogHtml, /<a href="\.\/" aria-current="page">Blog<\/a>/);
+  assert.match(
+    blogHtml,
+    /<a class="plausible-event-name=iOS\+CTA\+Click plausible-event-source=header-nav" href="\.\.\/ios\.html">iPhone app<\/a>/
+  );
+  assert.match(
+    blogHtml,
+    /<a class="plausible-event-name=Extension\+CTA\+Click plausible-event-source=header-nav" href="\.\.\/#install">Extension<\/a>/
+  );
+  assert.match(
+    blogHtml,
+    /<a class="plausible-event-name=Blog\+Click plausible-event-source=header-nav" href="\.\/" aria-current="page">Blog<\/a>/
+  );
   assert.match(blogHtml, /<a href="\.\.\/llms\.txt">AI &amp; agent guide<\/a>/);
 
   assert.throws(

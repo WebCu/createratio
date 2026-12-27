@@ -108,10 +108,13 @@ requirements and publication.
 `createratio.com` and `www.createratio.com`. Local previews and other hostnames
 never load it or send events.
 
-The website sends pageviews and engagement to `https://plausible.io/api/event`.
-No cookies, custom events, outbound-link, download, or form tracking are enabled.
-Blocked analytics or disabled JavaScript do not affect the page.
-This tracker is not included in extension builds.
+The website sends pageviews, engagement, and tagged conversion events
+(`plausible-event-name=...` classes on key CTAs and the Kit signup form) on
+public content pages (`index.html`, `ios.html`, and `blog/*.html`) to
+`https://plausible.io/api/event`. Legal pages (`privacy.html`,
+`ios-privacy.html`, `terms.html`) load no analytics scripts. No cookies are
+used, blocked analytics or disabled JavaScript do not affect the page, and
+this tracker is not included in extension builds.
 
 When testing the production landing page, set
 `localStorage.plausible_ignore = 'true'` in the browser console and reload the
