@@ -195,7 +195,8 @@ test('website-time restart failure never replaces the original clear error', asy
   const originalGet = q.storage.get;
   let resetReads = 0;
   q.storage.get = async keys => {
-    if (keys === '_websiteTimeEnabled' && data._historyGeneration !== 'old') {
+    const requested = Array.isArray(keys) ? keys : [keys];
+    if (requested.includes('_websiteTimeEnabled') && data._historyGeneration !== 'old') {
       resetReads++;
       throw new Error('Checkpoint restart failed');
     }
