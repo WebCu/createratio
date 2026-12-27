@@ -83,7 +83,12 @@ function deploymentRepository(t) {
   if (fs.existsSync(guard)) fs.copyFileSync(guard, path.join(binaries, 'deployment-guard.js'));
   fs.writeFileSync(
     path.join(binaries, 'aws'),
-    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$AWS_LOG"\nif [ "$1 $2" = "cloudfront create-invalidation" ]; then printf "test-invalidation\\n"; fi\n',
+    `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.AWS_LOG, JSON.stringify(args) + '\\n');
+if (args[0] === 'cloudfront' && args[1] === 'create-invalidation') process.stdout.write('test-invalidation\\n');
+`,
     { mode: 0o755 }
   );
 
@@ -119,7 +124,7 @@ function deploymentRepository(t) {
       const enabled = step.match(/^        if: (.+)$/m)?.[1];
       if (enabled && !vm.runInNewContext(enabled, { steps: { freshness: { outputs } } })) continue;
       if (authenticate) {
-        fs.appendFileSync(log, 'authenticate\n');
+        fs.appendFileSync(log, `${JSON.stringify(['authenticate'])}\n`);
         continue;
       }
       const run = step.match(/^        run: (.+)$/m)?.[1];
@@ -155,7 +160,17 @@ function deploymentRepository(t) {
         outputs[key] = value;
       }
     }
-    return { status, stderr, publications: fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean) };
+    return {
+      status,
+      stderr,
+      siteDirectory: path.join(runDirectory, 'site'),
+      publications: fs
+        .readFileSync(log, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map(line => JSON.parse(line))
+    };
   }
   return { directory, git, older, newer, deploy };
 }
@@ -165,15 +180,72 @@ test('a newer deployment followed by older CI completion cannot publish the olde
   const localConfig = git('config', '--local', '--list');
   const latest = deploy(newer);
   assert.equal(latest.status, 0, latest.stderr);
-  assert.equal(latest.publications.length, 5);
-  assert.ok(latest.publications[1].startsWith('s3 sync '));
-  assert.equal(latest.publications[2], 's3api delete-object --bucket test-bucket --key LICENSE');
-  assert.ok(latest.publications[3].startsWith('cloudfront create-invalidation '));
+  assert.equal(latest.publications.length, 6);
+  assert.deepEqual(latest.publications[1].slice(0, 2), ['s3', 'sync']);
+  assert.deepEqual(latest.publications[2].slice(0, 2), ['s3', 'cp']);
+  assert.deepEqual(latest.publications[3], ['s3api', 'delete-object', '--bucket', 'test-bucket', '--key', 'LICENSE']);
+  assert.deepEqual(latest.publications[4].slice(0, 2), ['cloudfront', 'create-invalidation']);
   const stale = deploy(older);
   assert.equal(stale.status, 0, stale.stderr);
   assert.deepEqual(stale.publications, []);
   assert.equal(git('rev-parse', 'HEAD'), older);
   assert.equal(git('config', '--local', '--list'), localConfig);
+});
+
+test('deployment uploads llms.txt with an explicit UTF-8 content type before invalidating CloudFront', t => {
+  const { newer, deploy } = deploymentRepository(t);
+  const result = deploy(newer);
+  assert.equal(result.status, 0, result.stderr);
+  const cacheControl = 'public,max-age=300,must-revalidate';
+  assert.deepEqual(result.publications, [
+    ['authenticate'],
+    [
+      's3',
+      'sync',
+      `${result.siteDirectory}/`,
+      's3://test-bucket/',
+      '--exclude',
+      'llms.txt',
+      '--cache-control',
+      cacheControl,
+      '--no-progress',
+      '--only-show-errors'
+    ],
+    [
+      's3',
+      'cp',
+      `${result.siteDirectory}/llms.txt`,
+      's3://test-bucket/llms.txt',
+      '--content-type',
+      'text/plain; charset=utf-8',
+      '--cache-control',
+      cacheControl,
+      '--no-progress',
+      '--only-show-errors'
+    ],
+    ['s3api', 'delete-object', '--bucket', 'test-bucket', '--key', 'LICENSE'],
+    [
+      'cloudfront',
+      'create-invalidation',
+      '--distribution-id',
+      'test-distribution',
+      '--paths',
+      '/*',
+      '--query',
+      'Invalidation.Id',
+      '--output',
+      'text'
+    ],
+    [
+      'cloudfront',
+      'wait',
+      'invalidation-completed',
+      '--distribution-id',
+      'test-distribution',
+      '--id',
+      'test-invalidation'
+    ]
+  ]);
 });
 
 test('older successful CI cannot publish while newer main is still untested', t => {
@@ -222,7 +294,7 @@ test('public legal policies ship through both website deployment and local previ
   assert.match(workflow, /run: node site\/build\.js/);
   assert.match(workflow, /cp dist\/site\/\*/);
   assert.ok(workflow.indexOf('run: node site/build.js') < workflow.indexOf('cp dist/site/*'));
-  for (const name of ['privacy.html', 'terms.html', 'llms.txt', 'robots.txt', 'sitemap.xml']) {
+  for (const name of ['privacy.html', 'ios-privacy.html', 'terms.html', 'llms.txt', 'robots.txt', 'sitemap.xml']) {
     assert.equal(
       readFileSync(path.join(output, name), 'utf8'),
       readFileSync(path.join(__dirname, '../../../site', name), 'utf8')

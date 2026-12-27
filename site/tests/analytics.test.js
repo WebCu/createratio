@@ -80,6 +80,7 @@ test('the website build ships only public assets and the licensed official track
       'plausible-MIT.txt',
       tracker,
       'privacy.html',
+      'ios-privacy.html',
       'terms.html',
       'llms.txt',
       'robots.txt',
@@ -87,7 +88,7 @@ test('the website build ships only public assets and the licensed official track
       'styles.css'
     ].sort()
   );
-  for (const page of ['privacy.html', 'terms.html']) {
+  for (const page of ['privacy.html', 'ios-privacy.html', 'terms.html']) {
     const legal = fs.readFileSync(path.join(output, page), 'utf8');
     assert.equal(
       legal,

@@ -41,8 +41,9 @@ test('preview serves every public asset with its MIME type and no caching', asyn
     ['/', 'site/index.html', 'text/html'],
     ['/index.html?preview=1', 'site/index.html', 'text/html'],
     ['/privacy.html', 'site/privacy.html', 'text/html'],
+    ['/ios-privacy.html', 'site/ios-privacy.html', 'text/html'],
     ['/terms.html', 'site/terms.html', 'text/html'],
-    ['/llms.txt', 'site/llms.txt', 'text/plain'],
+    ['/llms.txt', 'site/llms.txt', 'text/plain; charset=utf-8'],
     ['/robots.txt', 'site/robots.txt', 'text/plain'],
     ['/sitemap.xml', 'site/sitemap.xml', 'application/xml'],
     ['/styles.css', 'site/styles.css', 'text/css'],
@@ -78,13 +79,16 @@ test('built preview delivers discoverable agent and crawler assets without expos
   const homepage = (await request('/')).body;
   assert.match(homepage, /<link rel="alternate" type="text\/plain" href="llms.txt"/);
   assert.match(homepage, /<a href="llms.txt">/);
-  const schema = JSON.parse(homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(schema['@context'], 'https://schema.org');
-  assert.equal(schema['@type'], 'SoftwareApplication');
+  const schemaDoc = JSON.parse(homepage.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(schemaDoc['@context'], 'https://schema.org');
+  assert.ok(Array.isArray(schemaDoc['@graph']));
+  const schema = schemaDoc['@graph'].find(entity => entity['@type'] === 'SoftwareApplication');
+  assert.ok(schema);
   assert.equal(new URL(schema.url).protocol, 'https:');
   for (const link of schema.downloadUrl) assert.ok(homepage.includes(`href="${link}"`));
+  for (const link of schema.sameAs) assert.ok(homepage.includes(`href="${link}"`));
   for (const [url, type] of [
-    ['/llms.txt', 'text/plain'],
+    ['/llms.txt', 'text/plain; charset=utf-8'],
     ['/robots.txt', 'text/plain'],
     ['/sitemap.xml', 'application/xml']
   ]) {
@@ -155,17 +159,21 @@ test('legal pages are discoverable and their local links and anchors resolve', a
   const request = await start(t);
   const homepage = (await request('/')).body;
   const origin = 'https://createratio.com';
-  for (const [page, other] of [
-    ['privacy', 'terms'],
-    ['terms', 'privacy']
+  const privacy = (await request('/privacy.html')).body;
+  for (const [page, other, from, hasLicense] of [
+    ['privacy', 'terms', homepage, true],
+    ['terms', 'privacy', homepage, true],
+    ['ios-privacy', 'privacy', privacy, false]
   ]) {
-    assert.ok(homepage.includes(`href="${page}.html"`), `homepage links to ${page}`);
+    assert.ok(from.includes(`href="${page}.html"`), `${page} is linked`);
     const html = (await request(`/${page}.html`)).body;
     assert.ok(html.includes(`href="${other}.html"`), `${page} links to ${other}`);
-    assert.ok(
-      html.includes('href="https://github.com/WebCu/createratio/blob/main/LICENSE"'),
-      `${page} links to the GitHub MIT license`
-    );
+    if (hasLicense) {
+      assert.ok(
+        html.includes('href="https://github.com/WebCu/createratio/blob/main/LICENSE"'),
+        `${page} links to the GitHub MIT license`
+      );
+    }
     for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
       const url = new URL(href, `${origin}/${page}.html`);
       if (url.origin !== origin) continue;
@@ -179,7 +187,6 @@ test('legal pages are discoverable and their local links and anchors resolve', a
       }
     }
   }
-  const privacy = (await request('/privacy.html')).body;
   assert.ok(
     privacy.includes('href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"'),
     'privacy links to current Chrome Web Store Limited Use policy'
