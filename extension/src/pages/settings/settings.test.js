@@ -380,10 +380,7 @@ test('slow scrolling defaults on, saves independently and restores failed or mal
   assert.equal(input.checked, false);
   assert.equal(input.disabled, false);
   assert.equal(p.state.requested, 0);
-  assert.deepEqual(p.notifications, [
-    { id: 1, type: 'refresh' },
-    { id: 2, type: 'refresh' }
-  ]);
+  assert.deepEqual(p.notifications, []);
   assert.deepEqual(
     p.settings.trackedSites,
     Core.SITES.map(site => site.id)
@@ -503,10 +500,7 @@ test('resistance keeps at most one in-flight save and one latest choice while co
   assert.equal(p.settings.scrollFrictionStrength, 95);
   assert.equal(slider.value, 95);
   assert.equal(p.document.activeElement, slider);
-  assert.deepEqual(p.notifications, [
-    { id: 1, type: 'refresh' },
-    { id: 2, type: 'refresh' }
-  ]);
+  assert.deepEqual(p.notifications, []);
 });
 test('failed resistance saves roll back to the confirmed value and malformed successes do not claim a save', async () => {
   const p = settingsPage({ settings: { scrollFrictionEnabled: true, scrollFrictionStrength: 75 } });
@@ -637,6 +631,7 @@ test('goal-based access defaults off, saves both ways and restores failed change
   assert.equal(input.checked, true);
   assert.equal(input.disabled, false);
   assert.equal(p.state.requested, 0);
+  assert.deepEqual(p.notifications, []);
   p.fail = true;
   input.checked = false;
   await input.fire('change');
@@ -808,10 +803,7 @@ test('Limit & track switches turn timing and measurements off together and keep 
   assert.equal(x.access.disabled, true);
   assert.equal(x.access.value, 'default');
   assert.equal(p.data[Core.localDate()].x.consumeSec, 60);
-  assert.deepEqual(p.notifications, [
-    { id: 1, type: 'refresh' },
-    { id: 2, type: 'refresh' }
-  ]);
+  assert.deepEqual(p.notifications, []);
   p.refresh();
   await p.ready();
   assert.equal(controls(p, 'x').tracking, input);
@@ -1250,10 +1242,7 @@ test('a tracking save can finish while its session-duration save remains pending
   assert.equal(x.access.disabled, true);
   assert.equal(x.reset.disabled, true);
   assert.equal(x.reset.hidden, false);
-  assert.deepEqual(p.notifications, [
-    { id: 1, type: 'refresh' },
-    { id: 2, type: 'refresh' }
-  ]);
+  assert.deepEqual(p.notifications, []);
 });
 
 test('tracking saves immediately disable both duration groups and prevent wait edits until acknowledgement', async () => {

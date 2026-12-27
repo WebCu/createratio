@@ -41,7 +41,7 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     runtime: {
       id: 'test-extension',
       getManifest() {
-        return { content_scripts: [] };
+        return { content_scripts: options.contentScripts || [] };
       },
       async getContexts() {
         return [];
@@ -107,6 +107,7 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
     },
     tabs: {
       async query(query) {
+        if (options.queryTabs) return options.queryTabs(query);
         return query.active ? (activeTab ? [activeTab] : []) : tabs;
       },
       async sendMessage(id, message, target) {
@@ -167,7 +168,18 @@ function worker(data = {}, browser = 'chrome', now = new Date().setHours(12, 0, 
         async set(values) {
           await new Promise(resolve => setImmediate(resolve));
           if (failWrites) throw new Error('Storage unavailable');
+          const changes = options.emitStorageChanges
+            ? Object.fromEntries(
+                Object.entries(values)
+                  .filter(([key, value]) => JSON.stringify(data[key]) !== JSON.stringify(value))
+                  .map(([key, value]) => [
+                    key,
+                    { oldValue: structuredClone(data[key]), newValue: structuredClone(value) }
+                  ])
+              )
+            : null;
           Object.assign(data, structuredClone(values));
+          if (changes && Object.keys(changes).length) for (const fn of events.storage || []) fn(changes, 'local');
         }
       }
     }
