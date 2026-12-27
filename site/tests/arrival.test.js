@@ -155,17 +155,26 @@ function harness({
   scrollY = 0,
   readyState = 'interactive',
   missingElements = false,
-  throwOnInit = false
+  throwOnInit = false,
+  seen = false,
+  throwStorage = false
 } = {}) {
   const frames = new Map();
   const timers = new Map();
   let now = 0;
   let nextTimer = 1;
+  const storage = new Map(seen ? [['createratio.arrivalSeen', '1']] : []);
   const hintEvents = {};
+  const replayEvents = {};
   const scrollHint = {
     hidden: false,
     addEventListener(name, fn) {
       hintEvents[name] = fn;
+    }
+  };
+  const replayLink = {
+    addEventListener(name, fn) {
+      replayEvents[name] = fn;
     }
   };
   const windowEvents = {};
@@ -185,10 +194,25 @@ function harness({
       values.delete(name);
     }
   });
+  const localStorage = {
+    getItem(key) {
+      if (throwStorage) throw new Error('storage disabled');
+      return storage.has(key) ? storage.get(key) : null;
+    },
+    setItem(key, value) {
+      if (throwStorage) throw new Error('storage disabled');
+      storage.set(key, String(value));
+    },
+    removeItem(key) {
+      if (throwStorage) throw new Error('storage disabled');
+      storage.delete(key);
+    }
+  };
   const window = {
     scrollY,
     innerWidth: 1280,
     location: { hash },
+    localStorage,
     matchMedia: query => (query.includes('prefers-reduced-motion') ? motion : { matches: compact }),
     getComputedStyle: () => {
       if (throwOnInit) throw new Error('init failure');
@@ -244,7 +268,13 @@ function harness({
     querySelector: selector =>
       missingElements
         ? null
-        : { '.arrival': arrival, '.arrival-stage': stage, '#your-space': space, '.scroll-hint': scrollHint }[selector],
+        : {
+            '.arrival': arrival,
+            '.arrival-stage': stage,
+            '#your-space': space,
+            '.scroll-hint': scrollHint,
+            '[data-replay-intro]': replayLink
+          }[selector],
     getElementById: id => (id === 'main' ? main : ['install', 'your-space'].includes(id) ? anchor : null),
     addEventListener(name, fn) {
       documentEvents[name] = fn;
@@ -304,7 +334,21 @@ function harness({
     flush,
     scroll,
     scrollHint,
+    replayLink,
+    storage,
     timers,
+    clickReplay(options = {}) {
+      const event = {
+        button: 0,
+        defaultPrevented: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        ...options
+      };
+      replayEvents.click(event);
+      return event;
+    },
     clickHint(options = {}) {
       const event = {
         button: 0,
@@ -527,4 +571,42 @@ test('arrival.js enables reveal geometry before first paint, initializes at inte
     h.documentEvents.readystatechange();
     assert.equal(h.classes.has('has-arrival'), false);
   }
+});
+
+test('first visit records localStorage when revealed, returning visitors skip before first paint, and Replay intro restores it', () => {
+  const first = harness();
+  first.flush();
+  assert.equal(first.classes.has('arrival-skipped'), false);
+  assert.equal(first.classes.has('has-arrival'), true);
+  assert.equal(first.storage.get('createratio.arrivalSeen'), undefined);
+  first.scroll(288);
+  first.flush();
+  assert.equal(first.storage.get('createratio.arrivalSeen'), '1');
+
+  const returning = harness({ readyState: 'loading', seen: true });
+  assert.equal(returning.classes.has('arrival-skipped'), true);
+  assert.equal(returning.classes.has('has-arrival'), false);
+  returning.document.readyState = 'interactive';
+  returning.documentEvents.readystatechange();
+  assert.equal(returning.classes.has('arrival-skipped'), true);
+  assert.equal(returning.classes.has('has-arrival'), false);
+  assert.equal(returning.frames.size, 0);
+
+  assert.equal(returning.clickReplay({ ctrlKey: true }).defaultPrevented, false);
+  assert.equal(returning.classes.has('arrival-skipped'), true);
+
+  assert.equal(returning.clickReplay().defaultPrevented, true);
+  assert.equal(returning.storage.has('createratio.arrivalSeen'), false);
+  assert.equal(returning.classes.has('arrival-skipped'), false);
+  assert.equal(returning.classes.has('has-arrival'), true);
+  assert.equal(returning.window.scrollY, 0);
+
+  const reduced = harness({ readyState: 'loading', reduced: true });
+  assert.equal(reduced.classes.has('arrival-skipped'), true);
+  assert.equal(reduced.classes.has('has-arrival'), false);
+
+  const noStorage = harness({ throwStorage: true });
+  noStorage.flush();
+  assert.equal(noStorage.classes.has('has-arrival'), true);
+  assert.equal(noStorage.classes.has('arrival-skipped'), false);
 });
