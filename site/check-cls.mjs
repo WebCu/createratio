@@ -300,6 +300,25 @@ async function measurePageCls(cdp, url, viewport) {
       },
       sessionId
     );
+    if (viewport.mobile) {
+      await cdp.send(
+        'Emulation.setUserAgentOverride',
+        {
+          userAgent:
+            'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+          userAgentMetadata: {
+            brands: [{ brand: 'Chromium', version: '131' }],
+            fullVersion: '131.0.0.0',
+            platform: 'Android',
+            platformVersion: '14.0.0',
+            architecture: '',
+            model: 'Pixel 7',
+            mobile: true
+          }
+        },
+        sessionId
+      );
+    }
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: CLS_OBSERVER_SCRIPT }, sessionId);
     await cdp.send('Page.navigate', { url }, sessionId);
     await eventually(async () => {
