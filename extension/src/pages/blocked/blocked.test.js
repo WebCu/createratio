@@ -10,10 +10,10 @@ const { accessState } = require('../../tests/ui-harness.js');
 const { worker, gate, popupSender } = require('../../tests/background-harness.js');
 
 function page(options = {}) {
-  const site = options.site || 'x';
+  const site = Object.hasOwn(options, 'site') ? options.site : 'x';
   let now = options.now || 0,
     fail = !!options.fail,
-    access = accessState(site);
+    access = site && Sites.get(site) ? accessState(site) : null;
   const elements = {},
     intervals = {},
     sent = [],
@@ -126,7 +126,7 @@ function page(options = {}) {
       }
     },
     document,
-    location: { search: '?site=' + site, replace: url => redirects.push(url) },
+    location: { search: site ? '?site=' + site : '', replace: url => redirects.push(url) },
     addEventListener() {},
     setInterval(fn, ms) {
       intervals[ms] = fn;
@@ -407,11 +407,21 @@ test('gate stays closed on malformed replies and requires access for its request
     assert.deepEqual(p.redirects, []);
     assert.equal(p.elements.error.textContent, 'Unable to check access. The site stays blocked.');
   }
-  const p = page({ reply: { ok: true, access: {} } });
-  await p.flush();
-  assert.equal(p.elements.error.textContent, 'Open this page by visiting X or LinkedIn.');
-  assert.equal(p.elements.begin.disabled, true);
-  assert.deepEqual(p.redirects, []);
+  const allGatedAccess = Object.fromEntries(
+    Sites.sites.filter(entry => entry.gated).map(entry => [entry.id, accessState(entry.id)])
+  );
+  for (const options of [
+    { reply: { ok: true, access: {} } },
+    { site: null, reply: { ok: true, access: allGatedAccess } },
+    { site: 'unknown', reply: { ok: true, access: allGatedAccess } }
+  ]) {
+    const p = page(options);
+    await p.flush();
+    assert.equal(p.elements.error.textContent, 'Open this page by visiting a supported site.');
+    assert.equal(p.elements.error.hidden, false);
+    assert.equal(p.elements.begin.disabled, true);
+    assert.deepEqual(p.redirects, []);
+  }
 });
 test('blocked-page refresh refuses Off-site navigation to malformed, unvetted, mismatched or credentialed homes', async () => {
   for (const { id } of Sites.sites.filter(site => site.gated)) {
