@@ -233,7 +233,11 @@ test('Settings saves broadcast refresh once per supported tab and skip unrelated
       assert.equal(supportedIds.size, 2);
       async function runSave(label, action, expectedSupported) {
         await evaluate(browser, browser.worker, 'globalThis.__refreshLog.length = 0');
-        await evaluate(browser, settings.session, 'globalThis.__refreshLog.length = 0');
+        await evaluate(
+          browser,
+          settings.session,
+          'globalThis.__refreshLog.length = 0; document.querySelector("#save-status").textContent = ""'
+        );
         await evaluate(browser, settings.session, action);
         await eventually(
           () => evaluate(browser, settings.session, '!!document.querySelector("#save-status").textContent'),
