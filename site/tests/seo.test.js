@@ -78,7 +78,11 @@ test('every published HTML page has consistent social metadata, icons, and site 
     assert.deepEqual(metadata(html, 'property', 'og:title'), [title], filename);
     assert.deepEqual(metadata(html, 'property', 'og:description'), [description], filename);
     assert.deepEqual(metadata(html, 'property', 'og:url'), [canonical(html)], filename);
-    assert.deepEqual(metadata(html, 'property', 'og:type'), ['website'], filename);
+    assert.deepEqual(
+      metadata(html, 'property', 'og:type'),
+      [filename === 'intentional-browsing.html' ? 'article' : 'website'],
+      filename
+    );
     assert.deepEqual(metadata(html, 'property', 'og:site_name'), ['CreateRatio'], filename);
     assert.deepEqual(metadata(html, 'property', 'og:image'), [ogImage], filename);
     assert.deepEqual(metadata(html, 'property', 'og:image:width'), ['1200'], filename);
@@ -184,6 +188,50 @@ test('every published HTML page has consistent social metadata, icons, and site 
   }
 });
 
+test('intentional-browsing.html is zero-JS and publishes Article and FAQPage JSON-LD matching visible FAQs', t => {
+  const output = build(t);
+  const ogImage = `${origin}/og-card.png`;
+  const html = fs.readFileSync(path.join(output, 'intentional-browsing.html'), 'utf8');
+  const scriptTags = attributes(html, 'script');
+  assert.equal(scriptTags.length, 2, 'only Article and FAQPage JSON-LD script tags are present');
+  for (const tag of scriptTags) {
+    assert.equal(tag.type, 'application/ld+json');
+    assert.equal(tag.src, undefined);
+  }
+  const scripts = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 2);
+  const article = JSON.parse(scripts[0][1]);
+  assert.equal(article['@context'], 'https://schema.org');
+  assert.equal(article['@type'], 'Article');
+  assert.equal(article['@id'], `${origin}/intentional-browsing.html#article`);
+  assert.equal(article.url, canonical(html));
+  assert.deepEqual(article.mainEntityOfPage, { '@type': 'WebPage', '@id': canonical(html) });
+  assert.equal(article.description, metadata(html, 'name', 'description')[0]);
+  assert.equal(article.inLanguage, 'en');
+  assert.equal(article.image, ogImage);
+  assert.equal(article.author['@id'], `${origin}/#organization`);
+  assert.equal(article.publisher['@id'], `${origin}/#organization`);
+  assert.equal(article.about['@id'], `${origin}/#software`);
+  assert.ok(article.headline.trim().length > 0);
+
+  const faq = JSON.parse(scripts[1][1]);
+  assert.equal(faq['@context'], 'https://schema.org');
+  assert.equal(faq['@type'], 'FAQPage');
+  const faqSection = html.split('<section class="guide-faq"')[1].split('</section>')[0];
+  const visibleQuestions = [...faqSection.matchAll(/<summary>([^<]+)<\/summary>/g)].map(([, text]) => text.trim());
+  assert.ok(visibleQuestions.length >= 5);
+  assert.deepEqual(
+    faq.mainEntity.map(item => item.name),
+    visibleQuestions
+  );
+  for (const item of faq.mainEntity) {
+    assert.equal(item['@type'], 'Question');
+    assert.equal(item.acceptedAnswer['@type'], 'Answer');
+    assert.ok(item.acceptedAnswer.text.trim().length > 0);
+  }
+  assert.match(html, /<link rel="alternate" type="text\/plain" href="llms\.txt"/);
+});
+
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
   const output = build(t);
   const expected = fs
@@ -235,8 +283,47 @@ test('published HTML pages form a connected internal link graph with legal page 
   );
 
   const indexLinks = attributes(pages['index.html'], 'a').map(link => link.href);
+  assert.ok(indexLinks.includes('intentional-browsing.html'), 'index.html links to intentional-browsing.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
+
+  const guideHtml = pages['intentional-browsing.html'];
+  const guideHeader = guideHtml.match(/<header class="header">[\s\S]*?<\/header>/)?.[0];
+  assert.ok(guideHeader, 'intentional-browsing.html has header');
+  const guideNav = guideHeader.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(guideNav, 'intentional-browsing.html has header navigation');
+  const guideNavLinks = attributes(guideNav, 'a');
+  assert.deepEqual(
+    guideNavLinks.map(link => link.href),
+    ['./', 'intentional-browsing.html', 'privacy.html', 'terms.html'],
+    'intentional-browsing.html header navigation links Home, Guide, Privacy, and Terms'
+  );
+  assert.deepEqual(
+    guideNavLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+    ['intentional-browsing.html'],
+    'intentional-browsing.html marks only itself as current in header navigation'
+  );
+  const guideCta = guideHtml.match(/<aside class="legal-cta"[\s\S]*?<\/aside>/)?.[0];
+  assert.ok(guideCta, 'intentional-browsing.html has install CTA');
+  const guideCtaLinks = attributes(guideCta, 'a').map(link => link.href);
+  assert.ok(
+    guideCtaLinks.includes('./#install'),
+    'intentional-browsing.html install CTA links to landing page install section'
+  );
+  const guideFooter = guideHtml.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(guideFooter, 'intentional-browsing.html has footer');
+  const guideFooterLinks = attributes(guideFooter, 'a');
+  for (const target of ['./', 'intentional-browsing.html', 'privacy.html', 'terms.html', 'llms.txt']) {
+    assert.ok(
+      guideFooterLinks.some(link => link.href === target),
+      `intentional-browsing.html footer links to ${target}`
+    );
+  }
+  assert.deepEqual(
+    guideFooterLinks.filter(link => link['aria-current'] === 'page').map(link => link.href),
+    ['intentional-browsing.html'],
+    'intentional-browsing.html marks only itself as current in footer'
+  );
 
   for (const filename of ['privacy.html', 'terms.html']) {
     const html = pages[filename];
