@@ -224,8 +224,8 @@ test('legal pages are discoverable and their local links and anchors resolve', a
     'ios-privacy redirects to /privacy.html#iphone-app'
   );
   assert.ok(
-    iosPrivacy.includes('<link rel="canonical" href="https://createratio.com/privacy.html#iphone-app">'),
-    'ios-privacy canonical points to https://createratio.com/privacy.html#iphone-app'
+    iosPrivacy.includes('<link rel="canonical" href="https://createratio.com/privacy.html">'),
+    'ios-privacy canonical points to https://createratio.com/privacy.html'
   );
   assert.ok(iosPrivacy.includes('href="/privacy.html#iphone-app"'), 'ios-privacy has fallback link');
   assert.ok(privacy.includes('id="iphone-app"'), 'privacy.html contains iphone-app anchor');

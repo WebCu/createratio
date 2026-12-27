@@ -336,8 +336,8 @@ test('legacy root URLs serve lightweight SEO-safe canonical redirect stubs', t =
   const output = build(t);
   for (const [legacyFile, targetPage] of Object.entries(REDIRECT_HTML_PAGES)) {
     const html = fs.readFileSync(path.join(output, legacyFile), 'utf8');
-    const targetCanonical = canonicalFor(targetPage);
-    const targetUrl = new URL(targetCanonical);
+    const targetUrl = new URL(canonicalFor(targetPage));
+    const targetCanonical = `${targetUrl.origin}${targetUrl.pathname}`;
     const targetPath = `${targetUrl.pathname}${targetUrl.hash}`;
     assert.equal(canonical(html), targetCanonical, `${legacyFile} canonical points to ${targetCanonical}`);
     assert.equal(attributes(html, 'script').length, 0, `${legacyFile} is zero-JS`);
@@ -834,7 +834,7 @@ test('checkSiteSeo fails on missing or invalid JSON-LD, canonical, meta descript
       checkSiteSeo(
         mutate('ios-privacy.html', html =>
           html.replace(
-            '<link rel="canonical" href="https://createratio.com/privacy.html#iphone-app">',
+            '<link rel="canonical" href="https://createratio.com/privacy.html">',
             '<link rel="canonical" href="https://createratio.com/ios-privacy.html">'
           )
         )
