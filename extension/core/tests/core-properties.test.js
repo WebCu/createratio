@@ -530,6 +530,18 @@ test('property: site access budget transitions, midnight rollovers, and restarts
 
         const stored = SiteAccess.storedFromSiteAccess(state);
         const restored = SiteAccess.siteAccessFromStored(stored, now);
+        if (state === null) {
+          assert.equal(restored, null);
+        } else if (state.phase === 'request') {
+          assert.deepEqual(restored, state);
+        } else {
+          assert.equal(restored?.phase, 'session');
+          assert.equal(restored.date, state.date);
+          assert.equal(restored.refilledAt, state.refilledAt);
+          assert.equal(restored.goalActive, state.goalActive);
+          assert.deepEqual(restored.clock, state.clock);
+          assert.equal(restored.remainingMs ?? 0, state.remainingMs ?? 0);
+        }
         assert.deepEqual(SiteAccess.siteAccessFromStored(SiteAccess.storedFromSiteAccess(restored), now), restored);
         const recheckFacts = {
           now,
