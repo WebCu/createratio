@@ -239,10 +239,11 @@ test('preview supports byte-range requests for promo video playback', async t =>
   assert.equal(suffix.headers['content-range'], `bytes ${full.length - 16}-${full.length - 1}/${full.length}`);
   assert.deepEqual(suffix.buffer, full.subarray(full.length - 16));
 
-  const headPartial = await request('/createratio-promo-v3-widescreen.mp4', 'HEAD', { Range: 'bytes=0-15' });
-  assert.equal(headPartial.status, 206);
-  assert.equal(headPartial.headers['content-length'], '16');
-  assert.equal(headPartial.body, '');
+  const headWithRange = await request('/createratio-promo-v3-widescreen.mp4', 'HEAD', { Range: 'bytes=0-15' });
+  assert.equal(headWithRange.status, 200);
+  assert.equal(headWithRange.headers['content-length'], String(full.length));
+  assert.equal(headWithRange.headers['accept-ranges'], 'bytes');
+  assert.equal(headWithRange.body, '');
 
   const invalid = await request('/createratio-promo-v3-widescreen.mp4', 'GET', {
     Range: `bytes=${full.length + 10}-`

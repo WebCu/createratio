@@ -99,7 +99,7 @@ function createDevServer(directory = site) {
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff'
       };
-      const range = parseByteRange(request.headers.range, body.length);
+      const range = request.method === 'GET' ? parseByteRange(request.headers.range, body.length) : undefined;
       if (range === null) {
         response.writeHead(416, {
           ...baseHeaders,
