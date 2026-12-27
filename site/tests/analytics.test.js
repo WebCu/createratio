@@ -77,6 +77,7 @@ test('the website build ships only public assets and the licensed official track
       'favicon.svg',
       'index.html',
       'intentional-browsing.html',
+      'vs-site-blockers.html',
       'og-card.png',
       'plausible-MIT.txt',
       tracker,
@@ -103,22 +104,24 @@ test('the website build ships only public assets and the licensed official track
     assert.match(legal, /class="skip-link" href="#main"/);
     assert.match(legal, /<main id="main" tabindex="-1">/);
   }
-  const guide = fs.readFileSync(path.join(output, 'intentional-browsing.html'), 'utf8');
-  assert.equal(
-    guide,
-    fs.readFileSync(path.join(__dirname, '..', 'intentional-browsing.html'), 'utf8'),
-    'production intentional-browsing.html matches the public source'
-  );
-  assert.doesNotMatch(guide, /<iframe\b/i, 'intentional-browsing.html has no iframes');
-  for (const [scriptTag] of guide.matchAll(/<script\b[^>]*>/gi)) {
-    assert.match(scriptTag, /\btype="application\/ld\+json"/i, 'only JSON-LD script tags are allowed');
-    assert.doesNotMatch(scriptTag, /\bsrc=/i, 'intentional-browsing.html loads no external scripts');
+  for (const page of ['intentional-browsing.html', 'vs-site-blockers.html']) {
+    const guide = fs.readFileSync(path.join(output, page), 'utf8');
+    assert.equal(
+      guide,
+      fs.readFileSync(path.join(__dirname, '..', page), 'utf8'),
+      `production ${page} matches the public source`
+    );
+    assert.doesNotMatch(guide, /<iframe\b/i, `${page} has no iframes`);
+    for (const [scriptTag] of guide.matchAll(/<script\b[^>]*>/gi)) {
+      assert.match(scriptTag, /\btype="application\/ld\+json"/i, `${page}: only JSON-LD script tags are allowed`);
+      assert.doesNotMatch(scriptTag, /\bsrc=/i, `${page} loads no external scripts`);
+    }
+    assert.match(guide, /<html lang="en">/);
+    assert.match(guide, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+    assert.match(guide, /<link rel="stylesheet" href="styles\.css">/);
+    assert.match(guide, /class="skip-link" href="#main"/);
+    assert.match(guide, /<main id="main" tabindex="-1">/);
   }
-  assert.match(guide, /<html lang="en">/);
-  assert.match(guide, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
-  assert.match(guide, /<link rel="stylesheet" href="styles\.css">/);
-  assert.match(guide, /class="skip-link" href="#main"/);
-  assert.match(guide, /<main id="main" tabindex="-1">/);
   const html = fs.readFileSync(path.join(output, 'index.html'), 'utf8');
   assert.ok(html.includes(`<script type="module" src="./${analytics}"></script>`));
   const script = fs.readFileSync(path.join(output, analytics), 'utf8');

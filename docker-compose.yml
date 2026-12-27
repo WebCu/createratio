@@ -17,6 +17,7 @@ services:
       - ./site/dev-server.js:/srv/dev-server.js:ro
       - ./site/index.html:/srv/www/index.html:ro
       - ./site/intentional-browsing.html:/srv/www/intentional-browsing.html:ro
+      - ./site/vs-site-blockers.html:/srv/www/vs-site-blockers.html:ro
       - ./site/privacy.html:/srv/www/privacy.html:ro
       - ./site/ios-privacy.html:/srv/www/ios-privacy.html:ro
       - ./site/terms.html:/srv/www/terms.html:ro

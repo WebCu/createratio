@@ -8,6 +8,7 @@ The website explains the extension; it does not display a visitor's extension da
 
 - [Homepage](https://createratio.com/): product explanation and installation instructions, available without JavaScript.
 - [Intentional browsing guide](https://createratio.com/intentional-browsing.html): practical guide to stopping doomscrolling with waiting periods, slow scrolling, active-time limits, and local creation-vs-consumption tracking across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.
+- [Site blocker comparison](https://createratio.com/vs-site-blockers.html): comparison of all-or-nothing blockers, wait-only delay tools, and CreateRatio (covering Freedom, One Sec, and LeechBlock trade-offs, honest boundaries, and MIT local-only licensing).
 - [Chrome Web Store](https://chromewebstore.google.com/detail/kopbjmlmjpnkekffalpbjfhmbhgbgamk): published Chrome extension.
 - [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/createratio/): published Firefox extension.
 - [Source and development builds](https://github.com/WebCu/createratio#build-and-install): Chrome, Edge, and Firefox; Edge has no published store release. Temporary Firefox source installs disappear on restart.
