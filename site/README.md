@@ -72,7 +72,9 @@ account-specific deployment configuration do not belong in source control.
 
 The privacy policy is at `/privacy.html`; terms are at `/terms.html`. Both are
 linked from the homepage and extension Settings, cross-link to each other, and
-have no analytics scripts. Terms preserve MIT commercial reuse and distinguish
+have no analytics scripts. The iPhone app has its own policy at
+`/ios-privacy.html`, linked from the privacy policy; keep it consistent with the
+in-app policy. Terms preserve MIT commercial reuse and distinguish
 the free extension from any future optional paid service. See the
 [legal-page maintenance notes](../docs/privacy-policy-notes.md) and
 [release guide](../docs/chrome-web-store.md); verify both deployed HTTPS URLs
