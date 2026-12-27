@@ -1339,17 +1339,47 @@ footer.site-footer {
   white-space: nowrap;
   border: 0;
 }
+.ios-hero {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 48px;
+  padding: 28px 0 64px;
+}
 .ios-eyebrow {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   font-size: 14px;
   font-weight: 700;
   color: var(--violet);
 }
-.ios-subcopy {
-  margin: 0 0 28px;
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--muted);
+.ios-hero .description {
+  margin: 0 0 24px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.ios-hero .description strong {
+  color: var(--ink);
+}
+.ios-hero-cta {
+  padding: 20px 22px;
+  background: var(--lavender);
+  border: 1px solid #d6ccf0;
+  border-radius: 18px;
+}
+.ios-hero-cta-label {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ios-hero .ios-kit-form {
+  margin: 0;
+  max-width: none;
+}
+.ios-hero-links {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+  margin-top: 14px;
 }
 .ios-hero-device {
   margin: 0;
@@ -1367,10 +1397,11 @@ footer.site-footer {
 }
 .ios-phone-frame {
   width: 100%;
-  max-width: 300px;
-  border-radius: 40px;
+  max-width: 276px;
+  aspect-ratio: 540 / 1170;
+  border-radius: 38px;
   border: 9px solid #16141f;
-  background: #f9f9fc;
+  background: #f8f8f8;
   overflow: hidden;
   box-shadow:
     0 24px 60px rgba(22, 20, 31, 0.16),
@@ -1379,10 +1410,12 @@ footer.site-footer {
 .ios-phone-frame img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
 }
 .ios-phone-frame-sm {
-  max-width: 248px;
+  max-width: 244px;
   border-radius: 34px;
   border-width: 8px;
 }
@@ -1453,16 +1486,23 @@ footer.site-footer {
 .ios-screen-card figcaption strong {
   color: var(--ink);
 }
-.ios-section-head {
-  max-width: 66ch;
+.ios-section-head,
+.ios-features-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: end;
+  gap: 14px 48px;
   margin-bottom: 32px;
 }
-.ios-section-head h2 {
+.ios-section-head h2,
+.ios-features-header h2 {
   font-size: clamp(26px, 3vw, 34px);
   letter-spacing: -0.03em;
-  margin: 0 0 14px;
+  margin: 0;
+  text-wrap: balance;
 }
-.ios-section-head p {
+.ios-section-head p,
+.ios-features-header p {
   margin: 0;
   color: var(--muted);
   font-size: 16px;
@@ -1515,11 +1555,7 @@ footer.site-footer {
 }
 .ios-features-header {
   grid-column: 1 / -1;
-}
-.ios-features-header h2 {
-  font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: -0.03em;
-  margin: 0 0 12px;
+  margin-bottom: 0;
 }
 .ios-features article h3 {
   margin: 0 0 8px;
@@ -2071,8 +2107,14 @@ footer.site-footer {
     gap: 32px;
   }
   .ios-plans,
-  .ios-screens-grid {
+  .ios-screens-grid,
+  .ios-section-head,
+  .ios-features-header {
     grid-template-columns: 1fr;
+  }
+  .ios-section-head,
+  .ios-features-header {
+    gap: 12px;
   }
 }
 
@@ -2231,6 +2273,13 @@ footer.site-footer {
   .legal-cta h2 {
     font-size: 19px;
     margin-top: 0;
+  }
+  .ios-hero {
+    padding: 20px 0 48px;
+    gap: 36px;
+  }
+  .ios-hero-cta {
+    padding: 18px 16px;
   }
   .ios-video-section,
   .ios-audience,
