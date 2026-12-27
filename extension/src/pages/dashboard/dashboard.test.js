@@ -119,6 +119,25 @@ for (const kind of ['ratio', 'websites']) {
     assert.equal(p.nodes.error.hidden, true);
   });
 }
+test('a pending Creation score CSV export does not block Website time CSV export', async () => {
+  const p = page('dashboard');
+  await p.ready();
+  const releaseRatio = p.holdMessage('history');
+  const exportingRatio = p.nodes.export.fire('click');
+  assert.equal(p.nodes.export.disabled, true);
+  p.nodes['websites-view'].fire('click');
+  await p.ready();
+  assert.equal(p.nodes['website-export'].disabled, false);
+  await p.nodes['website-export'].fire('click');
+  assert.equal(p.state.downloads.length, 1);
+  assert.equal(p.state.downloads[0].filename, `CreateRatio-websites-${Core.localDate()}.csv`);
+  assert.equal(p.nodes.export.disabled, true);
+  releaseRatio();
+  await exportingRatio;
+  assert.equal(p.nodes.export.disabled, false);
+  assert.equal(p.state.downloads.length, 2);
+  assert.equal(p.state.downloads[1].filename, `CreateRatio-${Core.localDate()}.csv`);
+});
 const dashboard = (data, enabled) => page('dashboard', data, enabled);
 test('dashboard rejects malformed history and intentions and surfaces runtime export failures', async () => {
   const p = dashboard();
