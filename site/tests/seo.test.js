@@ -72,7 +72,11 @@ test('every published HTML page has consistent social metadata, icons, and site 
   assert.ok(fs.existsSync(path.join(output, 'og-card.png')));
   assert.ok(fs.existsSync(path.join(output, 'favicon-48.png')));
   assert.ok(fs.existsSync(path.join(output, 'apple-touch-icon.png')));
-  const articlePages = new Set(['intentional-browsing.html', 'creation-vs-consumption-ratio.html']);
+  const articlePages = new Set([
+    'intentional-browsing.html',
+    'creation-vs-consumption-ratio.html',
+    'vs-site-blockers.html'
+  ]);
   for (const filename of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const title = html.match(/<title>([^<]+)<\/title>/)[1];
@@ -211,7 +215,7 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
       .replace(/\s+/g, ' ')
       .trim();
   };
-  for (const filename of ['intentional-browsing.html', 'creation-vs-consumption-ratio.html']) {
+  for (const filename of ['intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'vs-site-blockers.html']) {
     const html = fs.readFileSync(path.join(output, filename), 'utf8');
     const scriptTags = attributes(html, 'script');
     assert.equal(scriptTags.length, 2, `${filename}: only Article and FAQPage JSON-LD script tags are present`);
@@ -262,6 +266,11 @@ test('guide pages are zero-JS and publish Article and FAQPage JSON-LD matching v
     }
     assert.match(html, /<link rel="alternate" type="text\/plain" href="llms\.txt"/, filename);
   }
+  const compareHtml = fs.readFileSync(path.join(output, 'vs-site-blockers.html'), 'utf8');
+  const tableMatch = compareHtml.match(/<table class="compare-table">([\s\S]*?)<\/table>/);
+  assert.ok(tableMatch, 'vs-site-blockers.html includes a structured comparison matrix table');
+  assert.equal([...tableMatch[1].matchAll(/<th scope="col"/g)].length, 4, 'comparison matrix has 4 column headers');
+  assert.ok([...tableMatch[1].matchAll(/<th scope="row">/g)].length >= 8, 'comparison matrix has structured rows');
 });
 
 test('source and built previews deliver crawl files covering exactly the published canonicals', async t => {
@@ -320,6 +329,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     indexLinks.includes('creation-vs-consumption-ratio.html'),
     'index.html links to creation-vs-consumption-ratio.html'
   );
+  assert.ok(indexLinks.includes('vs-site-blockers.html'), 'index.html links to vs-site-blockers.html');
   assert.ok(indexLinks.includes('privacy.html'), 'index.html links to privacy.html');
   assert.ok(indexLinks.includes('terms.html'), 'index.html links to terms.html');
   const privacyLinks = attributes(pages['privacy.html'], 'a').map(link => link.href);
@@ -330,6 +340,7 @@ test('published HTML pages form a connected internal link graph with legal page 
     guideLinks.includes('creation-vs-consumption-ratio.html'),
     'intentional-browsing.html links to creation-vs-consumption-ratio.html'
   );
+  assert.ok(guideLinks.includes('vs-site-blockers.html'), 'intentional-browsing.html links to vs-site-blockers.html');
   const ratioLinks = attributes(pages['creation-vs-consumption-ratio.html'], 'a').map(link => link.href);
   assert.ok(
     ratioLinks.includes('intentional-browsing.html'),
@@ -337,10 +348,17 @@ test('published HTML pages form a connected internal link graph with legal page 
   );
 
   for (const [filename, expectedNav] of [
-    ['intentional-browsing.html', ['./', 'intentional-browsing.html', 'privacy.html', 'terms.html']],
+    [
+      'intentional-browsing.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
+    ],
     [
       'creation-vs-consumption-ratio.html',
       ['./', 'intentional-browsing.html', 'creation-vs-consumption-ratio.html', 'privacy.html', 'terms.html']
+    ],
+    [
+      'vs-site-blockers.html',
+      ['./', 'intentional-browsing.html', 'vs-site-blockers.html', 'privacy.html', 'terms.html']
     ]
   ]) {
     const guideHtml = pages[filename];
@@ -370,6 +388,7 @@ test('published HTML pages form a connected internal link graph with legal page 
       './',
       'intentional-browsing.html',
       'creation-vs-consumption-ratio.html',
+      'vs-site-blockers.html',
       'privacy.html',
       'terms.html',
       'llms.txt'
