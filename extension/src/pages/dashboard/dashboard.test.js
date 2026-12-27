@@ -70,7 +70,76 @@ for (const kind of ['ratio', 'websites']) {
     assert.equal(button.disabled, false);
     assert.equal(p.nodes.error.hidden, true);
   });
+  test(`dashboard ${kind} CSV export disables its button during async fetch, ignores duplicate clicks, and recovers on failure`, async () => {
+    const p = page('dashboard');
+    await p.ready();
+    if (kind === 'websites') {
+      p.nodes['websites-view'].fire('click');
+      await p.ready();
+    }
+    const button = p.nodes[kind === 'ratio' ? 'export' : 'website-export'];
+    assert.equal(button.disabled, false);
+    const heldType = kind === 'websites' ? 'snapshot' : 'history';
+    const release = p.holdMessage(heldType);
+    const before = p.messages.length;
+    const exporting = button.fire('click');
+    assert.equal(button.disabled, true);
+    await button.fire('click');
+    assert.equal(p.messages.length, before + 1);
+    p.refresh();
+    await p.ready();
+    assert.equal(button.disabled, true);
+    if (kind === 'websites') {
+      const releaseHistory = p.holdMessage('history');
+      release();
+      await p.ready();
+      assert.equal(button.disabled, true);
+      const duringHistory = p.messages.length;
+      await button.fire('click');
+      assert.equal(p.messages.length, duringHistory);
+      releaseHistory();
+    } else {
+      release();
+    }
+    await exporting;
+    assert.equal(button.disabled, false);
+    assert.equal(p.blobs.length, 1);
+    assert.equal(p.state.downloads.length, 1);
+    assert.equal(p.nodes.error.hidden, true);
+    p.state.rejections.set('history', new Error('Worker disconnected.'));
+    await button.fire('click');
+    assert.equal(button.disabled, false);
+    assert.equal(p.nodes.error.textContent, 'Worker disconnected.');
+    assert.equal(p.blobs.length, 1);
+    p.state.rejections.delete('history');
+    await button.fire('click');
+    assert.equal(button.disabled, false);
+    assert.equal(p.blobs.length, 2);
+    assert.equal(p.state.downloads.length, 2);
+    assert.equal(p.nodes.error.hidden, true);
+  });
 }
+test('a pending Creation score CSV export does not block Website time CSV export', async () => {
+  const p = page('dashboard');
+  await p.ready();
+  const releaseRatio = p.holdMessage('history');
+  const exportingRatio = p.nodes.export.fire('click');
+  assert.equal(p.nodes.export.disabled, true);
+  p.nodes['websites-view'].fire('click');
+  await p.ready();
+  assert.equal(p.nodes['website-export'].disabled, false);
+  await p.nodes['website-export'].fire('click');
+  assert.equal(p.state.downloads.length, 1);
+  assert.equal(p.state.downloads[0].filename, `CreateRatio-websites-${Core.localDate()}.csv`);
+  p.nodes['ratio-view'].fire('click');
+  await p.ready();
+  assert.equal(p.nodes.export.disabled, true);
+  releaseRatio();
+  await exportingRatio;
+  assert.equal(p.nodes.export.disabled, false);
+  assert.equal(p.state.downloads.length, 2);
+  assert.equal(p.state.downloads[1].filename, `CreateRatio-${Core.localDate()}.csv`);
+});
 const dashboard = (data, enabled) => page('dashboard', data, enabled);
 test('dashboard rejects malformed history and intentions and surfaces runtime export failures', async () => {
   const p = dashboard();
