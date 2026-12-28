@@ -474,6 +474,14 @@ test('ios.html loads only local Plausible analytics, publishes MobileApplication
     /<form class="ios-kit-form plausible-event-name=Beta\+Signup plausible-event-source=ios-hero" action="https:\/\/app\.kit\.com\/forms\/10390162\/subscriptions" method="post">/,
     'includes live Kit TestFlight signup form with Plausible tagged event'
   );
+  assert.match(
+    html,
+    /<section class="ios-workflow" id="content-workflow" aria-labelledby="workflow-title">/,
+    'includes the #content-workflow section explaining how content moves into and out of CreateRatio'
+  );
+  const workflowSection = html.split('<section class="ios-workflow"')[1].split('</section>')[0];
+  assert.equal([...workflowSection.matchAll(/<span class="ios-workflow-step"/g)].length, 3, 'renders 3 workflow steps');
+  assert.doesNotMatch(html, /—|–|&mdash;|&ndash;|--/, 'ios.html avoids em/en/double dashes');
   assert.ok(!html.includes('KIT_FORM_ID'), 'does not contain placeholder Kit form id');
 });
 
