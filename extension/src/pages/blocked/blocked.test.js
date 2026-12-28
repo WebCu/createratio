@@ -835,10 +835,7 @@ test('the headline and instructions show the configured wait in minutes', async 
     );
     assert.equal(p.elements['wait-step'].textContent, `Pause for ${duration}.`);
     assert.equal(p.elements.begin.textContent, `Start the ${minutes}-minute wait`);
-    assert.equal(
-      p.elements['reason-requirement'].textContent,
-      `20–280 characters. A little clarity, then ${duration} to pause.`
-    );
+    assert.equal(p.elements['reason-requirement'].textContent, `A little clarity, then ${duration} to pause.`);
   }
 });
 
@@ -850,10 +847,7 @@ test('configured wait updates instructions and progress scale', async () => {
   await p.flush();
   assert.equal(p.elements['wait-step'].textContent, 'Pause for 2 minutes.');
   assert.equal(p.elements.begin.textContent, 'Start the 2-minute wait');
-  assert.equal(
-    p.elements['reason-requirement'].textContent,
-    '20–280 characters. A little clarity, then 2 minutes to pause.'
-  );
+  assert.equal(p.elements['reason-requirement'].textContent, 'A little clarity, then 2 minutes to pause.');
   assert.equal(p.elements.progress.max, 120);
   assert.equal(p.elements.progress.value, 0);
   p.now = 60000;
@@ -915,7 +909,7 @@ test('pending wait progress and instructions survive setting changes and reload 
       assert.equal(current.elements['wait-step'].textContent, `Pause for ${initialDuration}.`);
       assert.equal(
         current.elements['reason-requirement'].textContent,
-        `20–280 characters. A little clarity, then ${initialDuration} to pause.`
+        `A little clarity, then ${initialDuration} to pause.`
       );
       assert.equal(
         current.elements.heading.textContent,
@@ -1069,4 +1063,59 @@ test('active running session renders on 1s ticks while visible, skips when hidde
     p.intervals[1000]();
   }
   assert.equal(p.renders, afterExpiry, 'expired session stops rendering until refreshed');
+});
+
+test('intention character counter matches iOS copy, counts trimmed text, flags over-limit, and resets on cancel or end', async () => {
+  const p = page();
+  await p.flush();
+  const { reason } = p.elements;
+  const count = p.elements['reason-count'];
+  assert.equal(count.textContent, '0/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'false');
+
+  reason.value = '   short   ';
+  reason.events.input();
+  assert.equal(count.textContent, '5/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'false');
+
+  const valid = 'Reply to Alex about our launch, then leave.';
+  reason.value = valid;
+  reason.events.input();
+  assert.equal(count.textContent, `${valid.length}/280 characters · minimum 20`);
+  assert.equal(count.attributes['data-over-limit'], 'false');
+
+  reason.value = 'a'.repeat(281);
+  reason.events.input();
+  assert.equal(count.textContent, '281/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'true');
+
+  reason.value = ' '.repeat(10) + 'a'.repeat(275);
+  reason.events.input();
+  assert.equal(count.textContent, '275/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'true');
+
+  reason.value = valid;
+  reason.events.input();
+  assert.equal(count.textContent, `${valid.length}/280 characters · minimum 20`);
+  assert.equal(count.attributes['data-over-limit'], 'false');
+
+  p.submit();
+  await p.flush();
+  p.click('cancel');
+  await p.flush();
+  assert.equal(reason.value, '');
+  assert.equal(count.textContent, '0/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'false');
+
+  p.access = { remainingMs: 60000 };
+  p.intervals[5000]();
+  await p.flush();
+  reason.value = valid;
+  reason.events.input();
+  assert.equal(count.textContent, `${valid.length}/280 characters · minimum 20`);
+  p.click('end');
+  await p.flush();
+  assert.equal(reason.value, '');
+  assert.equal(count.textContent, '0/280 characters · minimum 20');
+  assert.equal(count.attributes['data-over-limit'], 'false');
 });

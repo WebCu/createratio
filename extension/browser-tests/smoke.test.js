@@ -133,11 +133,13 @@ test('built Chromium extension: access gates and history controls', async t => {
         assert.equal(browser.documents.length, 0, 'DNR redirects before any synthetic X document is served');
         assert.equal((await focused(page)).tag, 'BODY', 'initial loading must not steal focus');
         await tabTo(page, 'reason');
+        assert.equal(await text(page, '#reason-count'), '0/280 characters · minimum 20');
         await cdp.send('Input.insertText', { text: 'Review the synthetic launch plan, then leave.' }, page.session);
         assert.equal(
           await inspect(page, 'document.querySelector("#reason").value'),
           'Review the synthetic launch plan, then leave.'
         );
+        assert.equal(await text(page, '#reason-count'), '45/280 characters · minimum 20');
         await tabTo(page, 'begin');
         await key(page, 'Enter', 'Enter', 13);
         await eventually(() => visible(page, '#waiting'), 'waiting UI');
@@ -152,6 +154,7 @@ test('built Chromium extension: access gates and history controls', async t => {
         );
         assert.equal((await focused(page)).id, 'reason');
         assert.equal(await inspect(page, 'document.querySelector("#reason").value'), '');
+        assert.equal(await text(page, '#reason-count'), '0/280 characters · minimum 20');
         await cdp.send('Input.insertText', { text: 'Review the synthetic launch plan, then leave.' }, page.session);
         await tabTo(page, 'begin');
         await key(page, 'Enter', 'Enter', 13);
