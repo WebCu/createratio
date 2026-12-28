@@ -190,8 +190,16 @@ textarea::placeholder {
   color: #706778;
   font-size: 15px;
 }
+.access .reason-count {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.access .reason-count[data-over-limit="true"] {
+  color: #a62e34;
+}
 .access .requirement {
-  margin: 12px 0 28px;
+  margin: 0 0 28px;
   font-size: 12px;
 }
 button {
