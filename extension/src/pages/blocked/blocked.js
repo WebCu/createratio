@@ -54,6 +54,15 @@ function clearIntentionError() {
   intentionError = '';
   renderError();
 }
+function updateReasonCount() {
+  const raw = $('reason').value;
+  const count = raw.trim().length;
+  const { minLength, maxLength } = Core.INTENTION_LIMITS;
+  const text = `${count}/${maxLength} characters · minimum ${minLength}`;
+  const counter = $('reason-count');
+  if (counter.textContent !== text) counter.textContent = text;
+  counter.setAttribute('data-over-limit', String(count > maxLength || raw.length > maxLength));
+}
 /** @param {ReplyAccess | undefined} state
  * @param {number} now */
 function hasActiveCountdown(state, now) {
@@ -79,8 +88,7 @@ function render() {
   $('request').setAttribute('aria-label', 'Request access to ' + access.name);
   $('wait-step').textContent = `Pause for ${waitDuration}.`;
   $('begin').textContent = `Start the ${waitMinutes}-minute wait`;
-  $('reason-requirement').textContent =
-    `${Core.INTENTION_LIMITS.minLength}–${Core.INTENTION_LIMITS.maxLength} characters. A little clarity, then ${waitDuration} to pause.`;
+  $('reason-requirement').textContent = `A little clarity, then ${waitDuration} to pause.`;
   $('session-step').textContent = `Open a ${access.sessionMinutes}-minute session.`;
   $('heading').textContent = active
     ? `${access.name} is open.`
@@ -184,6 +192,7 @@ async function action(type, extra = {}, navigate = false) {
     }
     if (type === 'access-cancel' || type === 'access-end') {
       $('reason').value = '';
+      updateReasonCount();
       clearIntentionError();
     }
   } catch (e) {
@@ -211,7 +220,10 @@ async function refresh() {
     refreshing = false;
   }
 }
-$('reason').addEventListener('input', clearIntentionError);
+$('reason').addEventListener('input', () => {
+  updateReasonCount();
+  clearIntentionError();
+});
 $('request').addEventListener('submit', event => {
   event.preventDefault();
   const reason = Core.intentionFromText($('reason').value);
@@ -242,4 +254,5 @@ setInterval(tick, 1000);
 setInterval(() => {
   if (!document.hidden) return refresh();
 }, 5000);
+updateReasonCount();
 void refresh();

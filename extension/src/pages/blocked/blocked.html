@@ -21,8 +21,9 @@
       <form id="request" aria-label="Request site access">
         <label for="reason">What do you need to do?</label>
         <p class="hint" id="reason-hint">Be specific. Checking your intention history preference…</p>
-        <textarea id="reason" name="reason" rows="4" required aria-describedby="reason-hint reason-requirement" placeholder="For example: reply to Alex about our launch, then leave." disabled></textarea>
-        <p id="reason-requirement" class="requirement">20–280 characters. A little clarity, then a deliberate pause.</p>
+        <textarea id="reason" name="reason" rows="4" required aria-describedby="reason-hint reason-count reason-requirement" placeholder="For example: reply to Alex about our launch, then leave." disabled></textarea>
+        <p id="reason-count" class="reason-count">0/280 characters · minimum 20</p>
+        <p id="reason-requirement" class="requirement">A little clarity, then a deliberate pause.</p>
         <button id="begin" type="submit" disabled>Start the wait</button>
       </form>
       <div id="waiting" role="region" aria-labelledby="waiting-title" hidden>
