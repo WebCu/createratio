@@ -7,7 +7,7 @@ The website explains the extension; it does not display a visitor's extension da
 ## Product and installation
 
 - [Homepage](https://createratio.com/): product explanation and installation instructions, available without JavaScript.
-- [CreateRatio for iPhone (TestFlight beta)](https://createratio.com/ios.html): zero-JS iPhone testers landing page covering on-device Apple Screen Time locking, Studio, Safari feed controls, Feed Pass, launch pricing (1 locked app free, optional Plus), and the MIT open-source browser extension that stays always free.
+- [CreateRatio for iPhone (TestFlight beta)](https://createratio.com/ios.html): zero-JS iPhone testers landing page covering on-device Apple Screen Time locking, Studio (write, paste notes, or use Saved links, then Copy & Open to paste and post with no social logins), Safari feed controls, Feed Pass, launch pricing (1 locked app free, optional Plus), and the MIT open-source browser extension that stays always free.
 - [Blog](https://createratio.com/blog/): index of CreateRatio guides on intentional browsing, slow scrolling, creation-vs-consumption tracking, and site blocker comparisons.
 - [Intentional browsing guide](https://createratio.com/blog/intentional-browsing.html): practical guide to stopping doomscrolling with waiting periods, slow scrolling, active-time limits, and local creation-vs-consumption tracking across X, LinkedIn, TikTok, Instagram, Facebook, YouTube and Reddit.
 - [Slow scrolling guide](https://createratio.com/blog/slow-scrolling.html): how CreateRatio's wheel and trackpad scroll friction slows infinite feeds (50% default resistance, adjustable up to 95%) while leaving editors, messaging routes, nested panels, horizontal gestures, and zoom at native speed.

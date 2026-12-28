@@ -1544,11 +1544,50 @@ footer.site-footer a[aria-current="page"] {
   line-height: 1.7;
 }
 .ios-audience,
+.ios-workflow,
 .ios-platforms,
 .ios-pricing {
   padding: 64px 0 72px;
   border-top: 1px solid #dedbe6;
   scroll-margin-top: 32px;
+}
+.ios-workflow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.ios-workflow-steps li {
+  padding: 24px 26px;
+  background: #f0ecf9;
+  border-radius: 16px;
+  min-width: 0;
+}
+.ios-workflow-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: var(--violet);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ios-workflow-steps h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+}
+.ios-workflow-steps p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
 }
 .ios-audience-grid {
   display: grid;
@@ -2114,7 +2153,8 @@ footer.site-footer a[aria-current="page"] {
     gap: 32px;
   }
   .ios-plans,
-  .ios-screens-grid {
+  .ios-screens-grid,
+  .ios-workflow-steps {
     grid-template-columns: 1fr;
   }
 }
@@ -2284,6 +2324,7 @@ footer.site-footer a[aria-current="page"] {
   }
   .ios-video-section,
   .ios-audience,
+  .ios-workflow,
   .ios-platforms,
   .ios-pricing {
     padding: 48px 0 56px;
